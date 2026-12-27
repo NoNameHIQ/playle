@@ -133,6 +133,10 @@
     (e.currentTarget as HTMLImageElement).style.display = "none";
   }
 
+  function isInstalled(appId: number): boolean {
+    return library.find((game) => game.app_id === appId)?.installed === true;
+  }
+
   async function play(id: number) {
     try {
       await launchGame(id);
@@ -326,8 +330,13 @@
                 class="play-button"
                 onclick={() => play(winner!.app_id)}
               >
-                <span>▶</span>
-                {t("wheel.launch", $language)}
+                {#if isInstalled(winner.app_id)}
+                  <span>▶</span>
+                  {t("wheel.launch", $language)}
+                {:else}
+                  <span>↓</span>
+                  Install
+                {/if}
               </button>
             </div>
           </div>
@@ -485,7 +494,6 @@
 </div>
 
 <style>
- 
 .arcade {
   --arcade-surface: var(--card-bg);
   --arcade-border: var(--border);
@@ -748,9 +756,6 @@
 .wheel-outer {
   position: absolute;
   inset: 5%;
-  width: 90%;
-  height: 90%;
-  box-sizing: border-box;
   border-radius: 50%;
   padding: 9px;
   background: linear-gradient(
@@ -1663,6 +1668,7 @@ button:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
 @media (max-height: 800px) {
   .wheel-panel {
     padding: 16px;

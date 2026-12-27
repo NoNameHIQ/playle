@@ -1,4 +1,3 @@
-
 <script lang="ts">
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
@@ -14,7 +13,13 @@
   import { language } from "$lib/store";
   import { t } from "$lib/i18n";
 
-  type Pick = { game: GameDetails; owned: OwnedGame; matches: string[] };
+  type Pick = {
+    game: GameDetails;
+    owned: OwnedGame;
+    matches: string[];
+    score: number;
+  };
+
   type Mode = "installed" | "overall";
 
   let picks = $state<Pick[]>([]);
@@ -23,23 +28,28 @@
   let message = $state("");
   let mode = $state<Mode>("installed");
   let hasCredentials = $state(false);
+  let shownIds = $state<number[]>([]);
 
   let current = $derived(picks[index]);
 
-  const shuffle = <T,>(list: T[]) =>
-    list
-      .map((v) => [Math.random(), v] as const)
-      .sort((a, b) => a[0] - b[0])
-      .map(([, v]) => v);
+  const shuffle = <T,>(list: T[]): T[] => {
+    const result = [...list];
 
-  const details = (id: number) => getGameDetails(id).catch(() => null);
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+
+    return result;
+  };
+
+  const details = (id: number) =>
+    getGameDetails(id).catch(() => null);
 
   async function checkCredentials() {
     try {
       const config = await getConfig();
-
-      hasCredentials =
-        !!config.steam_id64?.trim();
+      hasCredentials = !!config.steam_id64?.trim();
     } catch {
       hasCredentials = false;
     }
@@ -58,6 +68,7 @@
     message = "";
     index = 0;
     picks = [];
+    shownIds = [];
 
     try {
       await checkCredentials();
@@ -81,7 +92,7 @@
         return;
       }
 
-      // Taste: genres of the 5 most played games, weighted by playtime.
+      // Collect favourite genres based on playtime.
       const weights = new Map<string, number>();
 
       const favourites = source
@@ -100,19 +111,28 @@
         }
       }
 
-      // Candidates: barely played games first, then random others.
-      const candidates = [
-        ...shuffle(source.filter((g) => g.playtime_minutes < 60)),
-        ...shuffle(source.filter((g) => g.playtime_minutes >= 60)),
-      ].slice(0, 10);
+      // Prioritize games with less than one hour of playtime.
+      const unplayed = shuffle(
+        source.filter((g) => g.playtime_minutes < 60)
+      );
 
-      const found: (Pick & { score: number })[] = [];
+      const played = shuffle(
+        source.filter((g) => g.playtime_minutes >= 60)
+      );
+
+      // Fetch enough candidates for a recommendation session.
+      // All games remain eligible.
+        const candidates = shuffle(source).slice(0, 30);
+
+      const found: Pick[] = [];
 
       for (const candidate of candidates) {
         const game = await details(candidate.app_id);
         if (!game) continue;
 
-        const matches = game.genres.filter((g) => weights.has(g));
+        const matches = game.genres.filter((genre) =>
+          weights.has(genre)
+        );
 
         const score = matches.reduce(
           (sum, genre) => sum + (weights.get(genre) ?? 0),
@@ -127,14 +147,33 @@
         });
       }
 
-      // Genre matches increase the chance of appearing earlier.
-      picks = found
-        .map((p) => ({
-          p,
-          key: Math.random() * (1 + p.matches.length),
-        }))
-        .sort((a, b) => b.key - a.key)
-        .map(({ p }) => p);
+      // Genre similarity affects recommendation order.
+        picks = shuffle(found)
+        .map((pick) => {
+            const playtime = pick.owned.playtime_minutes;
+
+            // Higher bonus for games with less playtime.
+            const discoveryBonus = 1 / Math.sqrt(1 + playtime / 60);
+
+            const genreScore = Math.log1p(pick.score);
+
+            const priority =
+            genreScore * 0.65 +
+            discoveryBonus * 0.35 +
+            Math.random() * 0.5;
+
+            return { ...pick, priority };
+        })
+        .sort((a, b) => b.priority - a.priority)
+        .map(({ priority, ...pick }) => pick);
+
+      if (picks.length === 0) {
+        message = t("wave.empty", $language);
+        return;
+      }
+
+      // Mark the first recommendation as already shown.
+      shownIds = [picks[0].game.app_id];
     } catch (e) {
       picks = [];
       message = String(e);
@@ -146,11 +185,24 @@
   function next() {
     if (picks.length === 0) return;
 
+    const nextIndex = picks.findIndex(
+      (pick) => !shownIds.includes(pick.game.app_id)
+    );
+
+    if (nextIndex === -1) {
+      message = t("wave.allShown", $language);
+      return;
+    }
+
+    index = nextIndex;
+    shownIds = [...shownIds, picks[nextIndex].game.app_id];
     message = "";
-    index = (index + 1) % picks.length;
   }
 
-  async function run(action: () => Promise<unknown>, done: string) {
+  async function run(
+    action: () => Promise<unknown>,
+    done: string
+  ) {
     try {
       await action();
       message = done;
@@ -276,13 +328,23 @@
             {t("wave.details", $language)}
           </button>
 
-          <button class="secondary" onclick={next}>
+          <button
+            class="secondary"
+            onclick={next}
+            disabled={shownIds.length >= picks.length}
+          >
             {t("wave.next", $language)} →
           </button>
         </div>
 
         {#if message}
           <p class="muted">{message}</p>
+
+          {#if shownIds.length >= picks.length}
+            <button onclick={load}>
+              {t("wave.tryAgain", $language)}
+            </button>
+          {/if}
         {/if}
       </div>
     </article>
@@ -467,6 +529,11 @@
   .actions button:hover,
   .wave > button:hover {
     background: var(--accent-hover);
+  }
+
+  .actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
   }
 
   .actions button.secondary {

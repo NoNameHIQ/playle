@@ -12,6 +12,7 @@ use local_data::{
 use models::*;
 use std::path::PathBuf;
 use wishlist::{WishlistEntry, add_to_wishlist, load_wishlist, remove_from_wishlist};
+use tauri::Manager;
 
 fn non_empty(value: &Option<String>) -> Option<String> {
     value
@@ -197,6 +198,39 @@ async fn get_top_sellers(
     steam_api::get_top_sellers(limit, &country_code).await
 }
 
+#[tauri::command]
+fn steam_browser_back(app: tauri::AppHandle) -> Result<(), String> {
+    let webview = app
+        .get_webview("steam-store")
+        .ok_or("Steam browser is not open")?;
+
+    webview
+        .eval("window.history.back()")
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn steam_browser_forward(app: tauri::AppHandle) -> Result<(), String> {
+    let webview = app
+        .get_webview("steam-store")
+        .ok_or("Steam browser is not open")?;
+
+    webview
+        .eval("window.history.forward()")
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn steam_browser_reload(app: tauri::AppHandle) -> Result<(), String> {
+    let webview = app
+        .get_webview("steam-store")
+        .ok_or("Steam browser is not open")?;
+
+    webview
+        .eval("window.location.reload()")
+        .map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -216,7 +250,11 @@ pub fn run() {
             remove_from_wishlist_cmd,
             is_in_wishlist_cmd,
             get_top_sellers,
+            steam_browser_back,
+            steam_browser_forward,
+            steam_browser_reload,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
+

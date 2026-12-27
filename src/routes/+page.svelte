@@ -11,6 +11,7 @@
   let results = $state<GameSummary[]>([]);
   let loading = $state(false);
   let searched = $state(false);
+
   let popular = $state<GameSummary[]>([]);
   let popularLoading = $state(true);
   let popularError = $state<string | null>(null);
@@ -27,14 +28,16 @@
   });
 
   async function doSearch() {
-    if (!query.trim() || loading) return;
+    const term = query.trim();
+
+    if (!term || loading) return;
 
     loading = true;
     searched = true;
     error = null;
 
     try {
-      results = await searchGames(query.trim(), 30);
+      results = await searchGames(term, 30);
     } catch (e) {
       error = String(e);
       results = [];
@@ -43,12 +46,21 @@
     }
   }
 
-  function openGame(appId: number) {
-    goto(`/game/${appId}`);
+  function onKeydown(e: KeyboardEvent) {
+    if (e.key === "Enter") {
+      doSearch();
+    }
   }
 
-  function onKeydown(e: KeyboardEvent) {
-    if (e.key === "Enter") doSearch();
+  function clearSearch() {
+    query = "";
+    results = [];
+    searched = false;
+    error = null;
+  }
+
+  function openGame(appId: number) {
+    goto(`/game/${appId}`);
   }
 </script>
 
@@ -104,12 +116,8 @@
             {results.length} {t("discover.resultsFound", $language)}
           </p>
         </div>
-        <button class="clear-btn" onclick={() => {
-          query = "";
-          results = [];
-          searched = false;
-          error = null;
-        }}>
+
+        <button class="clear-btn" onclick={clearSearch}>
           {t("discover.clear", $language)}
         </button>
       </div>
@@ -146,6 +154,7 @@
           {t("discover.popularSubtitle", $language)}
         </p>
       </div>
+
       <span class="game-count">
         {popular.length} {t("discover.games", $language)}
       </span>
@@ -324,7 +333,9 @@
   }
 
   @keyframes spin {
-    to { transform: rotate(360deg); }
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   .empty {

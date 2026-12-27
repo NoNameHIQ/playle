@@ -11,6 +11,13 @@
     initAccent,
     language
   } from "$lib/store";
+  import {
+    steamBrowserOpen,
+    backSteamBrowser,
+    forwardSteamBrowser,
+    reloadSteamBrowser,
+    closeSteamBrowser
+  } from "$lib/steamBrowser";
 
   import { t } from "$lib/i18n";
 
@@ -88,7 +95,28 @@
       <div class="version-number label">{appVersion}</div>
     </div>
   </aside>
+  {#if $steamBrowserOpen}
+    <div class="steam-toolbar">
+      <div class="browser-controls">
+        <button onclick={backSteamBrowser} title="Back">←</button>
+        <button onclick={forwardSteamBrowser} title="Forward">→</button>
+        <button onclick={reloadSteamBrowser} title="Reload">↻</button>
+      </div>
 
+      <div class="browser-address">
+        <span>🔒</span>
+        store.steampowered.com
+      </div>
+
+      <button
+        class="browser-close"
+        onclick={closeSteamBrowser}
+        title="Close Steam Store"
+      >
+        ✕
+      </button>
+    </div>
+  {/if}
   <main class="content">
     <div class="inner">
       {@render children()}
@@ -645,6 +673,67 @@
     *::after {
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
+    }
+  }
+  .steam-toolbar {
+    position: fixed;
+    top: 0;
+    left: 248px;
+    right: 0;
+    height: 56px;
+    z-index: 20;
+
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 18px;
+
+    background: var(--sidebar-bg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .browser-controls {
+    display: flex;
+    gap: 6px;
+  }
+
+  .steam-toolbar button {
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--card-bg);
+    color: var(--text);
+    font-size: 18px;
+    cursor: pointer;
+  }
+
+  .steam-toolbar button:hover {
+    background: var(--hover-bg);
+  }
+
+  .browser-address {
+    flex: 1;
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text-secondary);
+    font-size: 12px;
+  }
+
+  .browser-close {
+    color: #ef4444 !important;
+  }
+
+  @media (max-width: 900px) {
+    .steam-toolbar {
+      left: 76px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .steam-toolbar {
+      left: 62px;
     }
   }
 </style>

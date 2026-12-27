@@ -84,8 +84,8 @@ pub async fn search_games(
     let mut seen = std::collections::HashSet::new();
 
     loop {
-        let url = format!(
-            "https://store.steampowered.com/search/results/?query={}&start={}&count={}&infinite=1&json=1&cc={}&l=en",
+       let url = format!(
+            "https://store.steampowered.com/search/results/?query=&term={}&start={}&count={}&dynamic_data=&sort_by=_ASC&infinite=1&json=1&cc={}&l=en",
             urlencoding::encode(term),
             start,
             page_size,
