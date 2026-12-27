@@ -17,7 +17,7 @@ PLAYLE brings your Steam library and game discovery tools into one place, with a
 
 ## Releases
 
-To get a fully working executable see [releases page](https://github.com/nonamehiq/playle/release)
+To get a fully working executable see [releases page](https://github.com/nonamehiq/playle/releases)
 
 ## Tech stack
 
