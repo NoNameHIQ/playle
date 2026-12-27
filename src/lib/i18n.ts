@@ -98,7 +98,7 @@ const en = {
     "wave.title": "My Wave",
     "wave.subtitle": "Find your next game.",
     "wave.installed": "Installed",
-    "wave.overall": "Overall",
+    "wave.overall": "Owned",
     "wave.overallTooltip": "Recommend from your entire Steam library",
     "wave.credentialsTooltip": "Requires Steam API Key and SteamID64 in Settings",
     "wave.lockedTitle": "Overall mode is locked",
