@@ -1,7 +1,8 @@
+
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "playle",
-  "version": "0.3.4",
+  "productName": "PLAYLE",
+  "version": "0.3.5",
   "identifier": "com.nnmx.playle",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -24,6 +25,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "createUpdaterArtifacts": true,
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -31,5 +33,13 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "untrusted comment: minisign public key: 693D70DF866A0854\nRWRUCGqG33A9aRSR2Uynd0kTMrhME2lDy+wgWNfXCHpb6onXUfF+N1vV",
+      "endpoints": [
+        "https://github.com/NoNameHIQ/playle/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

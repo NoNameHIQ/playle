@@ -10,11 +10,34 @@ const STEAM_ID64_BASE: u64 = 76_561_197_960_265_728;
 /// "Steamworks Common Redistributables" is not a game.
 const REDISTRIBUTABLES_APP_ID: u32 = 228_980;
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PlayleConfig {
     pub steam_api_key: Option<String>,
     pub steam_id64: Option<String>,
     pub steam_install_path: Option<String>,
+
+    #[serde(default = "default_true")]
+    pub experimental_tray: bool,
+
+    #[serde(default = "default_true")]
+    pub experimental_session_tracking: bool,
+}
+
+impl Default for PlayleConfig {
+    fn default() -> Self {
+        Self {
+            steam_api_key: None,
+            steam_id64: None,
+            steam_install_path: None,
+            experimental_tray: true,
+            experimental_session_tracking: true,
+        }
+    }
 }
 
 pub fn config_path() -> PathBuf {
@@ -203,6 +226,47 @@ pub fn get_library_roots(steam_path: &Path) -> Vec<PathBuf> {
     roots
 }
 
+/// Find the installation directory of a specific Steam game.
+pub fn get_installed_game_dir(
+    steam_path: &Path,
+    app_id: u32,
+) -> Result<PathBuf, String> {
+    for root in get_library_roots(steam_path) {
+        let manifest = root.join(format!("appmanifest_{}.acf", app_id));
+
+        let Some(vdf) = read_vdf(&manifest) else {
+            continue;
+        };
+
+        let Some(state) = vdf.get("AppState") else {
+            continue;
+        };
+
+        let install_dir = state
+            .text("installdir")
+            .filter(|s| !s.trim().is_empty())
+            .ok_or_else(|| format!("Missing installdir for Steam app {}", app_id))?;
+
+        let game_dir = root.join("common").join(install_dir);
+
+        if game_dir.is_dir() {
+            return game_dir
+                .canonicalize()
+                .map_err(|e| format!("Failed to resolve game directory: {e}"));
+        }
+
+        return Err(format!(
+            "Game directory does not exist for Steam app {}",
+            app_id
+        ));
+    }
+
+    Err(format!(
+        "Installed Steam manifest not found for app {}",
+        app_id
+    ))
+}
+
 /// Read appmanifest files to get installed app IDs + names (no API needed).
 pub fn get_installed_apps(steam_path: &Path) -> Vec<(u32, String)> {
     let mut apps = Vec::new();
@@ -321,3 +385,5 @@ pub fn merge_libraries(local: Vec<OwnedGame>, api: Vec<OwnedGame>) -> Vec<OwnedG
 
     games
 }
+
+

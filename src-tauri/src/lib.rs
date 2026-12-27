@@ -4,15 +4,24 @@ mod models;
 mod playle_api;
 mod steam_api;
 mod wishlist;
+mod session_timer;
 
+use session_timer::{GameSession, SessionManager};
 use local_data::{
     PlayleConfig, detect_steam_path, get_local_library, get_local_playtime, load_config,
     merge_libraries, save_config,
 };
 use models::*;
+use std::fs;
 use std::path::PathBuf;
 use wishlist::{WishlistEntry, add_to_wishlist, load_wishlist, remove_from_wishlist};
-use tauri::Manager;
+use tauri::{
+    Manager,
+    State,
+    WindowEvent,
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+};
 
 fn non_empty(value: &Option<String>) -> Option<String> {
     value
@@ -54,6 +63,94 @@ fn read_local_library(cfg: &PlayleConfig) -> Result<Vec<OwnedGame>, String> {
     Ok(games)
 }
 
+// --- Favorites storage ---
+
+fn favorites_file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let mut path = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("Failed to resolve app data directory: {e}"))?;
+
+    path.push("favorites.txt");
+    Ok(path)
+}
+
+fn read_favorites(app: &tauri::AppHandle) -> Result<Vec<u32>, String> {
+    let path = favorites_file(app)?;
+
+    if !path.exists() {
+        return Ok(Vec::new());
+    }
+
+    let content = fs::read_to_string(path)
+        .map_err(|e| format!("Failed to read favorites: {e}"))?;
+
+    let mut favorites = Vec::new();
+
+    for line in content.lines() {
+        if let Ok(app_id) = line.trim().parse::<u32>() {
+            if !favorites.contains(&app_id) {
+                favorites.push(app_id);
+            }
+        }
+    }
+
+    Ok(favorites)
+}
+
+fn write_favorites(app: &tauri::AppHandle, favorites: &[u32]) -> Result<(), String> {
+    let path = favorites_file(app)?;
+
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("Failed to create favorites directory: {e}"))?;
+    }
+
+    let content = favorites
+        .iter()
+        .map(u32::to_string)
+        .collect::<Vec<_>>()
+        .join("\n");
+
+    fs::write(path, content)
+        .map_err(|e| format!("Failed to save favorites: {e}"))
+}
+
+#[tauri::command]
+fn get_favorites(app: tauri::AppHandle) -> Result<Vec<u32>, String> {
+    read_favorites(&app)
+}
+
+#[tauri::command]
+fn add_to_favorites(app: tauri::AppHandle, app_id: u32) -> Result<Vec<u32>, String> {
+    let mut favorites = read_favorites(&app)?;
+
+    if !favorites.contains(&app_id) {
+        favorites.push(app_id);
+        write_favorites(&app, &favorites)?;
+    }
+
+    Ok(favorites)
+}
+
+#[tauri::command]
+fn remove_from_favorites(app: tauri::AppHandle, app_id: u32) -> Result<Vec<u32>, String> {
+    let mut favorites = read_favorites(&app)?;
+
+    favorites.retain(|id| *id != app_id);
+    write_favorites(&app, &favorites)?;
+
+    Ok(favorites)
+}
+
+#[tauri::command]
+fn is_favorite(app: tauri::AppHandle, app_id: u32) -> Result<bool, String> {
+    let favorites = read_favorites(&app)?;
+    Ok(favorites.contains(&app_id))
+}
+
+// --- Steam commands ---
+
 #[tauri::command]
 async fn search_games(
     term: String,
@@ -76,13 +173,11 @@ async fn get_game_details(
     steam_api::get_app_details(app_id, &country_code).await
 }
 
-
-
 #[tauri::command]
 async fn get_library() -> Result<Vec<OwnedGame>, String> {
     let cfg = load_config();
 
-    // Сначала всегда читаем локальную библиотеку.
+    // Always read the local library first.
     let local_cfg = cfg.clone();
     let local = tauri::async_runtime::spawn_blocking(move || {
         read_local_library(&local_cfg).unwrap_or_default()
@@ -90,24 +185,23 @@ async fn get_library() -> Result<Vec<OwnedGame>, String> {
     .await
     .map_err(|e| format!("Failed to read local Steam library: {e}"))?;
 
-    // Если SteamID64 не указан — возвращаем локальные игры.
+    // Without SteamID64, return local games.
     let Some(id) = non_empty(&cfg.steam_id64) else {
         return Ok(local);
     };
 
-    // Получаем облачную библиотеку.
+    // Fetch cloud library.
     let api = match custom_api_key(&cfg) {
         Some(key) => steam_api::get_owned_games(&key, &id).await,
         None => playle_api::get_owned_games(&id).await,
     };
 
-    // Если API недоступен, всё равно показываем локальные игры.
+    // If API is unavailable, still show local games.
     match api {
         Ok(games) => Ok(merge_libraries(local, games)),
         Err(_) => Ok(local),
     }
 }
-
 
 #[tauri::command]
 async fn get_achievements(app_id: u32) -> Result<AchievementStats, String> {
@@ -148,10 +242,69 @@ async fn get_playtime(app_id: u32) -> Result<u32, String> {
     }
 }
 
+// --- Game launching and session tracking ---
+
 #[tauri::command]
-fn launch_game(app_id: u32) -> Result<(), String> {
-    steam_api::launch_game(app_id)
+fn launch_game(
+    app_id: u32,
+    sessions: State<'_, SessionManager>,
+) -> Result<(), String> {
+    let cfg = load_config();
+    let steam_install = steam_path(&cfg)?;
+
+    let installed_apps = local_data::get_installed_apps(&steam_install);
+
+    let game_name = installed_apps
+        .iter()
+        .find(|(id, _)| *id == app_id)
+        .map(|(_, name)| name.clone())
+        .unwrap_or_else(|| format!("Steam App {}", app_id));
+
+    let is_installed = installed_apps
+        .iter()
+        .any(|(id, _)| *id == app_id);
+
+    // Not installed: let Steam open its installation page.
+    if !is_installed {
+        return steam_api::launch_game(app_id);
+    }
+
+    // Tracking disabled: launch without creating a session.
+    if !cfg.experimental_session_tracking {
+        return steam_api::launch_game(app_id);
+    }
+
+    if sessions.get_active()?.is_some() {
+        return Err("A game session is already active".into());
+    }
+
+    let game_dir = local_data::get_installed_game_dir(
+        &steam_install,
+        app_id,
+    )?;
+
+    steam_api::launch_game(app_id)?;
+
+    sessions.start(app_id, game_name, game_dir)?;
+
+    Ok(())
 }
+
+#[tauri::command]
+fn get_active_session(
+    sessions: State<'_, SessionManager>,
+) -> Result<Option<session_timer::ActiveSession>, String> {
+    sessions.get_active()
+}
+
+#[tauri::command]
+fn get_session_history(
+    sessions: State<'_, SessionManager>,
+) -> Result<Vec<GameSession>, String> {
+    sessions.get_history()
+}
+
+// --- Config ---
 
 #[tauri::command]
 fn get_config() -> PlayleConfig {
@@ -159,8 +312,24 @@ fn get_config() -> PlayleConfig {
 }
 
 #[tauri::command]
-fn save_config_cmd(cfg: PlayleConfig) -> Result<(), String> {
-    save_config(&cfg)
+fn save_config_cmd(
+    app: tauri::AppHandle,
+    cfg: PlayleConfig,
+    sessions: State<'_, SessionManager>,
+) -> Result<(), String> {
+    // Persist config first.
+    save_config(&cfg)?;
+
+    // Apply session tracking changes immediately.
+    sessions.set_enabled(cfg.experimental_session_tracking)?;
+
+    // Apply tray visibility immediately.
+    if let Some(tray) = app.tray_by_id("main-tray") {
+        tray.set_visible(cfg.experimental_tray)
+            .map_err(|e| format!("Failed to update tray visibility: {e}"))?;
+    }
+
+    Ok(())
 }
 
 #[tauri::command]
@@ -190,6 +359,8 @@ fn is_in_wishlist_cmd(app_id: u32) -> bool {
     wishlist::is_in_wishlist(app_id)
 }
 
+// --- Store commands ---
+
 #[tauri::command]
 async fn get_top_sellers(
     limit: usize,
@@ -197,6 +368,8 @@ async fn get_top_sellers(
 ) -> Result<Vec<GameSummary>, String> {
     steam_api::get_top_sellers(limit, &country_code).await
 }
+
+// --- Steam browser commands ---
 
 #[tauri::command]
 fn steam_browser_back(app: tauri::AppHandle) -> Result<(), String> {
@@ -231,10 +404,109 @@ fn steam_browser_reload(app: tauri::AppHandle) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+// --- App entry point ---
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
+        .setup(|app| {
+            // Load saved feature settings.
+            let cfg = load_config();
+
+            // Session history.
+            let mut path = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&path)?;
+            path.push("sessions.json");
+
+            let sessions = SessionManager::new(path);
+            sessions.set_enabled(cfg.experimental_session_tracking)?;
+
+            app.manage(sessions);
+
+            // Tray menu.
+            let show_item = MenuItem::with_id(
+                app,
+                "show",
+                "Open PLAYLE",
+                true,
+                None::<&str>,
+            )?;
+
+            let quit_item = MenuItem::with_id(
+                app,
+                "quit",
+                "Quit",
+                true,
+                None::<&str>,
+            )?;
+
+            let menu = Menu::with_items(
+                app,
+                &[&show_item, &quit_item],
+            )?;
+
+            // System tray.
+            let tray_icon = app
+                .default_window_icon()
+                .expect("Default window icon is missing")
+                .clone();
+
+            TrayIconBuilder::with_id("main-tray")
+                .icon(tray_icon)
+                .tooltip("PLAYLE")
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, event| {
+                    match event.id.as_ref() {
+                        "show" => {
+                            if let Some(window) = app.get_webview_window("main") {
+                                let _ = window.show();
+                                let _ = window.set_focus();
+                            }
+                        }
+                        "quit" => {
+                            app.exit(0);
+                        }
+                        _ => {}
+                    }
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        let app = tray.app_handle();
+
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                        }
+                    }
+                })
+                .build(app)?;
+
+            // Respect the saved tray setting on startup.
+            if let Some(tray) = app.tray_by_id("main-tray") {
+                tray.set_visible(cfg.experimental_tray)?;
+            }
+
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                if load_config().experimental_tray {
+                    // Hide instead of exiting when tray is enabled.
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+                // Otherwise allow the normal close behavior.
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             search_games,
             get_game_details,
@@ -253,8 +525,13 @@ pub fn run() {
             steam_browser_back,
             steam_browser_forward,
             steam_browser_reload,
+            get_favorites,
+            add_to_favorites,
+            remove_from_favorites,
+            is_favorite,
+            get_active_session,
+            get_session_history,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
-
