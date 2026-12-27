@@ -97,3 +97,35 @@ export function setWishlistState(w: WishlistEntry[]) {
 export function isWishlistLoaded() {
   return _wishlistLoaded;
 }
+
+function lighten(hex: string, amount: number): string {
+  const clean = hex.replace("#", "");
+
+  const r = parseInt(clean.substring(0, 2), 16);
+  const g = parseInt(clean.substring(2, 4), 16);
+  const b = parseInt(clean.substring(4, 6), 16);
+
+  const adjust = (value: number) =>
+    Math.min(255, Math.round(value + (255 - value) * amount / 100))
+      .toString(16)
+      .padStart(2, "0");
+
+  return `#${adjust(r)}${adjust(g)}${adjust(b)}`;
+}
+
+export function initAccent() {
+  if (typeof localStorage === "undefined") return;
+
+  const savedAccent = localStorage.getItem("playle-accent");
+
+  if (!savedAccent || !/^#[0-9a-fA-F]{6}$/.test(savedAccent)) {
+    return;
+  }
+
+  const root = document.documentElement;
+
+  root.style.setProperty("--accent", savedAccent);
+  root.style.setProperty("--accent-hover", lighten(savedAccent, 15));
+  root.style.setProperty("--accent-soft", `${savedAccent}26`);
+  root.style.setProperty("--accent-text", lighten(savedAccent, 25));
+}

@@ -8,6 +8,7 @@
     setWishlistState,
     initLanguage,
     initCurrency,
+    initAccent,
     language
   } from "$lib/store";
 
@@ -22,6 +23,8 @@
 
     const savedTheme = localStorage.getItem("playle-theme") ?? "dark";
     document.documentElement.dataset.theme = savedTheme;
+
+    initAccent();
 
     try {
       appVersion = await getVersion();
