@@ -13,6 +13,7 @@ jobs:
   release:
     name: Build and publish Windows release
     runs-on: windows-latest
+    environment: update
 
     steps:
       - name: Checkout
