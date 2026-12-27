@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { page } from "$app/stores";
-  import { getConfig, getWishlist } from "$lib/api";
+  import { getConfig, getWishlist, getActiveSession } from "$lib/api";
   import { getVersion } from "@tauri-apps/api/app";
+
   import {
     setConfigState,
     setWishlistState,
@@ -11,6 +12,7 @@
     initAccent,
     language
   } from "$lib/store";
+
   import {
     steamBrowserOpen,
     backSteamBrowser,
@@ -22,7 +24,29 @@
   import { t } from "$lib/i18n";
 
   let { children } = $props();
+
   let appVersion = $state("...");
+  let activeSession = $state<Awaited<ReturnType<typeof getActiveSession>>>(null);
+
+  let sessionCheckInterval: ReturnType<typeof setInterval>;
+
+  function formatSessionTime(seconds: number): string {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+
+    return [hours, minutes, secs]
+      .map((value) => String(value).padStart(2, "0"))
+      .join(":");
+  }
+
+  async function checkActiveSession() {
+    try {
+      activeSession = await getActiveSession();
+    } catch {
+      activeSession = null;
+    }
+  }
 
   onMount(async () => {
     initLanguage();
@@ -38,6 +62,13 @@
     } catch {
       appVersion = "Unknown";
     }
+
+    checkActiveSession();
+    sessionCheckInterval = setInterval(checkActiveSession, 2000);
+
+    return () => {
+      clearInterval(sessionCheckInterval);
+    };
   });
 
   $effect(() => {
@@ -67,14 +98,54 @@
 <div class="app">
   <aside class="sidebar">
     <div class="logo">
-      <span class="mark">▶</span>
-      <span class="label">Playle</span>
+      <div class="logo-mark">
+        <span class="play-icon">▶</span>
+      </div>
+
+      <div class="logo-info label">
+        <span class="logo-title">PLAYLE</span>
+        <span class="logo-subtitle">YOUR GAME COMPANION</span>
+      </div>
     </div>
 
     <div class="nav-caption label">{t("nav.menu", $language)}</div>
 
     <nav>
       {#each nav as item}
+        {#if item.href === "/settings" && activeSession}
+          <a
+            href="/session"
+            title={`${activeSession.gameName} · ${formatSessionTime(activeSession.elapsedSeconds)}`}
+            class="nav-item session-nav"
+            class:active={$page.url.pathname === "/session"}
+          >
+            <div class="session-game-cover">
+              <img
+                src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${activeSession.appId}/header.jpg`}
+                alt=""
+                onerror={(event) => {
+                  event.currentTarget.style.display = "none";
+                }}
+              />
+              <span class="session-cover-fallback">▶</span>
+            </div>
+
+            <div class="session-game-info label">
+              <span class="session-game-name">
+                {activeSession.gameName}
+              </span>
+
+              <span class="session-game-meta">
+                <span class="session-live-dot"></span>
+                <span>LIVE</span>
+                <span class="session-time">
+                  {formatSessionTime(activeSession.elapsedSeconds)}
+                </span>
+              </span>
+            </div>
+          </a>
+        {/if}
+
         <a
           href={item.href}
           title={t(item.key, $language)}
@@ -95,6 +166,7 @@
       <div class="version-number label">{appVersion}</div>
     </div>
   </aside>
+
   {#if $steamBrowserOpen}
     <div class="steam-toolbar">
       <div class="browser-controls">
@@ -117,6 +189,7 @@
       </button>
     </div>
   {/if}
+
   <main class="content">
     <div class="inner">
       {@render children()}
@@ -435,33 +508,66 @@
     transition: width 0.25s ease, background 0.25s ease, border-color 0.25s ease;
   }
 
+  /* LOGO */
   .logo {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 0 10px 32px;
-    font-size: 21px;
-    font-weight: 800;
-    letter-spacing: -0.8px;
+    padding: 2px 10px 32px;
     color: var(--text);
   }
 
-  .mark {
+  .logo-mark {
+    position: relative;
     display: grid;
     place-items: center;
-    width: 38px;
-    height: 38px;
+    width: 42px;
+    height: 42px;
     flex-shrink: 0;
-    border-radius: 12px;
-    background: linear-gradient(135deg, var(--accent), var(--accent-hover));
-    color: #ffffff;
-    font-size: 14px;
+    border-radius: 13px;
+    background: linear-gradient(145deg, var(--accent), var(--accent-hover));
+    border: 1px solid var(--border);
     box-shadow: 0 4px 18px var(--accent-soft);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition:
+      transform 0.25s ease,
+      box-shadow 0.25s ease,
+      border-color 0.25s ease;
   }
 
-  .logo:hover .mark {
-    transform: scale(1.06);
+  .play-icon {
+    color: #ffffff;
+    font-size: 17px;
+    margin-left: 2px;
+    text-shadow: 0 0 12px var(--accent);
+  }
+
+  .logo:hover .logo-mark {
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 6px 24px var(--accent-soft);
+  }
+
+  .logo-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .logo-title {
+    font-size: 19px;
+    line-height: 1;
+    font-weight: 900;
+    letter-spacing: 1.8px;
+    color: var(--text);
+  }
+
+  .logo-subtitle {
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 1.35px;
+    color: var(--text-muted);
+    white-space: nowrap;
   }
 
   .nav-caption {
@@ -563,6 +669,117 @@
     color: var(--text-secondary);
   }
 
+  /* LIVE SESSION NAV */
+  .session-nav {
+    gap: 10px;
+    height: 46px;
+    min-height: 46px;
+    padding: 0 10px;
+    margin: 2px 0 4px;
+    background: transparent;
+    color: var(--text-secondary);
+  }
+
+  .session-nav:hover {
+    background: var(--hover-bg);
+    color: var(--text);
+  }
+
+  .session-nav.active {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+
+  .session-game-cover {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    overflow: hidden;
+    border-radius: 7px;
+    background: var(--card-bg);
+  }
+
+  .session-game-cover img {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .session-cover-fallback {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    color: var(--accent);
+    font-size: 11px;
+  }
+
+  .session-game-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    gap: 3px;
+  }
+
+  .session-game-name {
+    display: block;
+    overflow: hidden;
+    color: inherit;
+    font-size: 11.5px;
+    font-weight: 650;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .session-game-meta {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-muted);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.65px;
+    line-height: 1;
+  }
+
+  .session-live-dot {
+    width: 6px;
+    height: 6px;
+    flex: 0 0 6px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 7px #4ade8080;
+    animation: sessionPulse 1.8s ease-in-out infinite;
+  }
+
+  .session-time {
+    margin-left: auto;
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+  }
+
+  @keyframes sessionPulse {
+    0%, 100% {
+      opacity: 1;
+      box-shadow: 0 0 7px #4ade8080;
+    }
+
+    50% {
+      opacity: 0.5;
+      box-shadow: 0 0 2px #4ade8040;
+    }
+  }
+
   /* CONTENT */
   .content {
     flex: 1;
@@ -633,6 +850,25 @@
       padding: 0;
     }
 
+    .session-nav {
+      padding: 0;
+      justify-content: center;
+    }
+
+    .session-game-cover {
+      width: 34px;
+      height: 34px;
+      flex-basis: 34px;
+    }
+
+    .session-game-info {
+      display: none;
+    }
+
+    .session-nav.active::before {
+      left: -10px;
+    }
+
     .sidebar-footer {
       text-align: center;
       padding: 14px 0 4px;
@@ -649,17 +885,28 @@
       padding: 14px 7px;
     }
 
-    .mark {
-      width: 34px;
-      height: 34px;
-    }
-
     .logo {
       padding-bottom: 20px;
     }
 
+    .logo-mark {
+      width: 34px;
+      height: 34px;
+    }
+
     .nav-item {
       height: 42px;
+    }
+
+    .session-nav {
+      height: 42px;
+      min-height: 42px;
+    }
+
+    .session-game-cover {
+      width: 32px;
+      height: 32px;
+      flex-basis: 32px;
     }
 
     .content {
@@ -675,6 +922,8 @@
       transition-duration: 0.01ms !important;
     }
   }
+
+  /* STEAM TOOLBAR */
   .steam-toolbar {
     position: fixed;
     top: 0;

@@ -1,3 +1,4 @@
+
 <script lang="ts">
   import { onMount } from "svelte";
   import {
@@ -16,6 +17,9 @@
     type Currency
   } from "$lib/store";
   import { t } from "$lib/i18n";
+  import { getVersion } from "@tauri-apps/api/app";
+  import { check } from "@tauri-apps/plugin-updater";
+  import { relaunch } from "@tauri-apps/plugin-process";
 
   const tr = (key: Parameters<typeof t>[0]) => t(key, $language);
 
@@ -32,18 +36,18 @@
   };
 
   const themes: ThemeOption[] = [
-    { id: "dark", name: "Dark", description: "Classic Playle", colors: ["#0f0f13", "#18181f", "#7c6cff"] },
-    { id: "light", name: "Light", description: "Clean and bright", colors: ["#f5f5f8", "#ffffff", "#6b5cff"] },
-    { id: "system", name: "System", description: "Follow Windows", colors: ["#30303a", "#eeeeee", "#7c6cff"] },
-    { id: "midnight", name: "Midnight", description: "Deep purple", colors: ["#080811", "#131326", "#8b5cf6"] },
-    { id: "oled", name: "OLED Black", description: "Pure black", colors: ["#000000", "#080808", "#3b82f6"] },
-    { id: "dracula", name: "Dracula", description: "Purple and pink", colors: ["#282a36", "#343746", "#bd93f9"] },
-    { id: "nord", name: "Nord", description: "Cool arctic blue", colors: ["#2e3440", "#3b4252", "#88c0d0"] },
-    { id: "tokyo-night", name: "Tokyo Night", description: "Neon city", colors: ["#1a1b26", "#24283b", "#7aa2f7"] },
-    { id: "catppuccin", name: "Catppuccin", description: "Soft pastel mocha", colors: ["#1e1e2e", "#313244", "#cba6f7"] },
-    { id: "forest", name: "Forest", description: "Natural green", colors: ["#101914", "#19251d", "#4ade80"] },
-    { id: "crimson", name: "Crimson", description: "Blood red", colors: ["#140c0e", "#251418", "#ef4444"] },
-    { id: "sunset", name: "Sunset", description: "Warm orange", colors: ["#1b1118", "#2d1b29", "#fb923c"] }
+    { id: "dark", name: "Dark", description: "theme.dark", colors: ["#0f0f13", "#18181f", "#7c6cff"] },
+    { id: "light", name: "Light", description: "theme.light", colors: ["#f5f5f8", "#ffffff", "#6b5cff"] },
+    { id: "system", name: "System", description: "theme.system", colors: ["#30303a", "#eeeeee", "#7c6cff"] },
+    { id: "midnight", name: "Midnight", description: "theme.midnight", colors: ["#080811", "#131326", "#8b5cf6"] },
+    { id: "oled", name: "OLED Black", description: "theme.oled", colors: ["#000000", "#080808", "#3b82f6"] },
+    { id: "dracula", name: "Dracula", description: "theme.dracula", colors: ["#282a36", "#343746", "#bd93f9"] },
+    { id: "nord", name: "Nord", description: "theme.nord", colors: ["#2e3440", "#3b4252", "#88c0d0"] },
+    { id: "tokyo-night", name: "Tokyo Night", description: "theme.tokyoNight", colors: ["#1a1b26", "#24283b", "#7aa2f7"] },
+    { id: "catppuccin", name: "Catppuccin", description: "theme.catppuccin", colors: ["#1e1e2e", "#313244", "#cba6f7"] },
+    { id: "forest", name: "Forest", description: "theme.forest", colors: ["#101914", "#19251d", "#4ade80"] },
+    { id: "crimson", name: "Crimson", description: "theme.crimson", colors: ["#140c0e", "#251418", "#ef4444"] },
+    { id: "sunset", name: "Sunset", description: "theme.sunset", colors: ["#1b1118", "#2d1b29", "#fb923c"] }
   ];
 
   const accentPresets = [
@@ -53,65 +57,91 @@
   ];
 
   const currencies: { id: Currency; name: string; symbol: string }[] = [
-  { id: "PLN", name: "Polish Złoty", symbol: "zł" },
-  { id: "EUR", name: "Euro", symbol: "€" },
-  { id: "USD", name: "US Dollar", symbol: "$" },
-  { id: "GBP", name: "British Pound", symbol: "£" },
-  { id: "BYN", name: "Belarusian Ruble", symbol: "Br" }
-];
+    { id: "PLN", name: "Polish Złoty", symbol: "zł" },
+    { id: "EUR", name: "Euro", symbol: "€" },
+    { id: "USD", name: "US Dollar", symbol: "$" },
+    { id: "GBP", name: "British Pound", symbol: "£" },
+    { id: "BYN", name: "Belarusian Ruble", symbol: "Br" }
+  ];
 
   let config = $state<PlayleConfig>({
     steam_api_key: null,
     steam_id64: null,
-    steam_install_path: null
+    steam_install_path: null,
+    experimental_tray: true,
+    experimental_session_tracking: true
   });
 
   let saving = $state(false);
   let saved = $state(false);
-  let detected = $state<string | null>(null);
   let loading = $state(true);
+  let detected = $state<string | null>(null);
+  let errorMessage = $state("");
 
   let theme = $state<Theme>("dark");
   let accentColor = $state("#7c6cff");
-  let openSections = $state<string[]>([]);
 
-  function toggleSection(section: string) {
-    openSections = openSections.includes(section)
-      ? openSections.filter((item) => item !== section)
-      : [...openSections, section];
-  }
+  let activeTab = $state("general");
+    // --- App updater ---
 
-  function isOpen(section: string) {
-    return openSections.includes(section);
-  }
+  let currentVersion = $state("0.3.5");
+
+  let updateStatus = $state<
+    "idle" | "checking" | "latest" | "available" |
+    "downloading" | "installed" | "error"
+  >("idle");
+
+  let availableUpdate = $state<Awaited<ReturnType<typeof check>>>(null);
+
+  let updateError = $state("");
+  let downloadProgress = $state(0);
+  let downloadedBytes = $state(0);
+  let totalBytes = $state(0);
+
+  const updateText = (ru: string, en: string) =>
+    $language === "ru" ? ru : en;
+
+  const sections = [
+    { id: "general", icon: "⚙", title: "settings.navGeneral", description: "settings.navGeneralDescription" },
+    { id: "steam", icon: "🎮", title: "settings.navSteam", description: "settings.navSteamDescription" },
+    { id: "appearance", icon: "✦", title: "settings.navAppearance", description: "settings.navAppearanceDescription" },
+    { id: "experimental", icon: "⚗", title: "settings.navExperimental", description: "settings.navExperimentalDescription" },
+    { id: "about", icon: "ⓘ", title: "settings.navAbout", description: "settings.navAboutDescription" }
+  ] as const;
 
   onMount(async () => {
+    try {
+      currentVersion = await getVersion();
+    } catch (error) {
+      console.error("Failed to get application version:", error);
+    }
     const savedTheme = localStorage.getItem("playle-theme") as Theme | null;
 
-    theme = themes.some((item) => item.id === savedTheme) && savedTheme
+    theme = savedTheme && themes.some((item) => item.id === savedTheme)
       ? savedTheme
       : "dark";
 
     const savedAccent = localStorage.getItem("playle-accent");
-
-    accentColor =
-      savedAccent ??
-      themes.find((item) => item.id === theme)?.colors[2] ??
-      "#7c6cff";
+    accentColor = savedAccent ?? themes.find((item) => item.id === theme)!.colors[2];
 
     applyTheme();
 
-    if (savedAccent) {
-      applyAccent();
-    } else {
-      clearAccentOverride();
-    }
+    if (savedAccent) applyAccent();
+    else clearAccentOverride();
 
     try {
-      config = await getConfig();
+      const loaded = await getConfig();
+
+      config = {
+        ...loaded,
+        experimental_tray: loaded.experimental_tray ?? true,
+        experimental_session_tracking: loaded.experimental_session_tracking ?? true
+      };
+
       detected = await detectSteam();
     } catch (error) {
       console.error("Failed to load settings:", error);
+      errorMessage = tr("settings.loadError");
     } finally {
       loading = false;
     }
@@ -128,6 +158,20 @@
   function applyTheme() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("playle-theme", theme);
+  }
+
+  function lighten(hex: string, amount: number): string {
+    const clean = hex.replace("#", "");
+    const r = parseInt(clean.substring(0, 2), 16);
+    const g = parseInt(clean.substring(2, 4), 16);
+    const b = parseInt(clean.substring(4, 6), 16);
+
+    const adjust = (value: number) =>
+      Math.min(255, Math.round(value + (255 - value) * amount / 100))
+        .toString(16)
+        .padStart(2, "0");
+
+    return `#${adjust(r)}${adjust(g)}${adjust(b)}`;
   }
 
   function applyAccent() {
@@ -152,21 +196,6 @@
     localStorage.removeItem("playle-accent");
   }
 
-  function lighten(hex: string, amount: number): string {
-    const clean = hex.replace("#", "");
-
-    const r = parseInt(clean.substring(0, 2), 16);
-    const g = parseInt(clean.substring(2, 4), 16);
-    const b = parseInt(clean.substring(4, 6), 16);
-
-    const adjust = (value: number) =>
-      Math.min(255, Math.round(value + (255 - value) * amount / 100))
-        .toString(16)
-        .padStart(2, "0");
-
-    return `#${adjust(r)}${adjust(g)}${adjust(b)}`;
-  }
-
   function changeAccent(value: string) {
     accentColor = value;
     applyAccent();
@@ -176,42 +205,108 @@
     theme = value;
     applyTheme();
 
-    const savedAccent = localStorage.getItem("playle-accent");
-
-    if (!savedAccent) {
-      accentColor =
-        themes.find((item) => item.id === theme)?.colors[2] ?? "#7c6cff";
-
+    if (!localStorage.getItem("playle-accent")) {
+      accentColor = themes.find((item) => item.id === theme)!.colors[2];
       clearAccentOverride();
     }
   }
 
   function resetAccent() {
-    accentColor =
-      themes.find((item) => item.id === theme)?.colors[2] ?? "#7c6cff";
-
+    accentColor = themes.find((item) => item.id === theme)!.colors[2];
     clearAccentOverride();
+  }
+
+  function useDetected() {
+    if (detected) config.steam_install_path = detected;
+  }
+
+    async function checkForUpdates() {
+    if (updateStatus === "checking" || updateStatus === "downloading") return;
+
+    updateStatus = "checking";
+    updateError = "";
+    downloadProgress = 0;
+
+    try {
+      if (availableUpdate) {
+        await availableUpdate.close();
+        availableUpdate = null;
+      }
+
+      const update = await check();
+
+      if (!update) {
+        updateStatus = "latest";
+        return;
+      }
+
+      availableUpdate = update;
+      updateStatus = "available";
+    } catch (error) {
+      console.error("Update check failed:", error);
+      updateError = String(error);
+      updateStatus = "error";
+    }
+  }
+
+  async function installUpdate() {
+    if (!availableUpdate || updateStatus === "downloading") return;
+
+    updateStatus = "downloading";
+    updateError = "";
+    downloadedBytes = 0;
+    totalBytes = 0;
+    downloadProgress = 0;
+
+    try {
+      await availableUpdate.downloadAndInstall((event) => {
+        switch (event.event) {
+          case "Started":
+            totalBytes = event.data.contentLength ?? 0;
+            downloadedBytes = 0;
+            break;
+
+          case "Progress":
+            downloadedBytes += event.data.chunkLength;
+
+            if (totalBytes > 0) {
+              downloadProgress = Math.min(
+                100,
+                Math.round((downloadedBytes / totalBytes) * 100)
+              );
+            }
+            break;
+
+          case "Finished":
+            downloadProgress = 100;
+            break;
+        }
+      });
+
+      updateStatus = "installed";
+      await relaunch();
+    } catch (error) {
+      console.error("Update installation failed:", error);
+      updateError = String(error);
+      updateStatus = "error";
+    }
   }
 
   async function save() {
     saving = true;
     saved = false;
+    errorMessage = "";
 
     try {
       await saveConfig(config);
       setConfigState(config);
       saved = true;
-      setTimeout(() => (saved = false), 2000);
+      window.setTimeout(() => (saved = false), 2200);
     } catch (error) {
       console.error("Failed to save settings:", error);
+      errorMessage = tr("settings.saveError");
     } finally {
       saving = false;
-    }
-  }
-
-  function useDetected() {
-    if (detected) {
-      config.steam_install_path = detected;
     }
   }
 </script>
@@ -221,523 +316,498 @@
   <meta name="description" content={tr("settings.subtitle")} />
 </svelte:head>
 
-<div class="settings">
+<div class="settings-page">
   <header class="page-header">
     <div>
-      <div class="eyebrow">
-        <span class="eyebrow-dot"></span>
-        {tr("settings.personalization")}
-      </div>
+      <div class="eyebrow"><span class="eyebrow-dot"></span>{tr("settings.personalization")}</div>
       <h1>{tr("settings.title")}<span>.</span></h1>
-      <p class="subtitle">{tr("settings.subtitle")}</p>
+      <p>{tr("settings.subtitle")}</p>
     </div>
-    <div class="header-mark">⚙</div>
+
+    <div class="header-icon">⚙</div>
   </header>
 
-  <div class="settings-overview">
-    <div class="overview-item">
-      <span class="overview-icon">◈</span>
-      <div>
-        <span class="overview-label">{tr("settings.activeTheme")}</span>
-        <strong>{themes.find((item) => item.id === theme)?.name}</strong>
-      </div>
-    </div>
+  <div class="settings-layout">
+    <aside class="settings-sidebar">
+      <div class="sidebar-label">{tr("settings.preferences")}</div>
 
-    <div class="overview-divider"></div>
-
-    <div class="overview-item">
-      <span class="overview-icon accent-mark">●</span>
-      <div>
-        <span class="overview-label">{tr("settings.accentColor")}</span>
-        <strong>{accentColor.toUpperCase()}</strong>
-      </div>
-    </div>
-
-    <div class="overview-divider"></div>
-
-    <div class="overview-item">
-      <span class="overview-icon">🎮</span>
-      <div>
-        <span class="overview-label">{tr("settings.steam")}</span>
-        <strong>
-          {config.steam_id64
-            ? tr("settings.configured")
-            : tr("settings.notConfigured")}
-        </strong>
-      </div>
-    </div>
-  </div>
-
-  <div class="accordion">
-    <!-- STEAM -->
-    <section class="accordion-item" class:expanded={isOpen("steam")}>
-      <button
-        class="accordion-trigger"
-        onclick={() => toggleSection("steam")}
-        aria-expanded={isOpen("steam")}
-      >
-        <div class="trigger-left">
-          <div class="section-icon steam-icon">🎮</div>
-          <div class="trigger-info">
-            <h2>{tr("settings.steamConnection")}</h2>
-            <p>{tr("settings.steamDescription")}</p>
-          </div>
-        </div>
-
-        <div class="trigger-right">
-          <span
-            class="section-status"
-            class:configured={!!config.steam_id64}
-          >
-            {config.steam_id64
-              ? tr("settings.connected")
-              : tr("settings.setup")}
+      {#each sections as section}
+        <button
+          class="nav-item"
+          class:active={activeTab === section.id}
+          onclick={() => activeTab = section.id}
+        >
+          <span class="nav-icon">{section.icon}</span>
+          <span class="nav-copy">
+            <strong>{tr(section.title)}</strong>
+            <small>{tr(section.description)}</small>
           </span>
-          <span class="chevron">⌄</span>
-        </div>
-      </button>
+          {#if activeTab === section.id}
+            <span class="nav-indicator"></span>
+          {/if}
+        </button>
+      {/each}
 
-      {#if isOpen("steam")}
-        <div class="accordion-content">
-          <div class="content-inner">
-            <div class="section-intro">
-              <span class="content-eyebrow">{tr("settings.accountConfiguration")}</span>
-              <p>{tr("settings.connectSteam")}</p>
+      <div class="sidebar-footer">
+        <div class="sidebar-version">PLAYLE DESKTOP</div>
+        <span>{tr("settings.localSettings")}</span>
+      </div>
+    </aside>
+
+    <main class="settings-content">
+      {#if loading}
+        <div class="loading-panel">
+          <span class="loader"></span>
+          <p>{tr("settings.loadingConfig")}</p>
+        </div>
+      {:else}
+        {#if activeTab === "general"}
+          <section class="content-section">
+            <div class="section-heading">
+              <div>
+                <span class="section-kicker">{tr("settings.categoryGeneral")}</span>
+                <h2>{tr("settings.generalTitle")}</h2>
+                <p>{tr("settings.generalDescription")}</p>
+              </div>
+              <span class="heading-icon">⚙</span>
             </div>
 
-            {#if loading}
-              <div class="loading-state">{tr("settings.loadingConfig")}</div>
-            {:else}
-              <div class="field">
-                <label for="api-key">
-                  {tr("settings.apiKey")}
-                  <span class="optional-label">
-                    ({$language === "en" ? "Optional" : "Необязательно"})
-                  </span>
-                </label>
+            <div class="setting-card">
+              <div class="setting-card-heading">
+                <div>
+                  <h3>{tr("settings.languageTitle")}</h3>
+                  <p>{tr("settings.languageDescription")}</p>
+                </div>
+                <span class="setting-symbol">文</span>
+              </div>
 
+              <div class="choice-grid two-columns">
+                <button class="choice-card" class:selected={$language === "en"} onclick={() => changeLanguage("en")}>
+                  <span class="choice-flag">🇬🇧</span>
+                  <span><strong>English</strong><small>{tr("settings.englishDescription")}</small></span>
+                  {#if $language === "en"}<span class="choice-check">✓</span>{/if}
+                </button>
+
+                <button class="choice-card" class:selected={$language === "ru"} onclick={() => changeLanguage("ru")}>
+                  <span class="choice-flag">🇷🇺</span>
+                  <span><strong>Русский</strong><small>{tr("settings.russianDescription")}</small></span>
+                  {#if $language === "ru"}<span class="choice-check">✓</span>{/if}
+                </button>
+              </div>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-card-heading">
+                <div>
+                  <h3>{tr("settings.currencyTitle")}</h3>
+                  <p>{tr("settings.currencyDescription")}</p>
+                </div>
+                <span class="setting-symbol">¤</span>
+              </div>
+
+              <div class="currency-grid">
+                {#each currencies as item}
+                  <button
+                    class="currency-option"
+                    class:selected={$currency === item.id}
+                    onclick={() => changeCurrency(item.id)}
+                  >
+                    <strong>{item.id}</strong>
+                    <span>{item.name}</span>
+                    <small>{item.symbol}</small>
+                    {#if $currency === item.id}<span class="currency-check">✓</span>{/if}
+                  </button>
+                {/each}
+              </div>
+
+              <p class="inline-hint">{tr("settings.currencyHint")}</p>
+            </div>
+          </section>
+        {:else if activeTab === "steam"}
+          <section class="content-section">
+            <div class="section-heading">
+              <div>
+                <span class="section-kicker">{tr("settings.categorySteam")}</span>
+                <h2>{tr("settings.steamTitle")}</h2>
+                <p>{tr("settings.steamDescription")}</p>
+              </div>
+              <span class="heading-icon">🎮</span>
+            </div>
+
+            <div class="connection-status" class:connected={!!config.steam_id64}>
+              <span class="connection-indicator"></span>
+              <div>
+                <strong>{config.steam_id64 ? tr("settings.steamConnected") : tr("settings.steamNotConnected")}</strong>
+                <p>{config.steam_id64 ? tr("settings.steamConnectedDescription") : tr("settings.steamNotConnectedDescription")}</p>
+              </div>
+              <span class="connection-tag">{config.steam_id64 ? tr("settings.connected") : tr("settings.setup")}</span>
+            </div>
+
+            <div class="setting-card">
+              <div class="setting-card-heading">
+                <div>
+                  <h3>{tr("settings.accountConfiguration")}</h3>
+                  <p>{tr("settings.connectSteam")}</p>
+                </div>
+                <span class="setting-symbol">◎</span>
+              </div>
+
+              <div class="field">
+                <label for="api-key">{tr("settings.apiKey")} <span>{tr("settings.optional")}</span></label>
                 <input
                   id="api-key"
                   type="password"
-                  placeholder={$language === "en"
-                    ? "Leave empty to use PLAYLE API"
-                    : "Оставьте пустым для использования PLAYLE API"}
+                  placeholder={tr("settings.apiKeyPlaceholder")}
                   bind:value={config.steam_api_key}
                 />
-
-                <span class="hint">
-                  {$language === "en"
-                    ? "PLAYLE provides a shared API key. You only need your own if you prefer to use it."
-                    : "PLAYLE предоставляет общий API Key. Собственный ключ нужен только если вы хотите использовать его вместо общего."}
-                  <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer">
-                    Steam Developer Portal ↗
-                  </a>
-                </span>
+                <p class="field-hint">
+                  {tr("settings.apiKeyHint")}
+                  <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer">Steam Developer Portal ↗</a>
+                </p>
               </div>
 
               <div class="field">
                 <label for="steam-id">{tr("settings.steamId")}</label>
-                <input
-                  id="steam-id"
-                  type="text"
-                  placeholder="76561198XXXXXXXXX"
-                  bind:value={config.steam_id64}
-                />
-                <span class="hint">
+                <input id="steam-id" type="text" placeholder="76561198XXXXXXXXX" bind:value={config.steam_id64} />
+                <p class="field-hint">
                   {tr("settings.findSteamId")}
-                  <a href="https://steamid.io" target="_blank" rel="noopener noreferrer">
-                    steamid.io ↗
-                  </a>
-                </span>
+                  <a href="https://steamid.io" target="_blank" rel="noopener noreferrer">steamid.io ↗</a>
+                </p>
               </div>
 
-              <div class="field">
+              <div class="field last-field">
                 <label for="steam-path">{tr("settings.installPath")}</label>
-                <div class="path-row">
-                  <input
-                    id="steam-path"
-                    type="text"
-                    placeholder={tr("settings.selectSteamFolder")}
-                    bind:value={config.steam_install_path}
-                  />
+                <div class="path-control">
+                  <input id="steam-path" type="text" placeholder={tr("settings.selectSteamFolder")} bind:value={config.steam_install_path} />
                   {#if detected}
-                    <button class="secondary-btn" onclick={useDetected}>
-                      {tr("settings.useDetected")}
-                    </button>
+                    <button class="secondary-button" onclick={useDetected}>{tr("settings.useDetected")}</button>
                   {/if}
                 </div>
 
                 {#if detected}
-                  <div class="detected-info">
-                    <span class="detected-dot"></span>
-                    {tr("settings.autoDetected")}
-                    <strong>{detected}</strong>
-                  </div>
+                  <p class="detected-path"><span></span>{tr("settings.autoDetected")} <strong>{detected}</strong></p>
                 {:else}
-                  <span class="hint">{tr("settings.notDetected")}</span>
+                  <p class="field-hint">{tr("settings.notDetected")}</p>
                 {/if}
               </div>
-            {/if}
-          </div>
-        </div>
-      {/if}
-    </section>
-
-  <!-- GENERAL -->
-  <section class="accordion-item" class:expanded={isOpen("general")}>
-    <button
-      class="accordion-trigger"
-      onclick={() => toggleSection("general")}
-      aria-expanded={isOpen("general")}
-    >
-      <div class="trigger-left">
-        <div class="section-icon language-icon">⚙</div>
-        <div class="trigger-info">
-          <h2>{$language === "en" ? "General" : "Общие"}</h2>
-          <p>
-            {$language === "en"
-              ? "Language and regional preferences"
-              : "Язык и региональные настройки"}
-          </p>
-        </div>
-      </div>
-
-      <div class="trigger-right">
-        <span class="section-status">
-          {$language === "en" ? "PREFERENCES" : "НАСТРОЙКИ"}
-        </span>
-        <span class="chevron">⌄</span>
-      </div>
-    </button>
-
-    {#if isOpen("general")}
-      <div class="accordion-content">
-        <div class="content-inner">
-
-          <!-- LANGUAGE -->
-          <div class="subsection-heading">
-            <div>
-              <span class="content-eyebrow">
-                {$language === "en" ? "LOCALIZATION" : "ЛОКАЛИЗАЦИЯ"}
-              </span>
-              <h3>
-                {$language === "en" ? "Interface language" : "Язык интерфейса"}
-              </h3>
-              <p class="subsection-desc">
-                {$language === "en"
-                  ? "Choose the language used throughout PLAYLE."
-                  : "Выберите язык интерфейса PLAYLE."}
-              </p>
             </div>
-
-            <span class="selection-label">
-              {$language === "en" ? "English" : "Русский"}
-            </span>
-          </div>
-
-          <div class="language-select-wrapper">
-            <select
-              class="language-select"
-              value={$language}
-              onchange={(event) =>
-                changeLanguage(event.currentTarget.value as Language)}
-              aria-label="Interface language"
-            >
-              <option value="en">🇬🇧 English</option>
-              <option value="ru">🇷🇺 Русский</option>
-            </select>
-            <span class="language-select-arrow">⌄</span>
-          </div>
-
-          <div class="subsection-divider"></div>
-
-          <!-- CURRENCY -->
-          <div class="subsection-heading">
-            <div>
-              <span class="content-eyebrow">
-                {$language === "en" ? "REGIONAL SETTINGS" : "РЕГИОНАЛЬНЫЕ НАСТРОЙКИ"}
-              </span>
-              <h3>
-                {$language === "en" ? "Display currency" : "Валюта отображения"}
-              </h3>
-              <p class="subsection-desc">
-                {$language === "en"
-                  ? "Choose the currency used to display game prices."
-                  : "Выберите валюту для отображения цен на игры."}
-              </p>
-            </div>
-
-            <span class="selection-label">
-              {$currency}
-            </span>
-          </div>
-
-          <div class="language-select-wrapper">
-            <select
-              class="language-select"
-              value={$currency}
-              onchange={(event) =>
-                changeCurrency(event.currentTarget.value as Currency)}
-              aria-label="Display currency"
-            >
-              {#each currencies as item}
-                <option value={item.id}>
-                  {item.id} — {item.name} ({item.symbol})
-                </option>
-              {/each}
-            </select>
-            <span class="language-select-arrow">⌄</span>
-          </div>
-
-          <p class="hint" style="margin-top: 10px;">
-            {$language === "en"
-              ? "Currency changes are applied globally wherever supported."
-              : "Выбранная валюта применяется глобально там, где поддерживается."}
-          </p>
-
-        </div>
-      </div>
-    {/if}
-  </section>
-
-    <!-- APPEARANCE -->
-    <section class="accordion-item" class:expanded={isOpen("appearance")}>
-      <button
-        class="accordion-trigger"
-        onclick={() => toggleSection("appearance")}
-        aria-expanded={isOpen("appearance")}
-      >
-        <div class="trigger-left">
-          <div class="section-icon appearance-icon">✦</div>
-          <div class="trigger-info">
-            <h2>{tr("settings.appearance")}</h2>
-            <p>{tr("settings.appearanceDescription")}</p>
-          </div>
-        </div>
-
-        <div class="trigger-right">
-          <span class="section-status active-status">{tr("settings.customized")}</span>
-          <span class="chevron">⌄</span>
-        </div>
-      </button>
-
-      {#if isOpen("appearance")}
-        <div class="accordion-content">
-          <div class="content-inner">
-            <div class="subsection-heading">
+          </section>
+        {:else if activeTab === "appearance"}
+          <section class="content-section">
+            <div class="section-heading">
               <div>
-                <span class="content-eyebrow">{tr("settings.interfaceTheme")}</span>
-                <h3>{tr("settings.chooseAtmosphere")}</h3>
-                <p class="subsection-desc">{tr("settings.themeDescription")}</p>
+                <span class="section-kicker">{tr("settings.categoryAppearance")}</span>
+                <h2>{tr("settings.appearanceTitle")}</h2>
+                <p>{tr("settings.appearanceDescription")}</p>
               </div>
-              <span class="selection-label">{themes.find((item) => item.id === theme)?.name}</span>
+              <span class="heading-icon">✦</span>
             </div>
 
-            <div class="theme-grid">
-              {#each themes as item}
-                <button
-                  class="theme-option"
-                  class:selected={theme === item.id}
-                  onclick={() => changeTheme(item.id)}
-                  aria-pressed={theme === item.id}
-                >
-                  <div
-                    class="theme-preview"
-                    style={`--preview-bg:${item.colors[0]};--preview-card:${item.colors[1]};--preview-accent:${item.colors[2]}`}
-                  >
-                    <div class="preview-sidebar">
-                      <div class="preview-logo"></div>
-                      <div class="preview-line active"></div>
-                      <div class="preview-line"></div>
-                      <div class="preview-line"></div>
-                    </div>
+            <div class="setting-card">
+              <div class="setting-card-heading">
+                <div>
+                  <h3>{tr("settings.interfaceTheme")}</h3>
+                  <p>{tr("settings.themeDescription")}</p>
+                </div>
+                <span class="current-value">{themes.find((item) => item.id === theme)?.name}</span>
+              </div>
 
-                    <div class="preview-content">
-                      <div class="preview-topbar"></div>
-                      <div class="preview-cards">
-                        <div class="preview-game"></div>
-                        <div class="preview-game"></div>
-                        <div class="preview-game"></div>
+              <div class="theme-grid">
+                {#each themes as item}
+                  <button class="theme-option" class:selected={theme === item.id} onclick={() => changeTheme(item.id)} aria-pressed={theme === item.id}>
+                    <div class="theme-preview" style={`--preview-bg:${item.colors[0]};--preview-card:${item.colors[1]};--preview-accent:${item.colors[2]}`}>
+                      <div class="preview-sidebar">
+                        <div class="preview-logo"></div>
+                        <div class="preview-line active"></div>
+                        <div class="preview-line"></div>
+                        <div class="preview-line"></div>
                       </div>
-                      <div class="preview-button"></div>
+                      <div class="preview-content">
+                        <div class="preview-topbar"></div>
+                        <div class="preview-cards"><i></i><i></i><i></i></div>
+                        <div class="preview-button"></div>
+                      </div>
+                      {#if theme === item.id}<span class="preview-check">✓</span>{/if}
                     </div>
+                    <span class="theme-name">{item.name}</span>
+                    <span class="theme-description">{tr(item.description as Parameters<typeof t>[0])}</span>
+                  </button>
+                {/each}
+              </div>
+            </div>
 
-                    {#if theme === item.id}
-                      <div class="preview-check">✓</div>
+            <div class="setting-card">
+              <div class="setting-card-heading">
+                <div>
+                  <h3>{tr("settings.accentTitle")}</h3>
+                  <p>{tr("settings.accentDescription")}</p>
+                </div>
+                <button class="text-button" onclick={resetAccent}>↺ {tr("settings.reset")}</button>
+              </div>
+
+              <div class="accent-current">
+                <span class="accent-current-dot" style={`background:${accentColor}`}></span>
+                <div><strong>{tr("settings.currentAccent")}</strong><small>{accentColor.toUpperCase()}</small></div>
+                <div class="accent-sample"><span></span><span></span><span></span></div>
+              </div>
+
+              <div class="color-grid">
+                {#each accentPresets as color}
+                  <button
+                    class="color-swatch"
+                    class:selected={accentColor.toLowerCase() === color.toLowerCase()}
+                    style={`--swatch:${color}`}
+                    title={color}
+                    aria-label={`${tr("settings.setAccent")} ${color}`}
+                    onclick={() => changeAccent(color)}
+                  >
+                    {#if accentColor.toLowerCase() === color.toLowerCase()}✓{/if}
+                  </button>
+                {/each}
+              </div>
+
+              <div class="custom-color-row">
+                <div><strong>{tr("settings.customColor")}</strong><small>{tr("settings.hexHint")}</small></div>
+                <div class="custom-color-controls">
+                  <input class="color-picker" type="color" bind:value={accentColor} oninput={applyAccent} aria-label={tr("settings.customColor")} />
+                  <input class="hex-input" type="text" maxlength="7" bind:value={accentColor} onchange={() => {
+                    if (/^#[0-9a-fA-F]{6}$/.test(accentColor)) applyAccent();
+                  }} />
+                </div>
+              </div>
+            </div>
+          </section>
+        {:else if activeTab === "experimental"}
+          <section class="content-section">
+            <div class="section-heading">
+              <div>
+                <span class="section-kicker">{tr("settings.categoryExperimental")}</span>
+                <h2>{tr("settings.experimentalTitle")}</h2>
+                <p>{tr("settings.experimentalDescription")}</p>
+              </div>
+              <span class="heading-icon">⚗</span>
+            </div>
+
+            <div class="experimental-notice">
+              <span class="notice-icon">⚠</span>
+              <p>{tr("settings.experimentalNotice")}</p>
+            </div>
+
+            <div class="setting-card">
+              <div class="toggle-setting">
+                <div class="toggle-icon">▣</div>
+                <div class="toggle-copy">
+                  <h3>{tr("settings.systemTray")}</h3>
+                  <p>{tr("settings.systemTrayDescription")}</p>
+                  <span class="toggle-detail">{tr("settings.systemTrayDetail")}</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" bind:checked={config.experimental_tray} />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+
+              <div class="card-divider"></div>
+
+              <div class="toggle-setting">
+                <div class="toggle-icon">◷</div>
+                <div class="toggle-copy">
+                  <h3>{tr("settings.sessionTracking")}</h3>
+                  <p>{tr("settings.sessionTrackingDescription")}</p>
+                  <span class="toggle-detail">{tr("settings.sessionTrackingDetail")}</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" bind:checked={config.experimental_session_tracking} />
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="experimental-footnote">
+              <span>ⓘ</span>
+              <p>{tr("settings.experimentalLocalNote")}</p>
+            </div>
+          </section>
+        {:else if activeTab === "about"}
+          <section class="content-section">
+            <div class="section-heading">
+              <div>
+                <span class="section-kicker">{tr("settings.categoryAbout")}</span>
+                <h2>{tr("settings.aboutTitle")}</h2>
+                <p>{tr("settings.aboutDescription")}</p>
+              </div>
+              <span class="heading-icon">ⓘ</span>
+            </div>
+
+            <div class="about-hero">
+              <div class="about-logo">P</div>
+              <div class="about-brand">
+                <h3>PLAYLE<span>DESKTOP</span></h3>
+                <p>{tr("settings.tagline")}</p>
+                <span class="about-creator">by nonamehiq</span>
+              </div>
+              <div class="about-version">v{currentVersion}</div>
+            </div>
+            <div class="setting-card update-card">
+              <div class="setting-card-heading">
+                <div>
+                  <h3>
+                    {updateText("Обновления PLAYLE", "PLAYLE Updates")}
+                  </h3>
+                  <p>
+                    {updateText(
+                      "Проверяй наличие новых версий приложения.",
+                      "Check for new versions of the application."
+                    )}
+                  </p>
+                </div>
+
+                <span class="setting-symbol">↻</span>
+              </div>
+
+              <div class="update-version-row">
+                <div>
+                  <span class="update-label">
+                    {updateText("Установленная версия", "Installed version")}
+                  </span>
+                  <strong>v{currentVersion}</strong>
+                </div>
+
+                {#if updateStatus === "available" && availableUpdate}
+                  <div class="update-available">
+                    <span></span>
+                    {updateText("Доступна новая версия", "New version available")}
+                  </div>
+                {:else if updateStatus === "latest"}
+                  <div class="update-current">
+                    <span>✓</span>
+                    {updateText("Последняя версия", "Up to date")}
+                  </div>
+                {/if}
+              </div>
+
+              {#if updateStatus === "available" && availableUpdate}
+                <div class="update-release">
+                  <span>{updateText("Новая версия", "New version")}</span>
+                  <strong>v{availableUpdate.version}</strong>
+                </div>
+              {/if}
+
+              {#if updateStatus === "downloading"}
+                <div class="update-progress">
+                  <div class="update-progress-info">
+                    <span>
+                      {updateText("Загрузка обновления...", "Downloading update...")}
+                    </span>
+                    {#if totalBytes > 0}
+                      <strong>{downloadProgress}%</strong>
                     {/if}
                   </div>
 
-                  <div class="theme-info">
-                    <span class="theme-name">{item.name}</span>
-                    <span class="theme-description">{item.description}</span>
+                  <div class="update-progress-track">
+                    <div
+                      class="update-progress-fill"
+                      style={`width:${downloadProgress}%`}
+                    ></div>
                   </div>
-                </button>
-              {/each}
-            </div>
 
-            <div class="subsection-divider"></div>
-
-            <div class="subsection-heading">
-              <div>
-                <span class="content-eyebrow">{tr("settings.colorSystem")}</span>
-                <h3>{tr("settings.primaryAccent")}</h3>
-                <p class="subsection-desc">{tr("settings.accentDescription")}</p>
-              </div>
-              <button class="reset-btn" onclick={resetAccent}>↺ {tr("settings.reset")}</button>
-            </div>
-
-            <div class="accent-preview">
-              <div class="accent-preview-left">
-                <div class="accent-dot" style={`background:${accentColor}`}></div>
-                <div>
-                  <span class="accent-name">{tr("settings.currentAccent")}</span>
-                  <span class="accent-hex">{accentColor.toUpperCase()}</span>
-                </div>
-              </div>
-
-              <div class="accent-demo">
-                <button class="demo-primary">{tr("settings.primary")}</button>
-                <button class="demo-secondary">{tr("settings.secondary")}</button>
-              </div>
-            </div>
-
-            <div class="color-grid">
-              {#each accentPresets as color}
-                <button
-                  class="color-swatch"
-                  class:selected={accentColor.toLowerCase() === color.toLowerCase()}
-                  style={`--swatch:${color}`}
-                  title={color}
-                  aria-label={`Set primary color to ${color}`}
-                  aria-pressed={accentColor.toLowerCase() === color.toLowerCase()}
-                  onclick={() => changeAccent(color)}
-                >
-                  {#if accentColor.toLowerCase() === color.toLowerCase()}
-                    <span>✓</span>
+                  {#if totalBytes > 0}
+                    <small>
+                      {(downloadedBytes / 1048576).toFixed(1)} MB /
+                      {(totalBytes / 1048576).toFixed(1)} MB
+                    </small>
                   {/if}
-                </button>
-              {/each}
-            </div>
+                </div>
+              {/if}
 
-            <div class="custom-color-row">
-              <div>
-                <label for="custom-color">{tr("settings.customColor")}</label>
-                <span class="hint">{tr("settings.hexHint")}</span>
-              </div>
-              <div class="custom-color-controls">
-                <input
-                  id="custom-color"
-                  class="color-picker"
-                  type="color"
-                  bind:value={accentColor}
-                  oninput={applyAccent}
-                />
-                <input
-                  class="hex-input"
-                  type="text"
-                  maxlength="7"
-                  bind:value={accentColor}
-                  onchange={() => {
-                    if (/^#[0-9a-fA-F]{6}$/.test(accentColor)) {
-                      applyAccent();
-                    }
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      {/if}
-    </section>
+              {#if updateStatus === "installed"}
+                <p class="update-success">
+                  ✓ {updateText(
+                    "Обновление установлено. Перезапуск приложения...",
+                    "Update installed. Restarting application..."
+                  )}
+                </p>
+              {/if}
 
-    <!-- ABOUT -->
-    <section class="accordion-item" class:expanded={isOpen("about")}>
-      <button
-        class="accordion-trigger"
-        onclick={() => toggleSection("about")}
-        aria-expanded={isOpen("about")}
-      >
-        <div class="trigger-left">
-          <div class="section-icon about-icon">ⓘ</div>
-          <div class="trigger-info">
-            <h2>{tr("settings.about")}</h2>
-            <p>{tr("settings.aboutDescription")}</p>
-          </div>
-        </div>
+              {#if updateStatus === "error"}
+                <div class="update-error">
+                  <strong>
+                    {updateText("Не удалось обновить PLAYLE", "Update failed")}
+                  </strong>
+                  <small>{updateError}</small>
+                </div>
+              {/if}
 
-        <div class="trigger-right">
-          <span class="section-status">{tr("settings.information")}</span>
-          <span class="chevron">⌄</span>
-        </div>
-      </button>
-
-      {#if isOpen("about")}
-        <div class="accordion-content">
-          <div class="content-inner">
-            <div class="about-brand">
-              <div class="about-logo">P</div>
-              <div>
-                <h3>PLAYLE</h3>
-                <span>{tr("settings.tagline")}</span>
+              <div class="update-actions">
+                {#if updateStatus === "available"}
+                  <button
+                    class="update-install-button"
+                    onclick={installUpdate}
+                  >
+                    {updateText("Установить обновление", "Install update")}
+                    <span>→</span>
+                  </button>
+                {:else}
+                  <button
+                    class="update-check-button"
+                    onclick={checkForUpdates}
+                    disabled={updateStatus === "checking" || updateStatus === "downloading"}
+                  >
+                    {#if updateStatus === "checking"}
+                      <span class="button-spinner"></span>
+                      {updateText("Проверка...", "Checking...")}
+                    {:else if updateStatus === "downloading"}
+                      <span class="button-spinner"></span>
+                      {updateText("Загрузка...", "Downloading...")}
+                    {:else}
+                      ↻ {updateText("Проверить обновления", "Check for updates")}
+                    {/if}
+                  </button>
+                {/if}
               </div>
             </div>
-
-            <p class="about-description">
-              {tr("settings.aboutText")}
-            </p>
-
-            <div class="about-details">
-              <div>
-                <span>{tr("settings.application")}</span>
-                <strong>PLAYLE Desktop</strong>
-              </div>
-              <div>
-                <span>{tr("settings.platform")}</span>
-                <strong>Windows / Tauri</strong>
-              </div>
-              <div>
-                <span>{tr("settings.dataStorage")}</span>
-                <strong>{tr("settings.localConfig")}</strong>
-              </div>
+            <div class="setting-card">
+              <div class="about-row"><span>{tr("settings.application")}</span><strong>PLAYLE Desktop</strong></div>
+              <div class="about-row"><span>{tr("settings.platform")}</span><strong>Windows / Tauri 2</strong></div>
+              <div class="about-row"><span>{tr("settings.dataStorage")}</span><strong>{tr("settings.localConfig")}</strong></div>
             </div>
 
-            <div class="privacy-note">
+            <div class="privacy-card">
               <span>🔒</span>
-              <p>
-                {tr("settings.privacy")}
-                <code>%APPDATA%/playle/config.json</code>.
-                {tr("settings.notSent")}
-              </p>
+              <div><strong>{tr("settings.privacyTitle")}</strong><p>{tr("settings.privacyDescription")} <code>%APPDATA%/playle/config.json</code>. {tr("settings.privacyLocalOnly")}</p></div>
             </div>
-          </div>
-        </div>
+          </section>
+        {/if}
+
+        {#if errorMessage}
+          <div class="error-message"><span>!</span>{errorMessage}</div>
+        {/if}
       {/if}
-    </section>
+    </main>
   </div>
 
   <footer class="settings-footer">
-    <div class="footer-note">
-      <span class="footer-dot"></span>
-      {tr("settings.instantChanges")}
+    <div class="footer-status">
+      <span class="status-dot"></span>
+      <span>{tr("settings.changesHint")}</span>
     </div>
 
-    <button class="save-btn" onclick={save} disabled={saving || loading}>
+    <button class="save-button" onclick={save} disabled={saving || loading}>
       {#if saving}
-        <span class="button-spinner"></span>
-        {tr("settings.saving")}
+        <span class="button-spinner"></span>{tr("settings.saving")}
       {:else if saved}
-        ✓ {tr("settings.saved")}
+        <span>✓</span>{tr("settings.saved")}
       {:else}
-        {tr("settings.save")} <span>→</span>
+        {tr("settings.saveChanges")} <span>→</span>
       {/if}
     </button>
   </footer>
 </div>
 
 <style>
-  .settings {
+  .settings-page {
     width: 100%;
-    max-width: 1000px;
+    max-width: 1120px;
     padding: 8px 0 42px;
     color: var(--text);
   }
@@ -746,25 +816,22 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 28px;
+    margin-bottom: 30px;
   }
 
-  .eyebrow,
-  .content-eyebrow {
+  .eyebrow, .section-kicker {
     display: flex;
     align-items: center;
     gap: 8px;
     color: var(--accent-text);
     font-size: 10px;
     font-weight: 800;
-    letter-spacing: 1.8px;
+    letter-spacing: 1.7px;
+    text-transform: uppercase;
   }
 
-  .eyebrow { margin-bottom: 10px; }
-
-  .eyebrow-dot,
-  .footer-dot,
-  .detected-dot {
+  .eyebrow { margin-bottom: 9px; }
+  .eyebrow-dot, .status-dot {
     width: 7px;
     height: 7px;
     border-radius: 50%;
@@ -772,914 +839,649 @@
     box-shadow: 0 0 12px var(--accent);
   }
 
-  h1 {
+  .page-header h1 {
     margin: 0;
-    font-size: 36px;
+    font-size: 35px;
     font-weight: 850;
     letter-spacing: -1.5px;
   }
 
-  h1 span { color: var(--accent); }
+  .page-header h1 span { color: var(--accent); }
+  .page-header p { margin: 7px 0 0; color: var(--text-secondary); font-size: 13px; }
 
-  .subtitle {
-    margin: 6px 0 0;
-    color: var(--text-secondary);
-    font-size: 14px;
-  }
-
-  .header-mark {
-    width: 56px;
-    height: 56px;
+  .header-icon {
+    width: 54px;
+    height: 54px;
     display: grid;
     place-items: center;
-    border-radius: 17px;
-    border: 1px solid var(--border);
-    background: var(--card-bg);
-    color: var(--accent);
-    font-size: 27px;
-    box-shadow: 0 8px 30px rgba(0,0,0,.12);
-  }
-
-  .settings-overview {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    padding: 18px 22px;
-    margin-bottom: 22px;
-    border: 1px solid var(--border);
-    border-radius: 15px;
-    background: var(--card-bg);
-  }
-
-  .overview-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-  }
-
-  .overview-icon {
-    width: 36px;
-    height: 36px;
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    border-radius: 10px;
-    background: var(--hover-bg);
-    color: var(--text-secondary);
-    font-size: 17px;
-  }
-
-  .accent-mark { color: var(--accent); }
-
-  .overview-label,
-  .overview-item strong { display: block; }
-
-  .overview-label {
-    color: var(--text-secondary);
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 1px;
-    margin-bottom: 4px;
-  }
-
-  .overview-item strong {
-    font-size: 12px;
-    font-weight: 750;
-  }
-
-  .overview-divider {
-    width: 1px;
-    height: 30px;
-    background: var(--border);
-  }
-
-  .accordion {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .accordion-item {
-    overflow: hidden;
     border: 1px solid var(--border);
     border-radius: 16px;
     background: var(--card-bg);
-    transition: border-color .2s, box-shadow .2s;
+    color: var(--accent);
+    font-size: 25px;
   }
 
-  .accordion-item:hover {
-    border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  .settings-layout {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
   }
 
-  .accordion-item.expanded {
-    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-    box-shadow: 0 8px 35px rgba(0,0,0,.08);
+  .settings-sidebar {
+    position: sticky;
+    top: 18px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    background: var(--card-bg);
   }
 
-  .accordion-trigger {
+  .sidebar-label {
+    padding: 9px 10px 12px;
+    color: var(--text-muted);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+  }
+
+  .nav-item {
+    position: relative;
     display: flex;
     width: 100%;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 20px 22px;
-    border: none;
+    gap: 11px;
+    padding: 11px 10px;
+    margin-bottom: 4px;
+    border: 1px solid transparent;
+    border-radius: 10px;
     background: transparent;
-    color: var(--text);
+    color: var(--text-secondary);
     text-align: left;
     cursor: pointer;
+    transition: .18s ease;
   }
 
-  .trigger-left,
-  .trigger-right {
+  .nav-item:hover { background: var(--hover-bg); color: var(--text); }
+  .nav-item.active {
+    border-color: var(--border);
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+
+  .nav-icon {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 9px;
+    background: var(--hover-bg);
+    font-size: 15px;
+  }
+
+  .nav-item.active .nav-icon { background: var(--accent); color: white; }
+  .nav-copy { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+  .nav-copy strong { font-size: 11px; font-weight: 750; }
+  .nav-copy small { color: var(--text-muted); font-size: 9px; }
+  .nav-indicator { width: 5px; height: 5px; margin-left: auto; border-radius: 50%; background: var(--accent); }
+
+  .sidebar-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 15px 10px 5px;
+    margin-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .sidebar-version { color: var(--text-secondary); font-size: 9px; font-weight: 800; letter-spacing: 1px; }
+  .sidebar-footer span { color: var(--text-muted); font-size: 10px; }
+
+  .settings-content { min-width: 0; }
+  .content-section { display: flex; flex-direction: column; gap: 15px; }
+
+  .section-heading {
     display: flex;
     align-items: center;
-  }
-
-  .trigger-left {
+    justify-content: space-between;
     gap: 15px;
-    min-width: 0;
+    padding: 5px 2px 9px;
   }
 
-  .trigger-right {
-    gap: 16px;
-    flex-shrink: 0;
-  }
-
-  .section-icon {
+  .section-heading h2 { margin: 7px 0 5px; font-size: 23px; font-weight: 820; letter-spacing: -.6px; }
+  .section-heading p { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
+  .heading-icon {
+    display: grid;
     width: 43px;
     height: 43px;
-    display: grid;
-    place-items: center;
     flex-shrink: 0;
+    place-items: center;
+    border: 1px solid var(--border);
     border-radius: 13px;
+    background: var(--card-bg);
+    color: var(--accent);
     font-size: 19px;
   }
 
-  .steam-icon { background: rgba(59,130,246,.12); }
-
-  .language-icon {
-    background: var(--accent-soft);
-    color: var(--accent-text);
-  }
-
-  .appearance-icon {
-    background: var(--accent-soft);
-    color: var(--accent-text);
-  }
-
-  .about-icon {
-    background: rgba(20,184,166,.12);
-    color: #14b8a6;
-  }
-
-  .trigger-info h2 {
-    margin: 0 0 5px;
-    font-size: 15px;
-    font-weight: 750;
-  }
-
-  .trigger-info p {
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: 12px;
-  }
-
-  .section-status {
-    padding: 6px 9px;
+  .setting-card {
+    padding: 21px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: 14px;
+    background: var(--card-bg);
+  }
+
+  .setting-card-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .setting-card-heading h3, .toggle-copy h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 780;
+  }
+
+  .setting-card-heading p, .toggle-copy p {
+    margin: 5px 0 0;
     color: var(--text-secondary);
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: .8px;
+    font-size: 11px;
+    line-height: 1.55;
   }
 
-  .section-status.configured {
-    border-color: rgba(34,197,94,.25);
-    background: rgba(34,197,94,.09);
-    color: #4ade80;
-  }
-
-  .active-status {
-    border-color: var(--accent);
+  .setting-symbol {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 10px;
     background: var(--accent-soft);
     color: var(--accent-text);
+    font-size: 16px;
   }
 
-  .chevron {
-    display: inline-block;
-    color: var(--text-secondary);
-    font-size: 23px;
-    line-height: 1;
-    transition: transform .25s ease, color .2s;
-  }
+  .choice-grid { display: grid; gap: 10px; }
+  .two-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-  .expanded .chevron {
-    color: var(--accent);
-    transform: rotate(180deg);
-  }
-
-  .accordion-content {
-    display: grid;
-    grid-template-rows: 1fr;
-    border-top: 1px solid var(--border);
-    animation: reveal .25s ease;
-  }
-
-  .content-inner {
-    min-height: 0;
-    padding: 25px;
-  }
-
-  @keyframes reveal {
-    from { opacity: 0; transform: translateY(-6px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .section-intro { margin-bottom: 24px; }
-
-  .section-intro p,
-  .subsection-desc {
-    margin: 7px 0 0;
-    color: var(--text-secondary);
-    font-size: 12px;
-    line-height: 1.6;
-  }
-
-  .field { margin-bottom: 22px; }
-  .field:last-child { margin-bottom: 0; }
-
-  label {
-    display: block;
-    margin-bottom: 8px;
+  .choice-card {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    padding: 13px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--input-bg);
     color: var(--text);
-    font-size: 12px;
-    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    transition: .18s ease;
   }
 
-  input:not(.color-picker) {
-    width: 100%;
+  .choice-card:hover, .choice-card.selected { border-color: var(--accent); }
+  .choice-card.selected { background: var(--accent-soft); }
+  .choice-flag { font-size: 21px; }
+  .choice-card > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; gap: 4px; }
+  .choice-card strong { font-size: 11px; }
+  .choice-card small { color: var(--text-secondary); font-size: 9px; }
+  .choice-check { color: var(--accent-text); font-size: 13px; font-weight: 900; }
+
+  .currency-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .currency-option {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    padding: 12px 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--input-bg);
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    transition: .18s ease;
+  }
+
+  .currency-option:hover, .currency-option.selected { border-color: var(--accent); }
+  .currency-option.selected { background: var(--accent-soft); }
+  .currency-option strong { font-size: 11px; }
+  .currency-option span { overflow: hidden; max-width: 100%; color: var(--text-secondary); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+  .currency-option small { color: var(--accent-text); font-size: 11px; font-weight: 800; }
+  .currency-check { position: absolute; top: 8px; right: 8px; color: var(--accent-text) !important; font-size: 11px !important; }
+  .inline-hint { margin: 13px 0 0; color: var(--text-muted); font-size: 10px; line-height: 1.5; }
+
+  .connection-status {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--input-bg);
+  }
+
+  .connection-indicator { width: 9px; height: 9px; flex-shrink: 0; border-radius: 50%; background: #eab308; box-shadow: 0 0 10px #eab30866; }
+  .connection-status.connected .connection-indicator { background: #22c55e; box-shadow: 0 0 10px #22c55e66; }
+  .connection-status > div { flex: 1; min-width: 0; }
+  .connection-status strong { font-size: 11px; }
+  .connection-status p { margin: 4px 0 0; color: var(--text-secondary); font-size: 10px; }
+  .connection-tag { padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-secondary); font-size: 8px; font-weight: 800; letter-spacing: .8px; }
+
+  .field { margin-bottom: 20px; }
+  .last-field { margin-bottom: 0; }
+  .field label { display: block; margin-bottom: 8px; font-size: 11px; font-weight: 750; }
+  .field label span { color: var(--text-muted); font-size: 9px; font-weight: 500; }
+
+  .field input:not(.color-picker), .hex-input {
     box-sizing: border-box;
-    padding: 12px 14px;
+    width: 100%;
+    padding: 11px 13px;
     border: 1px solid var(--border);
     border-radius: 9px;
     outline: none;
     background: var(--input-bg);
     color: var(--text);
-    font-size: 13px;
+    font-size: 12px;
     transition: border-color .2s, box-shadow .2s;
   }
 
-  input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
-  }
+  .field input:focus, .hex-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  input::placeholder { color: var(--text-muted); opacity: .8; }
+  .field-hint { margin: 7px 0 0; color: var(--text-muted); font-size: 10px; line-height: 1.6; }
+  .field-hint a { color: var(--accent-text); text-decoration: none; }
+  .field-hint a:hover { text-decoration: underline; }
 
-  input::placeholder {
-    color: var(--text-secondary);
-    opacity: .65;
-  }
-
-  .hint {
-    display: block;
-    margin-top: 7px;
-    color: var(--text-secondary);
-    font-size: 11px;
-    line-height: 1.5;
-  }
-
-  .hint a {
-    color: var(--accent-text);
-    text-decoration: none;
-  }
-
-  .hint a:hover { text-decoration: underline; }
-
-  .path-row {
-    display: flex;
-    gap: 10px;
-  }
-
-  .path-row input { min-width: 0; }
-
-  .secondary-btn,
-  .reset-btn {
+  .path-control { display: flex; gap: 9px; }
+  .path-control input { min-width: 0; flex: 1; }
+  .secondary-button {
     flex-shrink: 0;
-    padding: 0 15px;
+    padding: 0 13px;
     border: 1px solid var(--border);
     border-radius: 9px;
     background: var(--hover-bg);
     color: var(--text);
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: .2s;
-  }
-
-  .secondary-btn:hover,
-  .reset-btn:hover {
-    border-color: var(--accent);
-    color: var(--accent-text);
-  }
-
-  .detected-info {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 7px;
-    margin-top: 9px;
-    color: var(--text-secondary);
-    font-size: 11px;
-  }
-
-  .detected-dot {
-    width: 6px;
-    height: 6px;
-    background: #22c55e;
-    box-shadow: 0 0 9px #22c55e;
-  }
-
-  .detected-info strong {
-    color: var(--text);
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-
-  .loading-state {
-    padding: 25px;
-    text-align: center;
-    color: var(--text-secondary);
-    font-size: 12px;
-  }
-
-  .subsection-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 17px;
-  }
-
-  .subsection-heading h3 {
-    margin: 8px 0 0;
-    font-size: 15px;
+    font-size: 10px;
     font-weight: 750;
-  }
-
-  .selection-label {
-    padding: 7px 11px;
-    border-radius: 7px;
-    color: var(--accent-text);
-    background: var(--accent-soft);
-    font-size: 11px;
-    font-weight: 750;
-    white-space: nowrap;
-  }
-
-  .language-select-wrapper {
-    position: relative;
-    width: 100%;
-  }
-
-  .language-select {
-    width: 100%;
-    appearance: none;
-    box-sizing: border-box;
-    padding: 13px 42px 13px 15px;
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    outline: none;
-    background: var(--input-bg);
-    color: var(--text);
-    font-size: 13px;
-    font-weight: 650;
     cursor: pointer;
-    transition: border-color .2s, box-shadow .2s;
   }
+  .secondary-button:hover { border-color: var(--accent); color: var(--accent-text); }
+  .detected-path { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 9px 0 0; color: var(--text-muted); font-size: 10px; }
+  .detected-path span { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; }
+  .detected-path strong { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
 
-  .language-select:hover,
-  .language-select:focus { border-color: var(--accent); }
+  .current-value { padding: 6px 9px; border-radius: 7px; background: var(--accent-soft); color: var(--accent-text); font-size: 10px; font-weight: 750; }
 
-  .language-select:focus {
-    box-shadow: 0 0 0 3px var(--accent-soft);
-  }
-
-  .language-select option {
-    background: var(--card-bg);
-    color: var(--text);
-  }
-
-  .language-select-arrow {
-    position: absolute;
-    top: 50%;
-    right: 15px;
-    transform: translateY(-50%);
-    color: var(--text-secondary);
-    font-size: 17px;
-    pointer-events: none;
-  }
-
-  .theme-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 13px;
-  }
-
+  .theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
   .theme-option {
     min-width: 0;
-    padding: 8px;
+    padding: 7px;
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: 11px;
     background: transparent;
     text-align: left;
     cursor: pointer;
-    transition: border-color .2s, background .2s, transform .2s;
+    transition: .18s ease;
+  }
+  .theme-option:hover { transform: translateY(-2px); border-color: var(--accent); background: var(--hover-bg); }
+  .theme-option.selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+  .theme-preview { position: relative; display: flex; height: 86px; overflow: hidden; border: 1px solid #ffffff12; border-radius: 7px; background: var(--preview-bg); }
+  .preview-sidebar { width: 24%; padding: 7px 5px; background: color-mix(in srgb, var(--preview-bg), black 10%); border-right: 1px solid #ffffff12; }
+  .preview-logo { width: 60%; height: 6px; margin-bottom: 9px; border-radius: 2px; background: var(--preview-accent); }
+  .preview-line { width: 80%; height: 4px; margin: 6px 0; border-radius: 2px; background: color-mix(in srgb, var(--preview-card), white 20%); }
+  .preview-line.active { background: var(--preview-accent); }
+  .preview-content { flex: 1; padding: 8px; }
+  .preview-topbar { width: 40%; height: 5px; margin-bottom: 8px; border-radius: 2px; background: color-mix(in srgb, var(--preview-card), white 20%); }
+  .preview-cards { display: flex; gap: 4px; }
+  .preview-cards i { flex: 1; height: 27px; border-radius: 3px; border-bottom: 3px solid var(--preview-accent); background: var(--preview-card); }
+  .preview-button { width: 28%; height: 6px; margin-top: 7px; border-radius: 2px; background: var(--preview-accent); }
+  .preview-check { position: absolute; top: 5px; right: 5px; display: grid; width: 18px; height: 18px; place-items: center; border-radius: 50%; background: var(--preview-accent); color: white; font-size: 10px; font-weight: 900; }
+  .theme-name, .theme-description { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .theme-name { margin: 8px 2px 3px; font-size: 10px; font-weight: 800; }
+  .theme-description { margin: 0 2px 3px; color: var(--text-muted); font-size: 9px; }
+
+  .text-button { padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--hover-bg); color: var(--text-secondary); font-size: 10px; font-weight: 750; cursor: pointer; }
+  .text-button:hover { border-color: var(--accent); color: var(--accent-text); }
+
+  .accent-current { display: flex; align-items: center; gap: 11px; padding: 13px; margin-bottom: 15px; border: 1px solid var(--border); border-radius: 10px; background: var(--input-bg); }
+  .accent-current-dot { width: 32px; height: 32px; flex-shrink: 0; border-radius: 9px; box-shadow: 0 0 18px var(--accent-soft); }
+  .accent-current > div:nth-child(2) { display: flex; flex: 1; flex-direction: column; gap: 4px; }
+  .accent-current strong { font-size: 10px; }
+  .accent-current small { color: var(--text-muted); font-family: monospace; font-size: 9px; }
+  .accent-sample { display: flex; gap: 5px; }
+  .accent-sample span { width: 18px; height: 18px; border-radius: 5px; background: var(--accent); }
+  .accent-sample span:nth-child(2) { opacity: .55; }
+  .accent-sample span:nth-child(3) { opacity: .25; }
+
+  .color-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; margin-bottom: 20px; }
+  .color-swatch { display: grid; width: 100%; aspect-ratio: 1; place-items: center; border: 2px solid transparent; border-radius: 8px; background: var(--swatch); color: white; font-size: 12px; font-weight: 900; cursor: pointer; transition: transform .15s; }
+  .color-swatch:hover { transform: scale(1.1); }
+  .color-swatch.selected { border-color: var(--text); box-shadow: 0 0 0 2px var(--card-bg); }
+
+  .custom-color-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 15px; border-top: 1px solid var(--border); }
+  .custom-color-row > div:first-child { display: flex; flex-direction: column; gap: 4px; }
+  .custom-color-row strong { font-size: 10px; }
+  .custom-color-row small { color: var(--text-muted); font-size: 9px; }
+  .custom-color-controls { display: flex; align-items: center; gap: 8px; }
+  .color-picker { width: 38px; height: 34px; padding: 2px; border: 1px solid var(--border); border-radius: 7px; background: var(--input-bg); cursor: pointer; }
+  .hex-input { width: 88px; padding: 8px !important; font-family: monospace; font-size: 10px !important; }
+
+  .experimental-notice { display: flex; align-items: flex-start; gap: 11px; padding: 13px 15px; border: 1px solid rgba(234,179,8,.25); border-radius: 10px; background: rgba(234,179,8,.07); }
+  .notice-icon { color: #eab308; font-size: 15px; }
+  .experimental-notice p { margin: 0; color: var(--text-secondary); font-size: 10px; line-height: 1.6; }
+
+  .toggle-setting { display: flex; align-items: flex-start; gap: 13px; }
+  .toggle-icon { display: grid; width: 36px; height: 36px; flex-shrink: 0; place-items: center; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); font-size: 17px; }
+  .toggle-copy { flex: 1; min-width: 0; }
+  .toggle-copy p { max-width: 470px; }
+  .toggle-detail { display: block; margin-top: 8px; color: var(--text-muted); font-size: 9px; line-height: 1.5; }
+  .card-divider { height: 1px; margin: 20px 0; background: var(--border); }
+
+  .switch { position: relative; display: inline-flex; width: 42px; height: 24px; flex-shrink: 0; cursor: pointer; }
+  .switch input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .switch-track { position: absolute; inset: 0; border: 1px solid var(--border); border-radius: 20px; background: var(--hover-bg); transition: .2s; }
+  .switch-track::before { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--text-muted); content: ""; transition: .2s; }
+  .switch input:checked + .switch-track { border-color: var(--accent); background: var(--accent); }
+  .switch input:checked + .switch-track::before { transform: translateX(18px); background: white; }
+  .switch input:focus-visible + .switch-track { outline: 3px solid var(--accent-soft); outline-offset: 3px; }
+
+  .experimental-footnote { display: flex; align-items: flex-start; gap: 9px; padding: 0 3px; color: var(--text-muted); }
+  .experimental-footnote span { color: var(--accent-text); }
+  .experimental-footnote p { margin: 0; font-size: 10px; line-height: 1.6; }
+
+  .about-hero { display: flex; align-items: center; gap: 14px; padding: 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--card-bg); }
+  .about-logo { display: grid; width: 49px; height: 49px; flex-shrink: 0; place-items: center; border-radius: 14px; background: var(--accent); color: white; font-size: 24px; font-weight: 900; box-shadow: 0 5px 22px var(--accent-soft); }
+  .about-hero h3 { margin: 0; font-size: 17px; font-weight: 900; letter-spacing: 1px; }
+  .about-hero h3 span { margin-left: 8px; color: var(--text-muted); font-size: 8px; letter-spacing: 1.2px; }
+  .about-hero p { margin: 5px 0 0; color: var(--text-secondary); font-size: 10px; }
+  .about-version { margin-left: auto; padding: 6px 9px; border: 1px solid var(--border); border-radius: 7px; color: var(--text-secondary); font-family: monospace; font-size: 10px; }
+
+  .about-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .about-row:first-child { padding-top: 0; }
+  .about-row:last-child { padding-bottom: 0; border-bottom: 0; }
+  .about-row span { color: var(--text-secondary); font-size: 10px; }
+  .about-row strong { font-size: 10px; font-weight: 750; text-align: right; }
+
+  .privacy-card { display: flex; align-items: flex-start; gap: 12px; padding: 15px; border: 1px solid var(--border); border-radius: 11px; background: var(--hover-bg); }
+  .privacy-card > span { font-size: 18px; }
+  .privacy-card strong { font-size: 11px; }
+  .privacy-card p { margin: 6px 0 0; color: var(--text-secondary); font-size: 10px; line-height: 1.7; }
+  code { padding: 2px 5px; border-radius: 4px; background: var(--input-bg); color: var(--accent-text); font-size: 9px; overflow-wrap: anywhere; }
+
+  .loading-panel { display: flex; min-height: 300px; flex-direction: column; align-items: center; justify-content: center; gap: 13px; border: 1px solid var(--border); border-radius: 14px; background: var(--card-bg); }
+  .loading-panel p { margin: 0; color: var(--text-secondary); font-size: 11px; }
+  .loader, .button-spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+  .error-message { display: flex; align-items: center; gap: 8px; padding: 11px 13px; margin-top: 13px; border: 1px solid rgba(239,68,68,.25); border-radius: 9px; background: rgba(239,68,68,.07); color: #ef7777; font-size: 10px; }
+  .error-message span { display: grid; width: 17px; height: 17px; place-items: center; border-radius: 50%; background: rgba(239,68,68,.15); font-weight: 900; }
+
+  .settings-footer { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding-top: 20px; }
+  .footer-status { display: flex; align-items: center; gap: 9px; color: var(--text-secondary); font-size: 10px; }
+  .status-dot { width: 6px; height: 6px; }
+  .save-button { display: flex; min-width: 155px; align-items: center; justify-content: center; gap: 9px; padding: 12px 18px; border: 0; border-radius: 9px; background: var(--accent); color: white; font-size: 11px; font-weight: 800; cursor: pointer; transition: .2s; }
+  .save-button:hover:not(:disabled) { transform: translateY(-1px); background: var(--accent-hover); box-shadow: 0 6px 18px var(--accent-soft); }
+  .save-button:disabled { opacity: .55; cursor: not-allowed; }
+  .button-spinner { width: 12px; height: 12px; border-color: #ffffff55; border-top-color: white; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 850px) {
+    .settings-layout { grid-template-columns: 190px minmax(0, 1fr); gap: 13px; }
+    .currency-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .color-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   }
 
-  .theme-option:hover {
-    transform: translateY(-2px);
-    border-color: var(--accent);
-    background: var(--hover-bg);
+  @media (max-width: 620px) {
+    .settings-layout { grid-template-columns: 1fr; }
+    .settings-sidebar { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; padding: 9px; }
+    .sidebar-label, .sidebar-footer { display: none; }
+    .nav-item { margin: 0; padding: 9px 7px; }
+    .nav-copy small { display: none; }
+    .nav-icon { width: 29px; height: 29px; }
+    .section-heading h2 { font-size: 20px; }
   }
 
-  .theme-option.selected {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    box-shadow: 0 0 0 1px var(--accent);
-  }
-
-  .theme-preview {
-    position: relative;
-    display: flex;
-    height: 105px;
-    overflow: hidden;
-    border: 1px solid rgba(255,255,255,.07);
-    border-radius: 8px;
-    background: var(--preview-bg);
-  }
-
-  .preview-sidebar {
-    width: 24%;
-    padding: 8px 5px;
-    background: color-mix(in srgb, var(--preview-bg), black 10%);
-    border-right: 1px solid color-mix(in srgb, var(--preview-card), white 5%);
-  }
-
-  .preview-logo {
-    width: 55%;
-    height: 8px;
-    margin-bottom: 10px;
-    border-radius: 3px;
-    background: var(--preview-accent);
-  }
-
-  .preview-line {
-    width: 80%;
-    height: 4px;
-    margin: 7px 0;
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--preview-card), white 20%);
-  }
-
-  .preview-line.active {
-    width: 95%;
-    background: var(--preview-accent);
-  }
-
-  .preview-content { flex: 1; padding: 9px; }
-
-  .preview-topbar {
-    width: 40%;
-    height: 6px;
-    margin-bottom: 10px;
-    border-radius: 3px;
-    background: color-mix(in srgb, var(--preview-card), white 20%);
-  }
-
-  .preview-cards { display: flex; gap: 5px; }
-
-  .preview-game {
-    flex: 1;
-    height: 34px;
-    border-radius: 4px;
-    border-bottom: 3px solid var(--preview-accent);
-    background: var(--preview-card);
-  }
-
-  .preview-button {
-    width: 28%;
-    height: 7px;
-    margin-top: 8px;
-    border-radius: 3px;
-    background: var(--preview-accent);
-  }
-
-  .preview-check {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    display: grid;
-    width: 20px;
-    height: 20px;
-    place-items: center;
-    border-radius: 50%;
-    background: var(--preview-accent);
-    color: white;
-    font-size: 11px;
-    font-weight: 800;
-  }
-
-  .theme-info {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 10px 3px 3px;
-  }
-
-  .theme-name {
-    color: var(--text);
-    font-size: 12px;
-    font-weight: 750;
-  }
-
-  .theme-description {
-    color: var(--text-secondary);
-    font-size: 10px;
-  }
-
-  .subsection-divider {
-    height: 1px;
-    margin: 28px 0;
-    background: var(--border);
-  }
-
-  .reset-btn { padding: 8px 12px; }
-
-  .accent-preview {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 16px;
-    margin-bottom: 18px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--input-bg);
-  }
-
-  .accent-preview-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .accent-dot {
-    width: 36px;
-    height: 36px;
-    border-radius: 11px;
-    box-shadow: 0 0 22px var(--accent-soft);
-  }
-
-  .accent-name,
-  .accent-hex { display: block; }
-
-  .accent-name {
-    color: var(--text);
-    font-size: 12px;
-    font-weight: 750;
-  }
-
-  .accent-hex {
-    margin-top: 3px;
-    color: var(--text-secondary);
-    font-family: monospace;
-    font-size: 10px;
-  }
-
-  .accent-demo { display: flex; gap: 8px; }
-
-  .demo-primary,
-  .demo-secondary {
-    padding: 9px 13px;
-    border-radius: 8px;
-    font-size: 11px;
-    font-weight: 750;
-    cursor: default;
-  }
-
-  .demo-primary {
-    border: none;
-    background: var(--accent);
-    color: white;
-  }
-
-  .demo-secondary {
-    border: 1px solid var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent-text);
-  }
-
-  .color-grid {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 10px;
-    margin-bottom: 22px;
-  }
-
-  .color-swatch {
-    display: grid;
-    width: 100%;
-    aspect-ratio: 1;
-    place-items: center;
-    border: 2px solid transparent;
-    border-radius: 9px;
-    background: var(--swatch);
-    color: white;
-    font-size: 14px;
-    font-weight: 800;
-    cursor: pointer;
-    transition: transform .15s, box-shadow .15s;
-  }
-
-  .color-swatch:hover { transform: scale(1.12); }
-
-  .color-swatch.selected {
-    border-color: var(--text);
-    box-shadow: 0 0 0 2px var(--bg);
-  }
-
-  .custom-color-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-  }
-
-  .custom-color-row label { margin: 0; }
-
-  .custom-color-controls {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .color-picker {
-    width: 42px;
-    height: 38px;
-    padding: 3px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--input-bg);
-    cursor: pointer;
-  }
-
-  .hex-input {
-    width: 100px !important;
-    padding: 9px 10px !important;
-    font-family: monospace;
-    font-size: 12px !important;
-  }
-
-  .about-brand {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    margin-bottom: 20px;
-  }
-
-  .about-logo {
-    display: grid;
-    width: 52px;
-    height: 52px;
-    place-items: center;
-    border-radius: 15px;
-    background: var(--accent);
-    color: white;
-    font-size: 25px;
-    font-weight: 900;
-    box-shadow: 0 5px 25px var(--accent-soft);
-  }
-
-  .about-brand h3 {
-    margin: 0 0 5px;
-    font-size: 18px;
-    font-weight: 850;
-    letter-spacing: 1px;
-  }
-
-  .about-brand span {
-    color: var(--text-secondary);
-    font-size: 9px;
-    font-weight: 750;
-    letter-spacing: 1.2px;
-  }
-
-  .about-description {
-    max-width: 650px;
-    margin: 0 0 22px;
-    color: var(--text-secondary);
-    font-size: 12px;
-    line-height: 1.8;
-  }
-
-  .about-details {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .about-details > div {
-    padding: 14px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--input-bg);
-  }
-
-  .about-details span,
-  .about-details strong { display: block; }
-
-  .about-details span {
-    margin-bottom: 7px;
-    color: var(--text-secondary);
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: .8px;
-  }
-
-  .about-details strong {
-    font-size: 11px;
-    font-weight: 700;
-  }
-
-  .privacy-note {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 14px;
-    margin-top: 15px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--hover-bg);
-  }
-
-  .privacy-note > span { font-size: 17px; }
-
-  .privacy-note p {
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: 11px;
-    line-height: 1.7;
-  }
-
-  code {
-    padding: 3px 6px;
-    border-radius: 5px;
-    background: var(--input-bg);
-    color: var(--accent-text);
-    font-size: 10px;
-    overflow-wrap: anywhere;
-  }
-
-  .settings-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 15px;
-    padding-top: 20px;
-  }
-
-  .footer-note {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    color: var(--text-secondary);
-    font-size: 11px;
-  }
-
-  .footer-dot {
-    width: 6px;
-    height: 6px;
-  }
-
-  .save-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    min-width: 155px;
-    padding: 12px 20px;
-    border: none;
-    border-radius: 10px;
-    background: var(--accent);
-    color: white;
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-    transition: .2s;
-  }
-
-  .save-btn:hover:not(:disabled) {
-    transform: translateY(-2px);
-    background: var(--accent-hover);
-    box-shadow: 0 7px 22px var(--accent-soft);
-  }
-
-  .save-btn:disabled {
-    opacity: .6;
-    cursor: not-allowed;
-  }
-
-  .save-btn span:not(.button-spinner) { font-size: 16px; }
-
-  .button-spinner {
-    width: 12px;
-    height: 12px;
-    border: 2px solid rgba(255,255,255,.35);
-    border-top-color: white;
-    border-radius: 50%;
-    animation: spin .7s linear infinite;
-  }
-
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
-
-  @media (max-width: 750px) {
-    .settings-overview {
-      gap: 12px;
-      padding: 15px;
-    }
-
-    .overview-icon {
-      width: 30px;
-      height: 30px;
-    }
-
-    .overview-label { font-size: 8px; }
-    .overview-item strong { font-size: 10px; }
-
-    .theme-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .color-grid {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-
-    .about-details { grid-template-columns: 1fr; }
-  }
-
-  @media (max-width: 480px) {
-    .settings { padding-top: 0; }
-    h1 { font-size: 30px; }
-
-    .header-mark {
-      width: 45px;
-      height: 45px;
-    }
-
-    .settings-overview { flex-wrap: wrap; }
-    .overview-divider { display: none; }
-
-    .overview-item { flex: 1 1 40%; }
-
-    .accordion-trigger { padding: 16px; }
-    .trigger-left { gap: 10px; }
-
-    .section-icon {
-      width: 37px;
-      height: 37px;
-    }
-
-    .trigger-info h2 { font-size: 13px; }
-    .trigger-info p { font-size: 10px; }
-    .section-status { display: none; }
-    .content-inner { padding: 17px; }
-    .theme-grid { gap: 9px; }
-    .theme-preview { height: 80px; }
-    .theme-description { font-size: 9px; }
-
-    .accent-preview {
-      align-items: flex-start;
-      flex-direction: column;
-    }
-
-    .custom-color-row { align-items: flex-start; }
-
-    .settings-footer {
-      align-items: stretch;
-      flex-direction: column;
-    }
-
-    .save-btn { width: 100%; }
+  @media (max-width: 460px) {
+    .page-header h1 { font-size: 29px; }
+    .header-icon { width: 44px; height: 44px; }
+    .two-columns { grid-template-columns: 1fr; }
+    .currency-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .theme-grid { gap: 8px; }
+    .theme-preview { height: 75px; }
+    .setting-card { padding: 15px; }
+    .toggle-setting { gap: 9px; }
+    .toggle-icon { width: 31px; height: 31px; }
+    .path-control { flex-direction: column; }
+    .secondary-button { min-height: 36px; }
+    .settings-footer { align-items: stretch; flex-direction: column; }
+    .save-button { width: 100%; }
+    .about-hero { padding: 15px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .accordion-content,
-    .button-spinner { animation: none; }
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+    .about-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
 
-    * { transition-duration: .01ms !important; }
+  .about-creator {
+    margin-top: 7px;
+    color: var(--accent-text);
+    font-size: 9px;
+    font-weight: 750;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+    opacity: .85;
+  }
+
+  .update-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .update-card .setting-card-heading {
+    margin-bottom: 0;
+  }
+
+  .update-version-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 13px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--input-bg);
+  }
+
+  .update-version-row > div:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .update-label {
+    color: var(--text-muted);
+    font-size: 9px;
+  }
+
+  .update-version-row strong {
+    font-family: monospace;
+    font-size: 13px;
+  }
+
+  .update-current,
+  .update-available {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 9px;
+    font-weight: 750;
+  }
+
+  .update-current {
+    color: #22c55e;
+  }
+
+  .update-available {
+    color: var(--accent-text);
+  }
+
+  .update-available span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 9px var(--accent);
+  }
+
+  .update-release {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 3px;
+  }
+
+  .update-release span {
+    color: var(--text-secondary);
+    font-size: 10px;
+  }
+
+  .update-release strong {
+    color: var(--accent-text);
+    font-family: monospace;
+    font-size: 12px;
+  }
+
+  .update-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .update-progress-info {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--text-secondary);
+    font-size: 10px;
+  }
+
+  .update-progress-info strong {
+    color: var(--accent-text);
+  }
+
+  .update-progress-track {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--hover-bg);
+  }
+
+  .update-progress-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent-soft);
+    transition: width .2s ease;
+  }
+
+  .update-progress small {
+    color: var(--text-muted);
+    font-size: 9px;
+    text-align: right;
+  }
+
+  .update-success {
+    margin: 0;
+    color: #22c55e;
+    font-size: 10px;
+  }
+
+  .update-error {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 11px 13px;
+    border: 1px solid rgba(239,68,68,.25);
+    border-radius: 9px;
+    background: rgba(239,68,68,.07);
+  }
+
+  .update-error strong {
+    color: #ef7777;
+    font-size: 10px;
+  }
+
+  .update-error small {
+    overflow-wrap: anywhere;
+    color: var(--text-secondary);
+    font-size: 9px;
+  }
+
+  .update-actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .update-check-button,
+  .update-install-button {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--hover-bg);
+    color: var(--text);
+    font-size: 10px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: .18s ease;
+  }
+
+  .update-check-button:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .update-install-button {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: white;
+  }
+
+  .update-install-button:hover {
+    background: var(--accent-hover);
+    transform: translateY(-1px);
+  }
+
+  .update-check-button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 460px) {
+    .update-actions {
+      justify-content: stretch;
+    }
+
+    .update-check-button,
+    .update-install-button {
+      width: 100%;
+    }
   }
 </style>

@@ -6,6 +6,22 @@ function getSelectedCountryCode(): string {
   return getCurrencyCountryCode(get(currency));
 }
 
+export interface ActiveSession {
+  appId: number;
+  gameName: string;
+  startedAt: number | null;
+  detected: boolean;
+  elapsedSeconds: number;
+}
+
+export interface GameSession {
+  appId: number;
+  gameName: string;
+  startedAt: number;
+  endedAt: number | null;
+  durationSeconds: number;
+}
+
 export interface GameSummary {
   app_id: number;
   name: string;
@@ -63,6 +79,8 @@ export interface PlayleConfig {
   steam_api_key: string | null;
   steam_id64: string | null;
   steam_install_path: string | null;
+  experimental_tray: boolean;
+  experimental_session_tracking: boolean;
 }
 
 export interface WishlistEntry {
@@ -107,6 +125,7 @@ export const saveConfig = (cfg: PlayleConfig) =>
 
 export const detectSteam = () => invoke<string | null>("detect_steam");
 
+// Wishlist
 export const getWishlist = () => invoke<WishlistEntry[]>("get_wishlist");
 
 export const addToWishlist = (game: GameSummary) =>
@@ -117,6 +136,26 @@ export const removeFromWishlist = (appId: number) =>
 
 export const isInWishlist = (appId: number) =>
   invoke<boolean>("is_in_wishlist_cmd", { appId });
+
+// Favorites
+export const getFavorites = () =>
+  invoke<number[]>("get_favorites");
+
+export const addToFavorites = (appId: number) =>
+  invoke<number[]>("add_to_favorites", { appId });
+
+export const removeFromFavorites = (appId: number) =>
+  invoke<number[]>("remove_from_favorites", { appId });
+
+export const isFavorite = (appId: number) =>
+  invoke<boolean>("is_favorite", { appId });
+
+// Live Session
+export const getActiveSession = () =>
+  invoke<ActiveSession | null>("get_active_session");
+
+export const getSessionHistory = () =>
+  invoke<GameSession[]>("get_session_history");
 
 // Helpers
 export function formatPlaytime(minutes: number): string {

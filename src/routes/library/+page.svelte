@@ -6,23 +6,39 @@
     getConfig,
     launchGame,
     formatPlaytime,
+    getFavorites,
+    addToFavorites,
+    removeFromFavorites,
     type OwnedGame
   } from "$lib/api";
   import { language } from "$lib/store";
   import { t } from "$lib/i18n";
 
+  type FilterMode = "all" | "installed" | "favorites";
+
   let games = $state<OwnedGame[]>([]);
+  let favorites = $state<number[]>([]);
   let loading = $state(true);
   let error = $state<string | null>(null);
   let search = $state("");
   let sortBy = $state<"playtime" | "name" | "recent">("playtime");
+  let filterBy = $state<FilterMode>("all");
   let needsSteamId = $state(false);
+  let favoriteLoading = $state<number[]>([]);
+  let actionLoading = $state<number[]>([]);
 
   onMount(async () => {
     try {
       const config = await getConfig();
       needsSteamId = !config.steam_id64?.trim();
-      games = await getLibrary();
+
+      const [library, favoriteIds] = await Promise.all([
+        getLibrary(),
+        getFavorites()
+      ]);
+
+      games = library;
+      favorites = favoriteIds;
     } catch (e) {
       error =
         typeof e === "string"
@@ -37,6 +53,12 @@
 
   let filtered = $derived.by(() => {
     let list = [...games];
+
+    if (filterBy === "installed") {
+      list = list.filter((game) => game.installed);
+    } else if (filterBy === "favorites") {
+      list = list.filter((game) => favorites.includes(game.app_id));
+    }
 
     if (search.trim()) {
       const q = search.toLowerCase().trim();
@@ -62,12 +84,52 @@
     games.filter((game) => game.installed).length
   );
 
+  let favoriteCount = $derived(favorites.length);
+
+  async function toggleFavorite(appId: number) {
+    if (favoriteLoading.includes(appId)) return;
+
+    favoriteLoading = [...favoriteLoading, appId];
+
+    try {
+      if (favorites.includes(appId)) {
+        favorites = await removeFromFavorites(appId);
+      } else {
+        favorites = await addToFavorites(appId);
+      }
+    } catch (e) {
+      error =
+        typeof e === "string"
+          ? e
+          : e instanceof Error
+            ? e.message
+            : t("library.loadError", $language);
+    } finally {
+      favoriteLoading = favoriteLoading.filter((id) => id !== appId);
+    }
+  }
+
   async function play(appId: number) {
+    if (actionLoading.includes(appId)) return;
+
+    actionLoading = [...actionLoading, appId];
+
     try {
       await launchGame(appId);
-    } catch {
-      error = t("library.launchError", $language);
+    } catch (e) {
+      error =
+        typeof e === "string"
+          ? e
+          : e instanceof Error
+            ? e.message
+            : t("library.launchError", $language);
+    } finally {
+      actionLoading = actionLoading.filter((id) => id !== appId);
     }
+  }
+
+  function handleGameAction(appId: number) {
+    play(appId);
   }
 
   function openGame(appId: number) {
@@ -88,7 +150,7 @@
 
 <div class="library">
   <header class="header">
-      {#if !loading && needsSteamId}
+    {#if !loading && needsSteamId}
       <div class="library-warning">
         <div class="warning-icon">ⓘ</div>
         <div class="warning-content">
@@ -104,6 +166,7 @@
         </button>
       </div>
     {/if}
+
     <div class="heading">
       <div class="eyebrow">
         <span class="eyebrow-dot"></span>
@@ -137,6 +200,33 @@
   </header>
 
   <div class="toolbar">
+    <div class="filter-tabs">
+      <button
+        class:active={filterBy === "all"}
+        onclick={() => (filterBy = "all")}
+      >
+        {t("library.filterAll", $language)}
+        <span>{games.length}</span>
+      </button>
+
+      <button
+        class:active={filterBy === "installed"}
+        onclick={() => (filterBy = "installed")}
+      >
+        {t("library.filterInstalled", $language)}
+        <span>{installedCount}</span>
+      </button>
+
+      <button
+        class:active={filterBy === "favorites"}
+        onclick={() => (filterBy = "favorites")}
+      >
+        <span class="filter-star">★</span>
+        {t("library.filterFavorites", $language)}
+        <span>{favoriteCount}</span>
+      </button>
+    </div>
+
     <div class="search-wrap">
       <svg
         class="search-icon"
@@ -215,21 +305,41 @@
     </div>
   {:else if filtered.length === 0}
     <div class="empty-state">
-      <div class="empty-icon">🎮</div>
+      <div class="empty-icon">
+        {filterBy === "favorites" ? "★" : "🎮"}
+      </div>
+
       <h2>
-        {search
-          ? t("library.noGamesFound", $language)
-          : t("library.empty", $language)}
+        {#if filterBy === "favorites"}
+          {t("library.noFavorites", $language)}
+        {:else if search}
+          {t("library.noGamesFound", $language)}
+        {:else if filterBy === "installed"}
+          {t("library.noInstalled", $language)}
+        {:else}
+          {t("library.empty", $language)}
+        {/if}
       </h2>
+
       <p>
-        {search
-          ? t("library.tryAnotherSearch", $language)
-          : t("library.emptyHint", $language)}
+        {#if filterBy === "favorites"}
+          {t("library.noFavoritesHint", $language)}
+        {:else if search}
+          {t("library.tryAnotherSearch", $language)}
+        {:else if filterBy === "installed"}
+          {t("library.noInstalledHint", $language)}
+        {:else}
+          {t("library.emptyHint", $language)}
+        {/if}
       </p>
 
       {#if search}
         <button class="reset-search" onclick={() => (search = "")}>
           {t("library.clearSearch", $language)}
+        </button>
+      {:else if filterBy !== "all"}
+        <button class="reset-search" onclick={() => (filterBy = "all")}>
+          {t("library.filterAll", $language)}
         </button>
       {/if}
     </div>
@@ -259,6 +369,25 @@
             {/if}
 
             <div class="image-gradient"></div>
+
+            <button
+              class="favorite-button"
+              class:is-favorite={favorites.includes(game.app_id)}
+              disabled={favoriteLoading.includes(game.app_id)}
+              aria-label={favorites.includes(game.app_id)
+                ? t("library.unfavorite", $language)
+                : t("library.favorite", $language)}
+              title={favorites.includes(game.app_id)
+                ? t("library.unfavorite", $language)
+                : t("library.favorite", $language)}
+              onclick={(e) => {
+                e.stopPropagation();
+                toggleFavorite(game.app_id);
+              }}
+              onkeydown={(e) => e.stopPropagation()}
+            >
+              {favorites.includes(game.app_id) ? "★" : "☆"}
+            </button>
 
             {#if game.installed}
               <div class="installed-badge">
@@ -320,15 +449,28 @@
             <button
               class:installed={game.installed}
               class="play-btn"
+              disabled={actionLoading.includes(game.app_id)}
               onclick={(e) => {
                 e.stopPropagation();
-                play(game.app_id);
+                handleGameAction(game.app_id, game.installed);
               }}
             >
-              <span class="play-btn-icon">▶</span>
-              {game.installed
-                ? t("library.play", $language)
-                : t("library.install", $language)}
+              <span class="play-btn-icon">
+                {actionLoading.includes(game.app_id)
+                  ? "…"
+                  : game.installed ? "▶" : "↓"}
+              </span>
+
+              {#if actionLoading.includes(game.app_id)}
+                {game.installed
+                  ? t("library.play", $language)
+                  : t("library.install", $language)}
+              {:else}
+                {game.installed
+                  ? t("library.play", $language)
+                  : t("library.install", $language)}
+              {/if}
+
               <svg
                 class="play-arrow"
                 viewBox="0 0 24 24"
@@ -449,6 +591,52 @@
     flex-wrap: wrap;
   }
 
+  .filter-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card-bg);
+  }
+
+  .filter-tabs button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: 0.2s ease;
+  }
+
+  .filter-tabs button:hover {
+    color: var(--text);
+    background: var(--hover-bg);
+  }
+
+  .filter-tabs button.active {
+    color: var(--text);
+    background: var(--hover-bg);
+    border-color: var(--border);
+  }
+
+  .filter-tabs button span:not(.filter-star) {
+    color: var(--text-muted);
+    font-size: 10px;
+  }
+
+  .filter-star {
+    color: #eab308;
+  }
+
   .search-wrap,
   .sort-wrap {
     height: 42px;
@@ -463,7 +651,7 @@
 
   .search-wrap {
     flex: 1;
-    min-width: 220px;
+    min-width: 180px;
     padding: 0 12px;
   }
 
@@ -613,6 +801,49 @@
     );
   }
 
+  .favorite-button {
+    position: absolute;
+    z-index: 4;
+    top: 10px;
+    right: 10px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    background: rgba(12, 16, 20, 0.78);
+    color: white;
+    font-size: 21px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(-3px);
+    transition: 0.2s ease;
+    backdrop-filter: blur(8px);
+  }
+
+  .game-card:hover .favorite-button,
+  .favorite-button.is-favorite {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .favorite-button.is-favorite {
+    color: #fbbf24;
+  }
+
+  .favorite-button:hover {
+    background: rgba(12, 16, 20, 0.95);
+    transform: scale(1.08);
+  }
+
+  .favorite-button:disabled {
+    cursor: wait;
+    opacity: 0.5;
+  }
+
   .installed-badge {
     position: absolute;
     top: 10px;
@@ -656,12 +887,6 @@
     font-size: 10px;
     font-weight: 700;
     z-index: 2;
-  }
-
-  .rank-badge svg {
-    width: 12px;
-    height: 12px;
-    color: #fbbf24;
   }
 
   .rank-number {
@@ -791,6 +1016,11 @@
     transform: scale(0.98);
   }
 
+  .play-btn:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+
   .play-btn-icon {
     font-size: 10px;
   }
@@ -852,6 +1082,7 @@
     background: var(--accent-soft);
     font-size: 28px;
     margin-bottom: 18px;
+    color: #fbbf24;
   }
 
   .empty-state h2 {
@@ -920,6 +1151,56 @@
     line-height: 1.5;
   }
 
+  .library-warning {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    margin-bottom: 22px;
+    border: 1px solid rgba(217, 164, 65, 0.25);
+    border-radius: 12px;
+    background: rgba(217, 164, 65, 0.07);
+  }
+
+  .warning-icon {
+    color: #d9a441;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  .warning-content {
+    flex: 1;
+  }
+
+  .warning-content strong {
+    color: var(--text);
+    font-size: 13px;
+  }
+
+  .warning-content p {
+    color: var(--text-secondary);
+    font-size: 12px;
+    margin: 4px 0 0;
+    line-height: 1.5;
+  }
+
+  .library-warning button {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .library-warning button:hover {
+    border-color: var(--accent);
+  }
+
   button:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
@@ -945,6 +1226,17 @@
 
     .toolbar {
       gap: 8px;
+    }
+
+    .filter-tabs {
+      width: 100%;
+    }
+
+    .filter-tabs button {
+      flex: 1;
+      justify-content: center;
+      padding: 8px 5px;
+      font-size: 10px;
     }
 
     .search-wrap {
@@ -990,73 +1282,22 @@
       text-align: left;
     }
 
-    .rank-number {
-      color: #fbbf24;
-      font-weight: 900;
-      font-size: 12px;
+    .library-warning {
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .warning-content {
+      min-width: 0;
+    }
+
+    .library-warning button {
+      margin-left: 34px;
+    }
+
+    .favorite-button {
+      opacity: 1;
+      transform: none;
     }
   }
-  .library-warning {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 18px;
-  margin-bottom: 22px;
-  border: 1px solid rgba(217, 164, 65, 0.25);
-  border-radius: 12px;
-  background: rgba(217, 164, 65, 0.07);
-}
-
-.warning-icon {
-  color: #d9a441;
-  font-size: 22px;
-  flex-shrink: 0;
-}
-
-.warning-content {
-  flex: 1;
-}
-
-.warning-content strong {
-  color: var(--text);
-  font-size: 13px;
-}
-
-.warning-content p {
-  color: var(--text-secondary);
-  font-size: 12px;
-  margin: 4px 0 0;
-  line-height: 1.5;
-}
-
-.library-warning button {
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card-bg);
-  color: var(--text);
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.library-warning button:hover {
-  border-color: var(--accent);
-}
-
-@media (max-width: 600px) {
-  .library-warning {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  .warning-content {
-    min-width: 0;
-  }
-
-  .library-warning button {
-    margin-left: 34px;
-  }
-}
 </style>
