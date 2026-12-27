@@ -67,7 +67,7 @@ const en = {
     "library.mostPlayed": "Most played",
     "library.recentlyPlayed": "Recently played",
     "library.nameAZ": "Name A–Z",
-    "library.errorHint": "Make sure Steam is installed. For full library and playtime, add your Steam API key in Settings.",
+    "library.errorHint": "Make sure Steam is installed. To access your full library and playtime, add your SteamID64 in Settings.",
     "library.loading": "Loading your library...",
     "library.noGamesFound": "No games found",
     "library.empty": "Your library is empty",
@@ -81,6 +81,8 @@ const en = {
     "library.openGame": "Open game",
     "library.loadError": "Failed to load library",
     "library.launchError": "Failed to launch game",
+    "library.fullLibraryUnavailable": "Full library unavailable",
+    "library.localOnlyDescription": "Only locally installed games are shown. Add your SteamID64 in Settings to access your full Steam library.",
 
   //wishlist
     "wishlist.title": "Wishlist",
@@ -100,7 +102,7 @@ const en = {
     "wave.overallTooltip": "Recommend from your entire Steam library",
     "wave.credentialsTooltip": "Requires Steam API Key and SteamID64 in Settings",
     "wave.lockedTitle": "Overall mode is locked",
-    "wave.lockedDescription": "Add your Steam API Key and SteamID64 in Settings to get recommendations from your entire Steam library.",
+    "wave.lockedDescription": "Add your SteamID64 in Settings to get recommendations from your entire Steam library.",
     "wave.loading": "Finding something for you...",
     "wave.noInstalled": "No installed games found.",
     "wave.noLibrary": "No games found in your Steam library.",
@@ -296,7 +298,7 @@ const ru: Record<keyof typeof en, string> = {
     "library.mostPlayed": "По времени игры",
     "library.recentlyPlayed": "Недавно запущенные",
     "library.nameAZ": "По имени А–Я",
-    "library.errorHint": "Убедись, что Steam установлен. Чтобы получить полную библиотеку и время игры, добавь Steam API Key в настройках.",
+    "library.errorHint": "Убедись, что Steam установлен. Чтобы получить полную библиотеку и время игры, добавь SteamID64 в настройках.",
     "library.loading": "Загружаем библиотеку...",
     "library.noGamesFound": "Игры не найдены",
     "library.empty": "Твоя библиотека пуста",
@@ -310,6 +312,9 @@ const ru: Record<keyof typeof en, string> = {
     "library.openGame": "Открыть игру",
     "library.loadError": "Не удалось загрузить библиотеку",
     "library.launchError": "Не удалось запустить игру",
+    "library.fullLibraryUnavailable": "Полная библиотека недоступна",
+    "library.localOnlyDescription": "Сейчас отображаются только установленные игры. Укажи SteamID64 в настройках, чтобы получить доступ ко всей библиотеке Steam.",
+    
 
   //wishlist
     "wishlist.title": "Список желаемого",
@@ -329,7 +334,7 @@ const ru: Record<keyof typeof en, string> = {
     "wave.overallTooltip": "Подбирать игры из всей библиотеки Steam",
     "wave.credentialsTooltip": "Для этого нужны Steam API Key и SteamID64 в настройках",
     "wave.lockedTitle": "Режим «Все игры» заблокирован",
-    "wave.lockedDescription": "Добавь Steam API Key и SteamID64 в настройках, чтобы получать рекомендации из всей своей библиотеки Steam.",
+    "wave.lockedDescription": "Добавь SteamID64 в настройках, чтобы получать рекомендации из всей своей библиотеки Steam.",
     "wave.loading": "Подбираем игру для тебя...",
     "wave.noInstalled": "Установленных игр не найдено.",
     "wave.noLibrary": "В библиотеке Steam нет игр.",

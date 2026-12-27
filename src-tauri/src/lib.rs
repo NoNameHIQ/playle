@@ -76,12 +76,12 @@ async fn get_game_details(
 }
 
 
+
 #[tauri::command]
 async fn get_library() -> Result<Vec<OwnedGame>, String> {
     let cfg = load_config();
-    let id = steam_id(&cfg)?;
 
-    // Локальная библиотека не должна мешать получению облачной.
+    // Сначала всегда читаем локальную библиотеку.
     let local_cfg = cfg.clone();
     let local = tauri::async_runtime::spawn_blocking(move || {
         read_local_library(&local_cfg).unwrap_or_default()
@@ -89,14 +89,24 @@ async fn get_library() -> Result<Vec<OwnedGame>, String> {
     .await
     .map_err(|e| format!("Failed to read local Steam library: {e}"))?;
 
-    // Выбираем источник Steam API.
-    let api = match custom_api_key(&cfg) {
-        Some(key) => steam_api::get_owned_games(&key, &id).await?,
-        None => playle_api::get_owned_games(&id).await?,
+    // Если SteamID64 не указан — возвращаем локальные игры.
+    let Some(id) = non_empty(&cfg.steam_id64) else {
+        return Ok(local);
     };
 
-    Ok(merge_libraries(local, api))
+    // Получаем облачную библиотеку.
+    let api = match custom_api_key(&cfg) {
+        Some(key) => steam_api::get_owned_games(&key, &id).await,
+        None => playle_api::get_owned_games(&id).await,
+    };
+
+    // Если API недоступен, всё равно показываем локальные игры.
+    match api {
+        Ok(games) => Ok(merge_libraries(local, games)),
+        Err(_) => Ok(local),
+    }
 }
+
 
 #[tauri::command]
 async fn get_achievements(app_id: u32) -> Result<AchievementStats, String> {

@@ -3,6 +3,7 @@
   import { goto } from "$app/navigation";
   import {
     getLibrary,
+    getConfig,
     launchGame,
     formatPlaytime,
     type OwnedGame
@@ -15,9 +16,12 @@
   let error = $state<string | null>(null);
   let search = $state("");
   let sortBy = $state<"playtime" | "name" | "recent">("playtime");
+  let needsSteamId = $state(false);
 
   onMount(async () => {
     try {
+      const config = await getConfig();
+      needsSteamId = !config.steam_id64?.trim();
       games = await getLibrary();
     } catch (e) {
       error =
@@ -84,6 +88,22 @@
 
 <div class="library">
   <header class="header">
+      {#if !loading && needsSteamId}
+      <div class="library-warning">
+        <div class="warning-icon">ⓘ</div>
+        <div class="warning-content">
+          <strong>
+            {t("library.fullLibraryUnavailable", $language)}
+          </strong>
+          <p>
+            {t("library.localOnlyDescription", $language)}
+          </p>
+        </div>
+        <button onclick={() => goto("/settings")}>
+          {t("nav.settings", $language)}
+        </button>
+      </div>
+    {/if}
     <div class="heading">
       <div class="eyebrow">
         <span class="eyebrow-dot"></span>
@@ -976,4 +996,67 @@
       font-size: 12px;
     }
   }
+  .library-warning {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  margin-bottom: 22px;
+  border: 1px solid rgba(217, 164, 65, 0.25);
+  border-radius: 12px;
+  background: rgba(217, 164, 65, 0.07);
+}
+
+.warning-icon {
+  color: #d9a441;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.warning-content {
+  flex: 1;
+}
+
+.warning-content strong {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.warning-content p {
+  color: var(--text-secondary);
+  font-size: 12px;
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+
+.library-warning button {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card-bg);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.library-warning button:hover {
+  border-color: var(--accent);
+}
+
+@media (max-width: 600px) {
+  .library-warning {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .warning-content {
+    min-width: 0;
+  }
+
+  .library-warning button {
+    margin-left: 34px;
+  }
+}
 </style>
