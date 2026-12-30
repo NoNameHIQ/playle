@@ -5,20 +5,26 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag (example: v0.4.1)"
+        required: true
+        type: string
 
 permissions:
   contents: write
 
 env:
   RELEASE_BODY: |
-   # PLAYLE 0.4.1 — Localization & Improvements
+    # PLAYLE 0.4.1 — Localization & Improvements
 
-    A maintenance update focused on expanding localization, improving Linux compatibility, and cleaning up the codebase.
+    A maintenance update focused on expanding localization,
+    improving Linux compatibility, and cleaning up the codebase.
 
     ## Localization
 
-    - **Polish language support** added.
-    - Expanded localization for **PLAYLE Daily**.
+    - Polish language support added.
+    - Expanded localization for PLAYLE Daily.
     - Improved language consistency across English, Russian, and Polish.
 
     ## Improvements
@@ -53,7 +59,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ inputs.release_tag || github.ref }}
           fetch-depth: 0
 
       - name: Setup Node.js
@@ -75,8 +81,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "PLAYLE ${{ github.ref_name }}"
+          tagName: ${{ inputs.release_tag || github.ref_name }}
+          releaseName: "PLAYLE ${{ inputs.release_tag || github.ref_name }}"
           releaseBody: ${{ env.RELEASE_BODY }}
           releaseDraft: false
           prerelease: false
@@ -87,11 +93,12 @@ jobs:
     runs-on: ubuntu-24.04
     needs: release
     environment: update
+
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ inputs.release_tag || github.ref }}
           fetch-depth: 0
 
       - name: Install Linux dependencies
@@ -123,8 +130,8 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "PLAYLE ${{ github.ref_name }}"
+          tagName: ${{ inputs.release_tag || github.ref_name }}
+          releaseName: "PLAYLE ${{ inputs.release_tag || github.ref_name }}"
           releaseBody: ${{ env.RELEASE_BODY }}
           releaseDraft: false
           prerelease: false
