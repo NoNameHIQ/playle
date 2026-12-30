@@ -11,46 +11,37 @@ permissions:
 
 env:
   RELEASE_BODY: |
-    # PLAYLE ${{ github.ref_name }}
+   # PLAYLE 0.4.1 — Localization & Improvements
 
-    A major update focused on customization, new features, and Linux compatibility.
+    A maintenance update focused on expanding localization, improving Linux compatibility, and cleaning up the codebase.
 
-    ## Added
-    - **PLAYLE Daily** — a daily Steam game guessing game.
-    - **Session Tracker** — track active gaming sessions and elapsed playtime.
-    - New themes and visual customization options.
-    - New UI materials: Liquid Glass, Acrylic, Solid, and Glow.
-    - Linux support.
+    ## Localization
 
-    ## Improved
-    - Global theme system.
-    - Appearance settings with customizable themes, accent colors, and materials.
-    - Library and game detection.
-    - UI animations and visual consistency.
-    - Steam Store navigation.
+    - **Polish language support** added.
+    - Expanded localization for **PLAYLE Daily**.
+    - Improved language consistency across English, Russian, and Polish.
 
-    ## Linux Compatibility
-    Tested on Ubuntu 24.04.
+    ## Improvements
 
-    Verified features:
-    - Steam library detection.
-    - Game launching.
-    - Session Tracker.
-    - Discover.
-    - My Wave.
-    - PLAYLE Daily.
-    - Wishlist.
-    - Appearance settings.
-    - Language and currency settings.
-    - Steam Store navigation.
+    - Removed unused Steam Community XML integration.
+    - Cleaned up unused dependencies.
+    - Reduced unnecessary compiler warnings.
+    - Improved code maintainability.
 
-    ## Notes
-    - UI Scale customization is unfinished and planned for a future 0.4.x release.
-    - Dota 2 may not appear in the library due to Steam API behavior.
+    ## Linux
+
+    - Continued refining Linux compatibility.
+    - Improved platform-specific code.
+
+    ## Fixes
+
+    - Various minor fixes and internal improvements.
 
     ---
 
-    **PLAYLE by NonameHIQ**
+    **Thanks for using PLAYLE!**
+
+    PLAYLE by NonameHIQ
 
 jobs:
   release:
