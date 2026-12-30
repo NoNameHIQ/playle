@@ -1,3 +1,4 @@
+
 <script module lang="ts">
   type Entry = {
     app_id: number;
@@ -189,7 +190,7 @@
           <h2>{t("wheel.spin", $language)}</h2>
         </div>
 
-        <div class="status-pill" class:spinning>
+        <div class={{ "status-pill": true, spinning }}>
           <span class="status-dot"></span>
           {spinning
             ? t("wheel.spinning", $language)
@@ -199,7 +200,7 @@
 
       <div class="mode-switch">
         <button
-          class:active={mode === "random"}
+          class={{ active: mode === "random" }}
           disabled={spinning}
           onclick={() => changeMode("random")}
         >
@@ -208,7 +209,7 @@
         </button>
 
         <button
-          class:active={mode === "last"}
+          class={{ active: mode === "last" }}
           disabled={spinning}
           onclick={() => changeMode("last")}
         >
@@ -225,9 +226,11 @@
         </div>
 
         <div
-          class="wheel-outer"
-          class:spinning
-          class:empty={alive.length === 0}
+          class={{
+            "wheel-outer": true,
+            spinning,
+            empty: alive.length === 0
+          }}
         >
           <div
             class="wheel"
@@ -366,8 +369,7 @@
         <div class="entry-list">
           {#each entries as e, i (e.app_id)}
             <div
-              class="entry"
-              class:eliminated={out.includes(e.app_id)}
+              class={{ entry: true, eliminated: out.includes(e.app_id) }}
             >
               <div class="entry-index">
                 {String(i + 1).padStart(2, "0")}
