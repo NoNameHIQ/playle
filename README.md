@@ -12,10 +12,15 @@ PLAYLE brings your Steam library and game discovery tools into one place, with a
 - **Achievements** — view achievement progress for supported games.
 - **Wishlist** — keep track of games you want to play.
 - **Themes** — customize the interface with different themes and accent colors.
-- **Localization** — English and Russian languages.
+- **Localization** — English, Polish and Russian languages.
 - **Game launching** — launch installed Steam games directly from the app.
 
 ## Releases
+
+### [0.4.1 - newest release](https://github.com/nonamehiq/playle/releases/v0.4.1)
+- Linux support on top of Windows (Tested on: Ubuntu 26.04, Arch 30.12.2026)
+- Added polish language option
+- Daily gamemode added
 
 To get a fully working executable see [releases page](https://github.com/nonamehiq/playle/releases)
 
@@ -82,7 +87,7 @@ A personal Steam Web API key is optional. The application can use the PLAYLE API
 - [x] Themes and accent colors
 - [x] Localization
 - [x] Arcade game picker
-- [ ] Improved Linux support
+- [x] Improved Linux support
 - [ ] Additional platform integrations
 - [ ] More recommendation features
 
