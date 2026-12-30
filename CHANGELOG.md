@@ -1,4 +1,9 @@
-## PLAYLE 0.4.2
+# Changelog
+
+All notable changes to **PLAYLE** will be documented in this file.
+
+## [0.4.2] - 2026-12-30
+
 
 ### Added
 - Improved DLC filtering in the game library.
