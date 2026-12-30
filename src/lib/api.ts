@@ -122,7 +122,9 @@ export const getDailyGameDetails = (appId: number) =>
     countryCode: "us",
   });
 
-export const getLibrary = () => invoke<OwnedGame[]>("get_library");
+export async function getLibrary(showDlc = false): Promise<OwnedGame[]> {
+  return invoke<OwnedGame[]>("get_library", { showDlc });
+}
 
 export const getAchievements = (appId: number) =>
   invoke<AchievementStats>("get_achievements", { appId });

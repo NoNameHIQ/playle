@@ -1,4 +1,3 @@
-
 <script module lang="ts">
   type Entry = {
     app_id: number;
@@ -15,6 +14,30 @@
   import { language } from "$lib/store";
   import { t } from "$lib/i18n";
   import "$lib/styles/wheel.css";
+
+  const NON_GAME_APP_IDS = new Set([
+    228980, // Steamworks Common Redistributables
+    250820  // SteamVR
+  ]);
+
+  const NON_GAME_NAME_PATTERNS = [
+    /^proton(?:\s|$)/i,
+    /^steam linux runtime/i,
+    /^steamworks common redistributables/i,
+    /^steam runtime/i,
+    /^pressure-vessel/i,
+    /^soldier runtime/i,
+    /^sniper runtime/i,
+    /^scout runtime/i
+  ];
+
+  function isActualGame(game: OwnedGame): boolean {
+    if (NON_GAME_APP_IDS.has(game.app_id)) return false;
+
+    return !NON_GAME_NAME_PATTERNS.some((pattern) =>
+      pattern.test(game.name.trim())
+    );
+  }
 
   let library = $state<OwnedGame[]>([]);
   let entries = $state([...saved]);
@@ -50,10 +73,19 @@
   );
 
   onMount(async () => {
-    try {
-      library = (await getLibrary()).sort((a, b) =>
-        a.name.localeCompare(b.name)
-      );
+  try {
+      // false = exclude DLC
+      const libraryGames = await getLibrary(false);
+
+      library = libraryGames
+        .filter(isActualGame)
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      // Remove previously saved DLC and tools
+      const validIds = new Set(library.map((game) => game.app_id));
+
+      entries = entries.filter((entry) => validIds.has(entry.app_id));
+      saved = [...entries];
     } catch (e) {
       message = String(e);
     }

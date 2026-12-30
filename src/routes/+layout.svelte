@@ -30,6 +30,7 @@
 
   import {
     steamBrowserOpen,
+    steamBrowserFrameBounds,
     backSteamBrowser,
     forwardSteamBrowser,
     reloadSteamBrowser,
@@ -225,6 +226,16 @@
     </div>
   {/if}
 
+ {#if $steamBrowserOpen && $steamBrowserFrameBounds}
+    <div
+      class="steam-browser-frame"
+      style:left={`${$steamBrowserFrameBounds.x}px`}
+      style:top={`${$steamBrowserFrameBounds.y}px`}
+      style:width={`${$steamBrowserFrameBounds.width}px`}
+      style:height={`${$steamBrowserFrameBounds.height}px`}
+    ></div>
+  {/if}
+  
   <main class="content">
     <div class="inner">
       {@render children()}

@@ -60,7 +60,7 @@
 }
 
 /* =========================================
-   STATS — ACRYLIC
+   STATS
    ========================================= */
 
 .library .stats {
@@ -68,19 +68,15 @@
   align-items: center;
   gap: 22px;
   padding: 14px 20px;
-
   border: 1px solid var(--material-border);
   border-radius: 16px;
-
   background: color-mix(
     in srgb,
     var(--material-background) var(--material-opacity),
     transparent
   );
-
   backdrop-filter: blur(var(--material-blur));
   -webkit-backdrop-filter: blur(var(--material-blur));
-
   box-shadow: var(--material-shadow);
 }
 
@@ -120,27 +116,24 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 22px;
+  margin-bottom: 32px;
   flex-wrap: wrap;
 }
 
-/* Filter tabs — contextual surface */
+/* Filter tabs */
 
 .library .filter-tabs {
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 4px;
-
   border: 1px solid var(--material-border);
   border-radius: 12px;
-
   background: color-mix(
     in srgb,
     var(--material-background) var(--material-opacity),
     transparent
   );
-
   backdrop-filter: blur(var(--material-blur));
   -webkit-backdrop-filter: blur(var(--material-blur));
 }
@@ -150,17 +143,13 @@
   align-items: center;
   gap: 7px;
   padding: 8px 10px;
-
   border: 1px solid transparent;
   border-radius: 8px;
-
   background: transparent;
   color: var(--text-muted);
-
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
-
   cursor: pointer;
   transition:
     background 180ms ease,
@@ -189,7 +178,7 @@
 }
 
 /* =========================================
-   SEARCH & SORT — SOLID INPUTS
+   SEARCH & SORT
    ========================================= */
 
 .library .search-wrap,
@@ -198,11 +187,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
-
   border: 1px solid var(--border);
   background: var(--input-bg);
   border-radius: 10px;
-
   transition:
     border-color 0.2s,
     box-shadow 0.2s,
@@ -276,11 +263,85 @@
   color: var(--text);
 }
 
+/* =========================================
+   DLC TOGGLE
+   ========================================= */
+
+.library .dlc-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 42px;
+  min-width: 116px;
+  padding: 0 12px;
+  margin-left: 0;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--input-bg);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.library .dlc-toggle:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.library .dlc-toggle.active {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.library .dlc-toggle-label {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.library .dlc-switch {
+  position: relative;
+  display: inline-block;
+  width: 34px;
+  height: 20px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  transition: background 0.2s ease;
+}
+
+.library .dlc-toggle.active .dlc-switch {
+  background: var(--accent);
+}
+
+.library .dlc-switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+  transition: transform 0.2s ease;
+}
+
+.library .dlc-toggle.active .dlc-switch-thumb {
+  transform: translateX(14px);
+}
+
+/* Results count */
+
 .library .results-count {
   color: var(--text-muted);
   font-size: 12px;
-  margin-left: auto;
   white-space: nowrap;
+  margin-left: 0;
 }
 
 .library .results-count span {
@@ -299,20 +360,17 @@
 }
 
 /* =========================================
-   GAME CARD — SOLID
+   GAME CARD
    ========================================= */
 
 .library .game-card {
   min-width: 0;
   overflow: hidden;
-
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 14px;
-
   cursor: pointer;
   outline: none;
-
   transition:
     transform 0.22s ease,
     border-color 0.22s ease,
@@ -323,9 +381,7 @@
 .library .game-card:hover {
   transform: translateY(-5px);
   border-color: color-mix(in srgb, var(--accent) 65%, var(--border));
-
-  box-shadow:
-    0 12px 30px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
 }
 
 .library .game-card:focus-visible {
@@ -371,7 +427,6 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-
   background: linear-gradient(
     180deg,
     rgba(0, 0, 0, 0.22) 0%,
@@ -381,7 +436,7 @@
 }
 
 /* =========================================
-   IMAGE OVERLAYS — LIQUID GLASS
+   IMAGE OVERLAYS
    ========================================= */
 
 .library .favorite-button {
@@ -389,33 +444,25 @@
   z-index: 4;
   top: 10px;
   right: 10px;
-
   width: 32px;
   height: 32px;
-
   display: flex;
   align-items: center;
   justify-content: center;
-
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 9px;
-
   background: rgba(12, 16, 20, 0.62);
   color: white;
-
   font-size: 21px;
   line-height: 1;
-
   cursor: pointer;
   opacity: 0;
   transform: translateY(-3px);
-
   transition:
     opacity 0.2s ease,
     transform 0.2s ease,
     background 0.2s ease,
     border-color 0.2s ease;
-
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -446,25 +493,19 @@
   position: absolute;
   top: 10px;
   left: 10px;
-
   display: inline-flex;
   align-items: center;
   gap: 7px;
-
   padding: 6px 9px;
-
   border-radius: 7px;
   background: rgba(12, 16, 20, 0.72);
   color: #b7f7c5;
-
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.5px;
   text-transform: uppercase;
-
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-
   border: 1px solid rgba(100, 220, 130, 0.2);
   z-index: 2;
 }
@@ -483,20 +524,15 @@
   position: absolute;
   bottom: 10px;
   left: 10px;
-
   display: flex;
   align-items: center;
   gap: 6px;
-
   padding: 5px 8px;
   border-radius: 6px;
-
   color: #fff;
   background: rgba(12, 16, 20, 0.72);
-
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-
   font-size: 10px;
   font-weight: 700;
   z-index: 2;
@@ -512,11 +548,9 @@
 .library .image-play {
   position: absolute;
   inset: 0;
-
   display: flex;
   align-items: center;
   justify-content: center;
-
   opacity: 0;
   transition: opacity 0.2s ease;
   z-index: 1;
@@ -526,19 +560,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-
   width: 44px;
   height: 44px;
   padding-left: 3px;
-
   border-radius: 50%;
   background: var(--accent);
   color: white;
-
   font-size: 16px;
-
   box-shadow: 0 0 25px rgba(0, 0, 0, 0.3);
-
   transform: scale(0.85);
   transition: transform 0.2s ease;
 }
@@ -571,7 +600,6 @@
   font-weight: 750;
   letter-spacing: -0.2px;
   margin: 0;
-
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -616,31 +644,24 @@
 }
 
 /* =========================================
-   PLAY BUTTON — SOLID + GLOW ACCENT
+   PLAY BUTTON
    ========================================= */
 
 .library .play-btn {
   width: 100%;
-
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-
   position: relative;
   padding: 10px 12px;
-
   border-radius: 8px;
   border: 1px solid transparent;
-
   background: var(--accent);
   color: #ffffff;
-
   font-size: 12px;
   font-weight: 800;
-
   cursor: pointer;
-
   transition:
     background 0.2s ease,
     transform 0.15s ease,
@@ -668,13 +689,10 @@
 .library .play-arrow {
   width: 14px;
   height: 14px;
-
   position: absolute;
   right: 12px;
-
   opacity: 0;
   transform: translateX(-3px);
-
   transition:
     opacity 0.2s ease,
     transform 0.2s ease;
@@ -695,22 +713,18 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-
   text-align: center;
   min-height: 300px;
   padding: 50px 20px;
-
   color: var(--text-secondary);
 }
 
 .library .loader {
   width: 32px;
   height: 32px;
-
   border: 3px solid var(--border);
   border-top-color: var(--accent);
   border-radius: 50%;
-
   animation: spin 0.8s linear infinite;
   margin-bottom: 14px;
 }
@@ -729,16 +743,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-
   width: 64px;
   height: 64px;
-
   border-radius: 18px;
   background: var(--accent-soft);
-
   font-size: 28px;
   margin-bottom: 18px;
-
   color: #fbbf24;
 }
 
@@ -757,13 +767,10 @@
 .library .reset-search {
   margin-top: 18px;
   padding: 9px 16px;
-
   border-radius: 8px;
   border: 1px solid var(--border);
-
   background: var(--card-bg);
   color: var(--text);
-
   cursor: pointer;
   font-weight: 700;
   font-size: 12px;
@@ -781,11 +788,9 @@
   display: flex;
   align-items: flex-start;
   gap: 14px;
-
   background: rgba(244, 67, 54, 0.06);
   border: 1px solid rgba(244, 67, 54, 0.25);
   border-radius: 12px;
-
   padding: 22px;
   margin-top: 20px;
 }
@@ -794,15 +799,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-
   flex-shrink: 0;
   width: 28px;
   height: 28px;
-
   border-radius: 50%;
   background: rgba(244, 67, 54, 0.15);
   color: #ef5350;
-
   font-weight: 900;
 }
 
@@ -821,28 +823,23 @@
 }
 
 /* =========================================
-   LIBRARY WARNING — ACRYLIC
+   LIBRARY WARNING
    ========================================= */
 
 .library .library-warning {
   width: 100%;
-
   display: flex;
   align-items: center;
   gap: 14px;
-
   padding: 16px 18px;
   margin-bottom: 22px;
-
   border: 1px solid rgba(217, 164, 65, 0.25);
   border-radius: 12px;
-
   background: color-mix(
     in srgb,
     rgba(217, 164, 65, 0.07) 65%,
     var(--material-background)
   );
-
   backdrop-filter: blur(var(--material-blur));
   -webkit-backdrop-filter: blur(var(--material-blur));
 }
@@ -871,13 +868,10 @@
 
 .library .library-warning button {
   padding: 8px 12px;
-
   border: 1px solid var(--border);
   border-radius: 8px;
-
   background: var(--card-bg);
   color: var(--text);
-
   cursor: pointer;
   font-size: 12px;
   font-weight: 700;
@@ -889,31 +883,87 @@
 }
 
 /* =========================================
-   MATERIAL-SPECIFIC ADJUSTMENTS
+   MATERIALS — LIQUID GLASS
    ========================================= */
-
-/* Liquid Glass */
 
 :root[data-material="liquid-glass"] .library .stats,
 :root[data-material="liquid-glass"] .library .filter-tabs {
-  border-color: rgba(255,255,255,0.2);
+  border-color: rgba(255, 255, 255, 0.2);
   box-shadow:
-    0 8px 28px rgba(0,0,0,0.14),
-    inset 0 1px 0 rgba(255,255,255,0.12);
+    0 8px 28px rgba(0, 0, 0, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 :root[data-material="liquid-glass"] .library .favorite-button {
-  border-color: rgba(255,255,255,0.3);
+  border-color: rgba(255, 255, 255, 0.3);
 }
 
-/* Acrylic */
+:root[data-material="liquid-glass"] .library .game-card {
+  background: color-mix(
+    in srgb,
+    var(--material-background) 32%,
+    transparent
+  );
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 8px 24px rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(var(--material-blur));
+  -webkit-backdrop-filter: blur(var(--material-blur));
+}
+
+:root[data-material="liquid-glass"] .library .game-card:hover {
+  background: color-mix(
+    in srgb,
+    var(--material-background) 45%,
+    transparent
+  );
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 12px 30px rgba(0, 0, 0, 0.14),
+    0 0 22px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+:root[data-material="liquid-glass"] .library .stats,
+:root[data-material="liquid-glass"] .library .filter-tabs {
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+/* =========================================
+   MATERIALS — ACRYLIC
+   ========================================= */
 
 :root[data-material="acrylic"] .library .stats,
 :root[data-material="acrylic"] .library .filter-tabs {
   border-color: color-mix(in srgb, var(--text) 10%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--material-background) 65%,
+    transparent
+  );
 }
 
-/* Solid */
+:root[data-material="acrylic"] .library .game-card {
+  background: color-mix(
+    in srgb,
+    var(--material-background) 65%,
+    transparent
+  );
+  border: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(var(--material-blur));
+  -webkit-backdrop-filter: blur(var(--material-blur));
+}
+
+:root[data-material="acrylic"] .library .game-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+/* =========================================
+   MATERIALS — SOLID
+   ========================================= */
 
 :root[data-material="solid"] .library .stats,
 :root[data-material="solid"] .library .filter-tabs {
@@ -921,7 +971,17 @@
   -webkit-backdrop-filter: none;
 }
 
-/* Glow */
+:root[data-material="solid"] .library .game-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* =========================================
+   MATERIALS — GLOW
+   ========================================= */
 
 :root[data-material="glow"] .library .play-btn:hover {
   box-shadow:
@@ -934,7 +994,45 @@
 }
 
 :root[data-material="glow"] .library .favorite-button.is-favorite {
-  box-shadow: 0 0 12px rgba(251,191,36,0.22);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.22);
+}
+
+:root[data-material="glow"] .library .game-card {
+  background: color-mix(
+    in srgb,
+    var(--material-background) 72%,
+    transparent
+  );
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(var(--material-blur));
+  -webkit-backdrop-filter: blur(var(--material-blur));
+}
+
+:root[data-material="glow"] .library .game-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+  box-shadow:
+    0 0 22px color-mix(in srgb, var(--accent) 14%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+/* =========================================
+   SHARED MATERIAL ADJUSTMENTS
+   ========================================= */
+
+.library .search-wrap,
+.library .sort-wrap {
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.library .favorite-button,
+.library .installed-badge,
+.library .rank-badge {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 /* =========================================
@@ -970,6 +1068,8 @@
 
   .library .toolbar {
     gap: 8px;
+    row-gap: 12px;
+    margin-bottom: 24px;
   }
 
   .library .filter-tabs {
@@ -993,6 +1093,16 @@
 
   .library .sort-wrap select {
     width: 100%;
+  }
+
+  .library .dlc-toggle {
+    flex: 0 0 auto;
+    margin-left: 0;
+    justify-content: center;
+  }
+
+  .library .results-count {
+    margin-left: auto;
   }
 
   .library .stats {
@@ -1056,137 +1166,101 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
-}
 
-
-/* =========================================
-   LIBRARY — REFINED MATERIALS
-========================================= */
-
-/* LIQUID GLASS */
-
-:root[data-material="liquid-glass"] .library .game-card {
-  background: color-mix(
-    in srgb,
-    var(--material-background) 32%,
-    transparent
-  );
-  border: 1px solid rgba(255,255,255,0.10);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.09),
-    0 8px 24px rgba(0,0,0,0.08);
-
-  backdrop-filter: blur(var(--material-blur));
-  -webkit-backdrop-filter: blur(var(--material-blur));
-}
-
-:root[data-material="liquid-glass"] .library .game-card:hover {
-  background: color-mix(
-    in srgb,
-    var(--material-background) 45%,
-    transparent
-  );
-  border-color: rgba(255,255,255,0.2);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.15),
-    0 12px 30px rgba(0,0,0,0.14),
-    0 0 22px color-mix(in srgb, var(--accent) 10%, transparent);
-}
-
-/* ACRYLIC */
-
-:root[data-material="acrylic"] .library .game-card {
-  background: color-mix(
-    in srgb,
-    var(--material-background) 65%,
-    transparent
-  );
-  border: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
-
-  backdrop-filter: blur(var(--material-blur));
-  -webkit-backdrop-filter: blur(var(--material-blur));
-}
-
-:root[data-material="acrylic"] .library .game-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
-}
-
-/* SOLID */
-
-:root[data-material="solid"] .library .game-card {
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  box-shadow: none;
-}
-
-/* GLOW */
-
-:root[data-material="glow"] .library .game-card {
-  background: color-mix(
-    in srgb,
-    var(--material-background) 72%,
-    transparent
-  );
-  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
-  backdrop-filter: blur(var(--material-blur));
-  -webkit-backdrop-filter: blur(var(--material-blur));
-}
-
-:root[data-material="glow"] .library .game-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
-  box-shadow:
-    0 0 22px color-mix(in srgb, var(--accent) 14%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--accent) 12%, transparent);
-}
-
-/* LIGHTWEIGHT SURFACES */
-
-:root[data-material="liquid-glass"] .library .stats,
-:root[data-material="liquid-glass"] .library .filter-tabs {
-  background: rgba(255,255,255,0.035);
-  border-color: rgba(255,255,255,0.10);
-}
-
-:root[data-material="acrylic"] .library .stats,
-:root[data-material="acrylic"] .library .filter-tabs {
-  background: color-mix(in srgb, var(--material-background) 65%, transparent);
-}
-
-:root[data-material="solid"] .library .stats,
-:root[data-material="solid"] .library .filter-tabs {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-
-
-/* SHARED INPUT FOCUS */
-
-.library .search-wrap,
-.library .sort-wrap {
-  transition:
-    background 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-/* Keep image overlays independent from page material */
-
-.library .favorite-button,
-.library .installed-badge,
-.library .rank-badge {
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-/* REDUCED MOTION */
-
-@media (prefers-reduced-motion: reduce) {
   .library .game-card {
     transition: none;
+  }
+}
+
+/* =========================================
+   DLC TOGGLE
+========================================= */
+
+.library .library-dlc-row {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  margin-top: 0;
+  margin-bottom: 28px;
+}
+
+.library .dlc-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+
+  min-width: 132px;
+  height: 42px;
+  padding: 0 12px;
+
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+
+  transition:
+    color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.library .dlc-toggle:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.library .dlc-toggle.active {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.library .dlc-toggle-label {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Switch */
+
+.library .dlc-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+
+  width: 34px;
+  height: 19px;
+  padding: 2px;
+
+  border-radius: 999px;
+  background: var(--border);
+
+  transition: background 220ms ease;
+}
+
+.library .dlc-switch-thumb {
+  width: 15px;
+  height: 15px;
+
+  display: block;
+  border-radius: 50%;
+  background: white;
+
+  transform: translateX(0);
+  transition: transform 220ms ease;
+}
+
+.library .dlc-toggle.active .dlc-switch {
+  background: var(--accent);
+}
+
+.library .dlc-toggle.active .dlc-switch-thumb {
+  transform: translateX(15px);
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+  .library .library-dlc-row {
+    margin-bottom: 22px;
   }
 }

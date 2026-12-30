@@ -2,6 +2,23 @@
    PLAYLE — APP LAYOUT
 ========================================= */
 
+:root {
+  --sidebar-width: 248px;
+  --steam-toolbar-height: 56px;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --sidebar-width: 76px;
+  }
+}
+
+@media (max-width: 560px) {
+  :root {
+    --sidebar-width: 62px;
+  }
+}
+
 /* GLOBAL BASE */
 
 * {
@@ -70,8 +87,8 @@ textarea {
 /* SIDEBAR */
 
 .app .sidebar {
-  width: 248px;
-  min-width: 248px;
+  width: var(--sidebar-width);
+  min-width: var(--sidebar-width);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -406,12 +423,12 @@ textarea {
 
 /* STEAM TOOLBAR */
 
-.app .steam-toolbar {
+ .app .steam-toolbar {
   position: fixed;
   top: 0;
-  left: 248px;
+  left: var(--sidebar-width);
   right: 0;
-  height: 56px;
+  height: var(--steam-toolbar-height);
   z-index: 20;
   display: flex;
   align-items: center;
@@ -420,6 +437,7 @@ textarea {
   background: var(--sidebar-bg);
   border-bottom: 1px solid var(--border);
 }
+
 
 .app .browser-controls {
   display: flex;
@@ -561,4 +579,31 @@ textarea {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+@media (max-width: 900px) {
+  .app .steam-toolbar {
+    left: 76px;
+  }
+}
+
+@media (max-width: 560px) {
+  .app .steam-toolbar {
+    left: 62px;
+  }
+}
+
+/* STEAM BROWSER FRAME */
+
+.app .steam-browser-frame {
+  position: fixed;
+  z-index: 100;
+
+  box-sizing: border-box;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+
+  box-shadow: 0 0 0 1px var(--accent-soft);
+
+  pointer-events: none;
 }

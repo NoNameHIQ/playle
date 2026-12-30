@@ -26,6 +26,32 @@
   type Mode = "installed" | "overall";
   type CardPhase = "idle" | "exit" | "enter";
 
+  const NON_GAME_APP_IDS = new Set([
+    228980, // Steamworks Common Redistributables
+    250820  // SteamVR
+  ]);
+
+  const NON_GAME_NAME_PATTERNS = [
+    /^proton(?:\s|$)/i,
+    /^steam linux runtime/i,
+    /^steamworks common redistributables/i,
+    /^steam runtime/i,
+    /^pressure-vessel/i,
+    /^soldier runtime/i,
+    /^sniper runtime/i,
+    /^scout runtime/i
+  ];
+
+  function isActualGame(game: OwnedGame): boolean {
+    if (NON_GAME_APP_IDS.has(game.app_id)) {
+      return false;
+    }
+
+    return !NON_GAME_NAME_PATTERNS.some((pattern) =>
+      pattern.test(game.name.trim())
+    );
+  }
+
   let cardPhase = $state<CardPhase>("idle");
   let picks = $state<Pick[]>([]);
   let index = $state(0);
@@ -123,7 +149,7 @@
         mode = "installed";
       }
 
-      const library = await getLibrary();
+      const library = (await getLibrary(false)).filter(isActualGame);
 
       const source =
         mode === "installed"

@@ -362,6 +362,41 @@ pub async fn get_app_details(
     })
 }
 
+// ---------- App type ----------
+
+pub async fn get_app_type(app_id: u32) -> Result<Option<String>, String> {
+    let url = format!(
+        "{}?appids={}&filters=basic&cc=pl&l=en",
+        STORE_APP_DETAILS,
+        app_id
+    );
+
+    let resp = client()
+        .get(&url)
+        .send()
+        .await
+        .map_err(net_err)?;
+
+    if !resp.status().is_success() {
+        return Err(format!("appdetails failed: {}", resp.status()));
+    }
+
+    let parsed: AppDetailsResponse =
+        resp.json().await.map_err(net_err)?;
+
+    let inner = parsed
+        .get(&app_id.to_string())
+        .ok_or("app not found")?;
+
+    if !inner.success {
+        return Ok(None);
+    }
+
+    let data = inner.data.as_ref().ok_or("no data")?;
+
+    Ok(data.game_type.clone())
+}
+
 // ---------- Owned games ----------
 
 #[derive(Debug, Deserialize)]

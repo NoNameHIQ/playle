@@ -17,6 +17,34 @@
 
   type FilterMode = "all" | "installed" | "favorites";
 
+  // Steam system components and compatibility tools
+  const NON_GAME_APP_IDS = new Set([
+    228980 // Steamworks Common Redistributables
+  ]);
+
+  const NON_GAME_NAME_PATTERNS = [
+    /^proton(?:\s|$)/i,
+    /^steam linux runtime/i,
+    /^steamworks common redistributables/i,
+    /^steam runtime/i,
+    /^pressure-vessel/i,
+    /^soldier runtime/i,
+    /^sniper runtime/i,
+    /^scout runtime/i
+  ];
+
+  function isActualGame(game: OwnedGame): boolean {
+    if (NON_GAME_APP_IDS.has(game.app_id)) {
+      return false;
+    }
+
+    const name = game.name.trim();
+
+    return !NON_GAME_NAME_PATTERNS.some((pattern) =>
+      pattern.test(name)
+    );
+  }
+
   let games = $state<OwnedGame[]>([]);
   let favorites = $state<number[]>([]);
   let loading = $state(true);
@@ -27,19 +55,22 @@
   let needsSteamId = $state(false);
   let favoriteLoading = $state<number[]>([]);
   let actionLoading = $state<number[]>([]);
+  let showDlc = $state(false);
 
   onMount(() => {
     async function loadLibrary() {
       try {
         const config = await getConfig();
         needsSteamId = !config.steam_id64?.trim();
-
+        showDlc = localStorage.getItem("playle-show-dlc") === "true";
         const [library, favoriteIds] = await Promise.all([
-          getLibrary(),
+          getLibrary(showDlc),
           getFavorites()
         ]);
 
-        games = library;
+        // Only display actual games, excluding Steam system tools
+        games = library.filter(isActualGame);
+        
         favorites = favoriteIds;
       } catch (e) {
         error =
@@ -89,7 +120,10 @@
     games.filter((game) => game.installed).length
   );
 
-  let favoriteCount = $derived(favorites.length);
+  // Count favorites only for actual games in the library
+  let favoriteCount = $derived(
+    games.filter((game) => favorites.includes(game.app_id)).length
+  );
 
   async function toggleFavorite(appId: number) {
     if (favoriteLoading.includes(appId)) return;
@@ -111,6 +145,28 @@
             : t("library.loadError", $language);
     } finally {
       favoriteLoading = favoriteLoading.filter((id) => id !== appId);
+    }
+  }
+
+  async function toggleDlc() {
+    showDlc = !showDlc;
+    localStorage.setItem("playle-show-dlc", String(showDlc));
+
+    loading = true;
+    error = null;
+
+    try {
+      const library = await getLibrary(showDlc);
+      games = library.filter(isActualGame);
+    } catch (e) {
+      error =
+        typeof e === "string"
+          ? e
+          : e instanceof Error
+            ? e.message
+            : t("library.loadError", $language);
+    } finally {
+      loading = false;
     }
   }
 
@@ -186,7 +242,7 @@
 
     <div class="stats">
       <div class="stat">
-        <span class="stat-value">{games.length}</span>
+        <span class="stat-value">{filtered.length}</span>
         <span class="stat-label">{t("library.games", $language)}</span>
       </div>
 
@@ -292,13 +348,29 @@
         <option value="name">{t("library.nameAZ", $language)}</option>
       </select>
     </div>
+  </div>
 
-    <div class="results-count">
-      <span>{filtered.length}</span>
-      {filtered.length === 1
-        ? t("library.game", $language)
-        : t("library.games", $language)}
-    </div>
+
+  <div class="library-dlc-row">
+    <button
+      class={{ "dlc-toggle": true, active: showDlc }}
+      onclick={toggleDlc}
+      role="switch"
+      aria-checked={showDlc}
+      title={showDlc
+        ? t("library.hideDlcTools", $language)
+        : t("library.showDlcTools", $language)}
+    >
+      <span class="dlc-toggle-label">
+        {showDlc
+          ? t("library.hideDlcTools", $language)
+          : t("library.showDlcTools", $language)}
+      </span>
+
+      <span class="dlc-switch">
+        <span class="dlc-switch-thumb"></span>
+      </span>
+    </button>
   </div>
 
   {#if error}

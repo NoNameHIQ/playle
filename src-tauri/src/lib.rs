@@ -15,6 +15,7 @@ use local_data::{
 use platform::detect_steam_path;
 
 use models::*;
+use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 use wishlist::{WishlistEntry, add_to_wishlist, load_wishlist, remove_from_wishlist};
@@ -176,12 +177,145 @@ async fn get_game_details(
     steam_api::get_app_details(app_id, &country_code).await
 }
 
+// --- Library app type cache ---
+
+fn app_types_cache_file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let mut path = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("Failed to resolve app data directory: {e}"))?;
+
+    path.push("app_types_cache.json");
+
+    Ok(path)
+}
+
+fn load_app_types_cache(
+    app: &tauri::AppHandle,
+) -> HashMap<String, String> {
+    let path = match app_types_cache_file(app) {
+        Ok(path) => path,
+        Err(_) => return HashMap::new(),
+    };
+
+    if !path.exists() {
+        return HashMap::new();
+    }
+
+    fs::read_to_string(path)
+        .ok()
+        .and_then(|content| {
+            serde_json::from_str::<HashMap<String, String>>(&content).ok()
+        })
+        .unwrap_or_default()
+}
+
+fn save_app_types_cache(
+    app: &tauri::AppHandle,
+    cache: &HashMap<String, String>,
+) -> Result<(), String> {
+    let path = app_types_cache_file(app)?;
+
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("Failed to create cache directory: {e}"))?;
+    }
+
+    let content = serde_json::to_string_pretty(cache)
+        .map_err(|e| format!("Failed to serialize app types cache: {e}"))?;
+
+    fs::write(path, content)
+        .map_err(|e| format!("Failed to save app types cache: {e}"))
+}
+
+/// Removes DLC from the library using Steam Store app types.
+/// Unknown types are kept to avoid hiding legitimate games on API failure.
+
+const HIDDEN_APP_IDS: &[u32] = &[
+    250820, // SteamVR
+];
+
+async fn filter_dlc(
+    app: &tauri::AppHandle,
+    games: Vec<OwnedGame>,
+) -> Vec<OwnedGame> {
+    let mut cache = load_app_types_cache(app);
+    let mut cache_changed = false;
+
+    // Collect unique app IDs missing from the cache.
+    let mut missing_ids = Vec::new();
+
+    for game in &games {
+        let key = game.app_id.to_string();
+
+        if !cache.contains_key(&key) && !missing_ids.contains(&game.app_id) {
+            missing_ids.push(game.app_id);
+        }
+    }
+
+    // Check uncached types in batches of 8.
+    for batch in missing_ids.chunks(8) {
+        let mut tasks = Vec::new();
+
+        for &app_id in batch {
+            tasks.push(tauri::async_runtime::spawn(async move {
+                let result = steam_api::get_app_type(app_id).await;
+                (app_id, result)
+            }));
+        }
+
+        for task in tasks {
+            match task.await {
+                Ok((app_id, Ok(Some(app_type)))) => {
+                    cache.insert(
+                        app_id.to_string(),
+                        app_type.to_lowercase(),
+                    );
+                    cache_changed = true;
+                }
+                Ok((_, Ok(None))) | Ok((_, Err(_))) | Err(_) => {
+                    // Unknown types are kept in the library.
+                }
+            }
+        }
+    }
+
+    if cache_changed {
+        if let Err(error) = save_app_types_cache(app, &cache) {
+            eprintln!("PLAYLE: failed to save app type cache: {error}");
+        }
+    }
+
+    games
+    .into_iter()
+    .filter(|game| {
+        if HIDDEN_APP_IDS.contains(&game.app_id) {
+            return false;
+        }
+
+        !matches!(
+            cache
+                .get(&game.app_id.to_string())
+                .map(|value| value.to_lowercase())
+                .as_deref(),
+            Some("dlc" | "tool")
+        )
+    })
+    .collect()  
+}
+
+// --- Library ---
+
 #[tauri::command]
-async fn get_library() -> Result<Vec<OwnedGame>, String> {
+async fn get_library(
+    app: tauri::AppHandle,
+    show_dlc: bool,
+) -> Result<Vec<OwnedGame>, String> {
     let cfg = load_config();
 
     // Always read the local library first.
     let local_cfg = cfg.clone();
+
     let local = tauri::async_runtime::spawn_blocking(move || {
         read_local_library(&local_cfg).unwrap_or_default()
     })
@@ -190,7 +324,11 @@ async fn get_library() -> Result<Vec<OwnedGame>, String> {
 
     // Without SteamID64, return local games.
     let Some(id) = non_empty(&cfg.steam_id64) else {
-        return Ok(local);
+        return if show_dlc {
+            Ok(local)
+        } else {
+            Ok(filter_dlc(&app, local).await)
+        };
     };
 
     // Fetch cloud library.
@@ -200,9 +338,16 @@ async fn get_library() -> Result<Vec<OwnedGame>, String> {
     };
 
     // If API is unavailable, still show local games.
-    match api {
-        Ok(games) => Ok(merge_libraries(local, games)),
-        Err(_) => Ok(local),
+    let games = match api {
+        Ok(games) => merge_libraries(local, games),
+        Err(_) => local,
+    };
+
+    // Filter DLC only when the toggle is disabled.
+    if show_dlc {
+        Ok(games)
+    } else {
+        Ok(filter_dlc(&app, games).await)
     }
 }
 

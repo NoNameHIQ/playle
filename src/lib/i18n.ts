@@ -104,6 +104,8 @@ const en = {
     "library.tryDifferentSearch": "Try a different search.",
     "library.noInstalledHint": "No installed games found. Install a game through Steam to see it here.",
     "library.noFavoritesHint": "You haven't added any games to your favorites yet.",
+    "library.showDlcTools": "Show DLC & Tools",
+    "library.hideDlcTools": "Hide DLC & Tools",
 
   //wishlist
       // Wishlist
@@ -588,6 +590,8 @@ const ru: Record<keyof typeof en, string> = {
     "library.tryDifferentSearch": "Попробуй изменить поисковый запрос.",
     "library.noFavoritesHint": "У тебя пока нет избранных игр.",
     "library.noInstalledHint": "Установленных игр пока нет. Установи игру через Steam, чтобы она появилась здесь.",
+    "library.showDlcTools": "Показать DLC и инструменты",
+    "library.hideDlcTools": "Скрыть DLC и инструменты",
 
   //wishlist
       // Список желаемого
@@ -1074,6 +1078,8 @@ const pl: Record<keyof typeof en, string> = {
   "library.tryDifferentSearch": "Spróbuj innego wyszukiwania.",
   "library.noInstalledHint": "Nie znaleziono zainstalowanych gier. Zainstaluj grę przez Steam, aby pojawiła się tutaj.",
   "library.noFavoritesHint": "Nie dodano jeszcze żadnych gier do ulubionych.",
+  "library.showDlcTools": "Pokaż DLC i narzędzia",
+  "library.hideDlcTools": "Ukryj DLC i narzędzia",
 
   // Lista życzeń
   "wishlist.title": "Lista życzeń",
@@ -1114,7 +1120,7 @@ const pl: Record<keyof typeof en, string> = {
   "wave.title": "Moja fala",
   "wave.subtitle": "Znajdź swoją kolejną grę.",
   "wave.installed": "Zainstalowane",
-  "wave.overall": "Posiadane",
+  "wave.overall": "Cała biblioteka",
   "wave.overallTooltip": "Polecaj gry z całej biblioteki Steam",
   "wave.credentialsTooltip": "Wymaga Steam API Key i SteamID64 w ustawieniach",
   "wave.lockedTitle": "Tryb całej biblioteki jest zablokowany",
@@ -1280,7 +1286,7 @@ const pl: Record<keyof typeof en, string> = {
   "settings.about": "Informacje",
   "settings.aboutDescription": "Informacje o PLAYLE.",
   "settings.information": "INFORMACJE",
-  "settings.tagline": "TWÓJ TOWARZYSZ GRACZA",
+  "settings.tagline": "TWÓJ TOWARZYSZ GIER",
   "settings.aboutText": "PLAYLE to Twój osobisty pomocnik w zarządzaniu biblioteką i odkrywaniu gier.",
   "settings.application": "APLIKACJA",
   "settings.platform": "PLATFORMA",
@@ -1425,7 +1431,7 @@ const pl: Record<keyof typeof en, string> = {
   "theme.cherry": "Delikatnie różowe powierzchnie z intensywnymi wiśniowymi akcentami",
 
   // Sesja na żywo
-  "session.title": "Sesja na żywo",
+  "session.title": "Sesja gry",
   "session.tracking": "PLAYLE ŚLEDZI",
   "session.subtitle": "Śledź swoje sesje gier i przeglądaj historię rozgrywki.",
   "session.refresh": "Odśwież",
