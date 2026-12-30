@@ -237,7 +237,7 @@
     shownIds = [...shownIds, picks[nextIndex].game.app_id];
     message = "";
   }
-  
+
   async function run(
     action: () => Promise<unknown>,
     done: string
@@ -268,7 +268,7 @@
 
     <div class="mode-switch">
       <button
-        class:active={mode === "installed"}
+        class={{ active: mode === "installed" }}
         onclick={() => changeMode("installed")}
         disabled={loading}
       >
@@ -276,8 +276,10 @@
       </button>
 
       <button
-        class:active={mode === "overall"}
-        class:locked={!hasCredentials}
+        class={{
+          active: mode === "overall",
+          locked: !hasCredentials
+        }}
         onclick={() => changeMode("overall")}
         disabled={!hasCredentials || loading}
         title={
@@ -358,9 +360,13 @@
 
   {:else}
     <article
-      class="game-card glass-surface"
-      class:phase-exit={cardPhase === "exit"}
-      class:phase-enter={cardPhase === "enter"}
+      class={[
+        "game-card glass-surface",
+        {
+          "phase-exit": cardPhase === "exit",
+          "phase-enter": cardPhase === "enter"
+        }
+      ]}
     >
       <div class="image-wrap">
         {#if current.game.header_image}

@@ -211,37 +211,3 @@
     </div>
   {/if}
 </div>
-
-<style>
-  .discover {
-    max-width: 1200px;
-  }
-
-  .hero {
-    margin-bottom: 28px;
-  }
-
-  h1 {
-    font-size: 30px;
-    font-weight: 800;
-    margin: 0 0 8px;
-    color: var(--text);
-    letter-spacing: -0.8px;
-  }
-
-  .subtitle {
-    color: var(--text-secondary);
-    font-size: 15px;
-    margin: 0;
-  }
-
-  .playle-section-header h2 {
-    color: var(--text);
-  }
-
-  @media (max-width: 600px) {
-    h1 {
-      font-size: 25px;
-    }
-  }
-</style>
