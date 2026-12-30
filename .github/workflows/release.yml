@@ -14,41 +14,6 @@ on:
 permissions:
   contents: write
 
-env:
-  RELEASE_BODY: |
-    # PLAYLE 0.4.1 — Localization & Improvements
-
-    A maintenance update focused on expanding localization,
-    improving Linux compatibility, and cleaning up the codebase.
-
-    ## Localization
-
-    - Polish language support added.
-    - Expanded localization for PLAYLE Daily.
-    - Improved language consistency across English, Russian, and Polish.
-
-    ## Improvements
-
-    - Removed unused Steam Community XML integration.
-    - Cleaned up unused dependencies.
-    - Reduced unnecessary compiler warnings.
-    - Improved code maintainability.
-
-    ## Linux
-
-    - Continued refining Linux compatibility.
-    - Improved platform-specific code.
-
-    ## Fixes
-
-    - Various minor fixes and internal improvements.
-
-    ---
-
-    **Thanks for using PLAYLE!**
-
-    PLAYLE by NonameHIQ
-
 jobs:
   release:
     name: Build and publish Windows release
@@ -59,8 +24,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.release_tag || github.ref }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || format('refs/tags/{0}', github.ref_name) }}
           fetch-depth: 0
+
+      - name: Extract release notes from CHANGELOG.md
+        id: changelog
+        uses: taiki-e/parse-changelog-action@v1
+        with:
+          version: ${{ inputs.release_tag || github.ref_name }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -83,7 +54,7 @@ jobs:
         with:
           tagName: ${{ inputs.release_tag || github.ref_name }}
           releaseName: "PLAYLE ${{ inputs.release_tag || github.ref_name }}"
-          releaseBody: ${{ env.RELEASE_BODY }}
+          releaseBody: ${{ steps.changelog.outputs.notes }}
           releaseDraft: false
           prerelease: false
           uploadUpdaterJson: true
@@ -98,8 +69,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.release_tag || github.ref }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || format('refs/tags/{0}', github.ref_name) }}
           fetch-depth: 0
+
+      - name: Extract release notes from CHANGELOG.md
+        id: changelog
+        uses: taiki-e/parse-changelog-action@v1
+        with:
+          version: ${{ inputs.release_tag || github.ref_name }}
 
       - name: Install Linux dependencies
         run: |
@@ -132,7 +109,7 @@ jobs:
         with:
           tagName: ${{ inputs.release_tag || github.ref_name }}
           releaseName: "PLAYLE ${{ inputs.release_tag || github.ref_name }}"
-          releaseBody: ${{ env.RELEASE_BODY }}
+          releaseBody: ${{ steps.changelog.outputs.notes }}
           releaseDraft: false
           prerelease: false
           uploadUpdaterJson: false
