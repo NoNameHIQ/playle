@@ -1,6 +1,6 @@
 [package]
 name = "playle"
-version = "0.4.0"
+version = "0.4.1"
 description = "steam helper"
 authors = ["nonamehiq"]
 edition = "2024"
@@ -26,7 +26,6 @@ urlencoding = "2"
 dirs = "6"
 regex = "1"
 scraper = "0.22"
-quick-xml = { version = "0.38", features = ["serialize"] }
 sysinfo = "0.33"
 
 [profile.release]

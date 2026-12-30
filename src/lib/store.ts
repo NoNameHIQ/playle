@@ -4,7 +4,7 @@ import type { PlayleConfig, WishlistEntry } from "./api";
 
 export const APP_NAME = "Playle";
 
-export type Language = "en" | "ru";
+export type Language = "en" | "ru" | "pl";
 export type Currency = "PLN" | "EUR" | "USD" | "GBP" | "BYN";
 
 const DEFAULT_LANGUAGE: Language = "en";
@@ -23,7 +23,7 @@ function getSavedLanguage(): Language {
 
   const saved = localStorage.getItem("playle-language");
 
-  return saved === "ru" || saved === "en"
+  return saved === "ru" || saved === "en" || saved === "pl"
     ? saved
     : DEFAULT_LANGUAGE;
 }

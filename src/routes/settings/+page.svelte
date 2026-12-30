@@ -28,10 +28,27 @@
   const tr = (key: Parameters<typeof t>[0]) => t(key, $language);
 
   type Theme =
-    | "dark" | "light" | "system" | "midnight" | "oled" | "cherry"
-    | "dracula" | "nord" | "tokyo-night" | "catppuccin"
-    | "forest" | "crimson" | "sunset" | "cyberpunk" | "rose-pine" | "gruvbox"
-    | "deep-ocean" | "ember" | "vaporwave" | "solarized-dark" | "material-dark";
+    | "dark"
+    | "light"
+    | "system"
+    | "midnight"
+    | "oled"
+    | "cherry"
+    | "dracula"
+    | "nord"
+    | "tokyo-night"
+    | "catppuccin"
+    | "forest"
+    | "crimson"
+    | "sunset"
+    | "cyberpunk"
+    | "rose-pine"
+    | "gruvbox"
+    | "deep-ocean"
+    | "ember"
+    | "vaporwave"
+    | "solarized-dark"
+    | "material-dark";
 
   type Material = "liquid-glass" | "acrylic" | "solid" | "glow";
 
@@ -44,10 +61,34 @@
   };
 
   const materials: MaterialOption[] = [
-    { id: "liquid-glass", nameKey: "settings.materialLiquidGlass", descriptionKey: "settings.materialLiquidGlassDescription", blur: 18, opacity: 72 },
-    { id: "acrylic", nameKey: "settings.materialAcrylic", descriptionKey: "settings.materialAcrylicDescription", blur: 24, opacity: 82 },
-    { id: "solid", nameKey: "settings.materialSolid", descriptionKey: "settings.materialSolidDescription", blur: 0, opacity: 100 },
-    { id: "glow", nameKey: "settings.materialGlow", descriptionKey: "settings.materialGlowDescription", blur: 12, opacity: 68 }
+    {
+      id: "liquid-glass",
+      nameKey: "settings.materialLiquidGlass",
+      descriptionKey: "settings.materialLiquidGlassDescription",
+      blur: 18,
+      opacity: 72
+    },
+    {
+      id: "acrylic",
+      nameKey: "settings.materialAcrylic",
+      descriptionKey: "settings.materialAcrylicDescription",
+      blur: 24,
+      opacity: 82
+    },
+    {
+      id: "solid",
+      nameKey: "settings.materialSolid",
+      descriptionKey: "settings.materialSolidDescription",
+      blur: 0,
+      opacity: 100
+    },
+    {
+      id: "glow",
+      nameKey: "settings.materialGlow",
+      descriptionKey: "settings.materialGlowDescription",
+      blur: 12,
+      opacity: 68
+    }
   ];
 
   type ThemeOption = {
@@ -58,33 +99,147 @@
   };
 
   const themes: ThemeOption[] = [
-    { id: "dark", name: "Dark", description: "theme.dark", colors: ["#0f0f13", "#18181f", "#7c6cff"] },
-    { id: "light", name: "Light", description: "theme.light", colors: ["#f5f5f8", "#ffffff", "#6b5cff"] },
-    { id: "cherry", name: "Cherry Blossom", description: "theme.cherry", colors: ["#fff1f5", "#ffffff", "#e11d48"] },
-    { id: "system", name: "System", description: "theme.system", colors: ["#30303a", "#eeeeee", "#7c6cff"] },
-    { id: "midnight", name: "Midnight", description: "theme.midnight", colors: ["#080811", "#131326", "#8b5cf6"] },
-    { id: "oled", name: "OLED Black", description: "theme.oled", colors: ["#000000", "#080808", "#3b82f6"] },
-    { id: "dracula", name: "Dracula", description: "theme.dracula", colors: ["#282a36", "#343746", "#bd93f9"] },
-    { id: "nord", name: "Nord", description: "theme.nord", colors: ["#2e3440", "#3b4252", "#88c0d0"] },
-    { id: "tokyo-night", name: "Tokyo Night", description: "theme.tokyoNight", colors: ["#1a1b26", "#24283b", "#7aa2f7"] },
-    { id: "catppuccin", name: "Catppuccin", description: "theme.catppuccin", colors: ["#1e1e2e", "#313244", "#cba6f7"] },
-    { id: "forest", name: "Forest", description: "theme.forest", colors: ["#101914", "#19251d", "#4ade80"] },
-    { id: "crimson", name: "Crimson", description: "theme.crimson", colors: ["#140c0e", "#251418", "#ef4444"] },
-    { id: "sunset", name: "Sunset", description: "theme.sunset", colors: ["#1b1118", "#2d1b29", "#fb923c"] },
-    { id: "cyberpunk", name: "Cyberpunk", description: "theme.cyberpunk", colors: ["#101827", "#182338", "#00e5ff"] },
-    { id: "rose-pine", name: "Rose Pine", description: "theme.rosePine", colors: ["#191724", "#26233a", "#ebbcba"] },
-    { id: "gruvbox", name: "Gruvbox", description: "theme.gruvbox", colors: ["#282828", "#3c3836", "#fe8019"] },
-    { id: "deep-ocean", name: "Deep Ocean", description: "theme.deepOcean", colors: ["#0b1926", "#13283a", "#38bdf8"] },
-    { id: "ember", name: "Ember", description: "theme.ember", colors: ["#1a1010", "#2b1717", "#ff4d4d"] },
-    { id: "vaporwave", name: "Vaporwave", description: "theme.vaporwave", colors: ["#201329", "#2e1b3d", "#f472b6"] },
-    { id: "solarized-dark", name: "Solarized Dark", description: "theme.solarizedDark", colors: ["#002b36", "#073642", "#2aa198"] },
-    { id: "material-dark", name: "Material Dark", description: "theme.materialDark", colors: ["#121212", "#1e1e1e", "#bb86fc"] }
+    {
+      id: "dark",
+      name: "Dark",
+      description: "theme.dark",
+      colors: ["#0f0f13", "#18181f", "#7c6cff"]
+    },
+    {
+      id: "light",
+      name: "Light",
+      description: "theme.light",
+      colors: ["#f5f5f8", "#ffffff", "#6b5cff"]
+    },
+    {
+      id: "cherry",
+      name: "Cherry Blossom",
+      description: "theme.cherry",
+      colors: ["#fff1f5", "#ffffff", "#e11d48"]
+    },
+    {
+      id: "system",
+      name: "System",
+      description: "theme.system",
+      colors: ["#30303a", "#eeeeee", "#7c6cff"]
+    },
+    {
+      id: "midnight",
+      name: "Midnight",
+      description: "theme.midnight",
+      colors: ["#080811", "#131326", "#8b5cf6"]
+    },
+    {
+      id: "oled",
+      name: "OLED Black",
+      description: "theme.oled",
+      colors: ["#000000", "#080808", "#3b82f6"]
+    },
+    {
+      id: "dracula",
+      name: "Dracula",
+      description: "theme.dracula",
+      colors: ["#282a36", "#343746", "#bd93f9"]
+    },
+    {
+      id: "nord",
+      name: "Nord",
+      description: "theme.nord",
+      colors: ["#2e3440", "#3b4252", "#88c0d0"]
+    },
+    {
+      id: "tokyo-night",
+      name: "Tokyo Night",
+      description: "theme.tokyoNight",
+      colors: ["#1a1b26", "#24283b", "#7aa2f7"]
+    },
+    {
+      id: "catppuccin",
+      name: "Catppuccin",
+      description: "theme.catppuccin",
+      colors: ["#1e1e2e", "#313244", "#cba6f7"]
+    },
+    {
+      id: "forest",
+      name: "Forest",
+      description: "theme.forest",
+      colors: ["#101914", "#19251d", "#4ade80"]
+    },
+    {
+      id: "crimson",
+      name: "Crimson",
+      description: "theme.crimson",
+      colors: ["#140c0e", "#251418", "#ef4444"]
+    },
+    {
+      id: "sunset",
+      name: "Sunset",
+      description: "theme.sunset",
+      colors: ["#1b1118", "#2d1b29", "#fb923c"]
+    },
+    {
+      id: "cyberpunk",
+      name: "Cyberpunk",
+      description: "theme.cyberpunk",
+      colors: ["#101827", "#182338", "#00e5ff"]
+    },
+    {
+      id: "rose-pine",
+      name: "Rose Pine",
+      description: "theme.rosePine",
+      colors: ["#191724", "#26233a", "#ebbcba"]
+    },
+    {
+      id: "gruvbox",
+      name: "Gruvbox",
+      description: "theme.gruvbox",
+      colors: ["#282828", "#3c3836", "#fe8019"]
+    },
+    {
+      id: "deep-ocean",
+      name: "Deep Ocean",
+      description: "theme.deepOcean",
+      colors: ["#0b1926", "#13283a", "#38bdf8"]
+    },
+    {
+      id: "ember",
+      name: "Ember",
+      description: "theme.ember",
+      colors: ["#1a1010", "#2b1717", "#ff4d4d"]
+    },
+    {
+      id: "vaporwave",
+      name: "Vaporwave",
+      description: "theme.vaporwave",
+      colors: ["#201329", "#2e1b3d", "#f472b6"]
+    },
+    {
+      id: "solarized-dark",
+      name: "Solarized Dark",
+      description: "theme.solarizedDark",
+      colors: ["#002b36", "#073642", "#2aa198"]
+    },
+    {
+      id: "material-dark",
+      name: "Material Dark",
+      description: "theme.materialDark",
+      colors: ["#121212", "#1e1e1e", "#bb86fc"]
+    }
   ];
 
   const accentPresets = [
-    "#7c6cff", "#3b82f6", "#06b6d4", "#14b8a6",
-    "#22c55e", "#84cc16", "#eab308", "#f97316",
-    "#ef4444", "#ec4899", "#d946ef", "#a855f7"
+    "#7c6cff",
+    "#3b82f6",
+    "#06b6d4",
+    "#14b8a6",
+    "#22c55e",
+    "#84cc16",
+    "#eab308",
+    "#f97316",
+    "#ef4444",
+    "#ec4899",
+    "#d946ef",
+    "#a855f7"
   ];
 
   const currencies: { id: Currency; nameKey: string; symbol: string }[] = [
@@ -125,13 +280,19 @@
   let appliedUiScale = $state(100);
 
   let activeTab = $state("general");
-    // --- App updater ---
+
+  // --- App updater ---
 
   let currentVersion = $state("0.3.5");
 
   let updateStatus = $state<
-    "idle" | "checking" | "latest" | "available" |
-    "downloading" | "installed" | "error"
+    | "idle"
+    | "checking"
+    | "latest"
+    | "available"
+    | "downloading"
+    | "installed"
+    | "error"
   >("idle");
 
   let availableUpdate = $state<Awaited<ReturnType<typeof check>>>(null);
@@ -141,54 +302,96 @@
   let downloadedBytes = $state(0);
   let totalBytes = $state(0);
 
-
   const sections = [
-    { id: "general", icon: "⚙", title: "settings.navGeneral", description: "settings.navGeneralDescription" },
-    { id: "steam", icon: "🎮", title: "settings.navSteam", description: "settings.navSteamDescription" },
-    { id: "appearance", icon: "✦", title: "settings.navAppearance", description: "settings.navAppearanceDescription" },
-    { id: "experimental", icon: "⚗", title: "settings.navExperimental", description: "settings.navExperimentalDescription" },
-    { id: "about", icon: "ⓘ", title: "settings.navAbout", description: "settings.navAboutDescription" }
+    {
+      id: "general",
+      icon: "⚙",
+      title: "settings.navGeneral",
+      description: "settings.navGeneralDescription"
+    },
+    {
+      id: "steam",
+      icon: "🎮",
+      title: "settings.navSteam",
+      description: "settings.navSteamDescription"
+    },
+    {
+      id: "appearance",
+      icon: "✦",
+      title: "settings.navAppearance",
+      description: "settings.navAppearanceDescription"
+    },
+    {
+      id: "experimental",
+      icon: "⚗",
+      title: "settings.navExperimental",
+      description: "settings.navExperimentalDescription"
+    },
+    {
+      id: "about",
+      icon: "ⓘ",
+      title: "settings.navAbout",
+      description: "settings.navAboutDescription"
+    }
   ] as const;
 
-  const systemThemeQuery = typeof window !== "undefined"
-    ? window.matchMedia("(prefers-color-scheme: light)")
-    : null;
+  const systemThemeQuery =
+    typeof window !== "undefined"
+      ? window.matchMedia("(prefers-color-scheme: light)")
+      : null;
+
   const handleSystemThemeChange = () => {
     if (appliedTheme === "system") applyTheme(appliedTheme);
   };
 
   onMount(async () => {
     systemThemeQuery?.addEventListener("change", handleSystemThemeChange);
+
     try {
       currentVersion = await getVersion();
     } catch (error) {
       console.error("Failed to get application version:", error);
     }
+
     const savedTheme = localStorage.getItem("playle-theme") as Theme | null;
 
-    theme = savedTheme && themes.some((item) => item.id === savedTheme)
-      ? savedTheme
-      : "dark";
+    theme =
+      savedTheme && themes.some((item) => item.id === savedTheme)
+        ? savedTheme
+        : "dark";
 
     const savedAccent = localStorage.getItem("playle-accent");
-    accentColor = savedAccent && /^#[0-9a-fA-F]{6}$/.test(savedAccent)
-      ? savedAccent
-      : themes.find((item) => item.id === theme)!.colors[2];
+
+    accentColor =
+      savedAccent && /^#[0-9a-fA-F]{6}$/.test(savedAccent)
+        ? savedAccent
+        : themes.find((item) => item.id === theme)!.colors[2];
 
     const savedMaterial = localStorage.getItem("playle-material") as Material | null;
-    material = savedMaterial && materials.some((item) => item.id === savedMaterial)
-      ? savedMaterial
-      : "liquid-glass";
+
+    material =
+      savedMaterial && materials.some((item) => item.id === savedMaterial)
+        ? savedMaterial
+        : "liquid-glass";
+
     const savedIntensityRaw = localStorage.getItem("playle-material-intensity");
-    const savedIntensity = savedIntensityRaw === null ? NaN : Number(savedIntensityRaw);
-    materialIntensity = Number.isFinite(savedIntensity) && savedIntensity >= 0 && savedIntensity <= 100
-      ? savedIntensity
-      : materials.find((item) => item.id === material)!.opacity;
+    const savedIntensity =
+      savedIntensityRaw === null ? NaN : Number(savedIntensityRaw);
+
+    materialIntensity =
+      Number.isFinite(savedIntensity) &&
+      savedIntensity >= 0 &&
+      savedIntensity <= 100
+        ? savedIntensity
+        : materials.find((item) => item.id === material)!.opacity;
+
     const savedScaleRaw = localStorage.getItem("playle-ui-scale");
     const savedScale = savedScaleRaw === null ? NaN : Number(savedScaleRaw);
-    uiScale = Number.isFinite(savedScale) && savedScale >= 80 && savedScale <= 120
-      ? savedScale
-      : 100;
+
+    uiScale =
+      Number.isFinite(savedScale) && savedScale >= 80 && savedScale <= 120
+        ? savedScale
+        : 100;
 
     appliedTheme = theme;
     appliedAccent = accentColor;
@@ -197,18 +400,26 @@
     appliedUiScale = uiScale;
 
     applyTheme(theme);
-    if (savedAccent && /^#[0-9a-fA-F]{6}$/.test(savedAccent)) applyAccent();
-    else clearAccentOverride();
+
+    if (savedAccent && /^#[0-9a-fA-F]{6}$/.test(savedAccent)) {
+      applyAccent();
+    } else {
+      clearAccentOverride();
+    }
+
     applyMaterial();
     applyUiScale();
 
     try {
       const loaded = await getConfig();
+
       config = {
         ...loaded,
         experimental_tray: loaded.experimental_tray ?? true,
-        experimental_session_tracking: loaded.experimental_session_tracking ?? true
+        experimental_session_tracking:
+          loaded.experimental_session_tracking ?? true
       };
+
       configLoaded = true;
     } catch (error) {
       console.error("Failed to load settings:", error);
@@ -228,6 +439,7 @@
 
   onDestroy(() => {
     systemThemeQuery?.removeEventListener("change", handleSystemThemeChange);
+
     if (saveTimeout) clearTimeout(saveTimeout);
   });
 
@@ -241,27 +453,51 @@
 
   function applyTheme(value: Theme) {
     const root = document.documentElement;
-    const effectiveTheme = value === "system"
-      ? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
-      : value;
+
+    const effectiveTheme =
+      value === "system"
+        ? window.matchMedia("(prefers-color-scheme: light)").matches
+          ? "light"
+          : "dark"
+        : value;
+
     root.dataset.theme = effectiveTheme;
     root.dataset.themePreference = value;
+
     localStorage.setItem("playle-theme", value);
   }
 
   function applyMaterial() {
     const selected = materials.find((item) => item.id === material) ?? materials[0];
     const root = document.documentElement;
+
     root.dataset.material = material;
-    root.style.setProperty("--playle-material-blur", `${material === "solid" ? 0 : Math.round(selected.blur * materialIntensity / 72)}px`);
-    root.style.setProperty("--playle-material-opacity", `${material === "solid" ? 100 : Math.max(35, materialIntensity)}%`);
-    root.style.setProperty("--playle-material-intensity", `${materialIntensity / 100}`);
+
+    root.style.setProperty(
+      "--playle-material-blur",
+      `${material === "solid" ? 0 : Math.round(selected.blur * materialIntensity / 72)}px`
+    );
+
+    root.style.setProperty(
+      "--playle-material-opacity",
+      `${material === "solid" ? 100 : Math.max(35, materialIntensity)}%`
+    );
+
+    root.style.setProperty(
+      "--playle-material-intensity",
+      `${materialIntensity / 100}`
+    );
+
     localStorage.setItem("playle-material", material);
     localStorage.setItem("playle-material-intensity", String(materialIntensity));
   }
 
   function applyUiScale() {
-    document.documentElement.style.setProperty("--playle-ui-scale", `${uiScale}%`);
+    document.documentElement.style.setProperty(
+      "--playle-ui-scale",
+      `${uiScale}%`
+    );
+
     localStorage.setItem("playle-ui-scale", String(uiScale));
   }
 
@@ -272,6 +508,7 @@
 
   function lighten(hex: string, amount: number): string {
     const clean = hex.replace("#", "");
+
     const r = parseInt(clean.substring(0, 2), 16);
     const g = parseInt(clean.substring(2, 4), 16);
     const b = parseInt(clean.substring(4, 6), 16);
@@ -308,11 +545,13 @@
 
   function changeAccent(value: string) {
     if (!/^#[0-9a-fA-F]{6}$/.test(value)) return;
+
     accentColor = value;
   }
 
   function changeTheme(value: Theme) {
     theme = value;
+
     if (!localStorage.getItem("playle-accent")) {
       accentColor = themes.find((item) => item.id === theme)!.colors[2];
     }
@@ -323,11 +562,13 @@
   }
 
   function appearanceDirty() {
-    return theme !== appliedTheme
-      || accentColor.toLowerCase() !== appliedAccent.toLowerCase()
-      || material !== appliedMaterial
-      || materialIntensity !== appliedMaterialIntensity
-      || uiScale !== appliedUiScale;
+    return (
+      theme !== appliedTheme ||
+      accentColor.toLowerCase() !== appliedAccent.toLowerCase() ||
+      material !== appliedMaterial ||
+      materialIntensity !== appliedMaterialIntensity ||
+      uiScale !== appliedUiScale
+    );
   }
 
   function applyAppearance() {
@@ -338,11 +579,16 @@
     appliedUiScale = uiScale;
 
     applyTheme(theme);
-    if (accentColor.toLowerCase() === themes.find((item) => item.id === theme)!.colors[2].toLowerCase()) {
+
+    if (
+      accentColor.toLowerCase() ===
+      themes.find((item) => item.id === theme)!.colors[2].toLowerCase()
+    ) {
       clearAccentOverride();
     } else {
       applyAccent();
     }
+
     applyMaterial();
     applyUiScale();
   }
@@ -359,7 +605,7 @@
     if (detected) config.steam_install_path = detected;
   }
 
-    async function checkForUpdates() {
+  async function checkForUpdates() {
     if (updateStatus === "checking" || updateStatus === "downloading") return;
 
     updateStatus = "checking";
@@ -383,6 +629,7 @@
       updateStatus = "available";
     } catch (error) {
       console.error("Update check failed:", error);
+
       updateError = String(error);
       updateStatus = "error";
     }
@@ -423,9 +670,11 @@
       });
 
       updateStatus = "installed";
+
       await relaunch();
     } catch (error) {
       console.error("Update installation failed:", error);
+
       updateError = String(error);
       updateStatus = "error";
     }
@@ -433,21 +682,26 @@
 
   async function save() {
     if (!configLoaded || loading || saving) return;
+
     saving = true;
     saved = false;
     errorMessage = "";
 
     try {
       await saveConfig(config);
+
       setConfigState(config);
       saved = true;
+
       if (saveTimeout) clearTimeout(saveTimeout);
+
       saveTimeout = setTimeout(() => {
         saved = false;
         saveTimeout = null;
       }, 2200);
     } catch (error) {
       console.error("Failed to save settings:", error);
+
       errorMessage = tr("settings.saveError");
     } finally {
       saving = false;
@@ -463,7 +717,11 @@
 <div class="settings-page">
   <header class="page-header">
     <div>
-      <div class="eyebrow"><span class="eyebrow-dot"></span>{tr("settings.personalization")}</div>
+      <div class="eyebrow">
+        <span class="eyebrow-dot"></span>
+        {tr("settings.personalization")}
+      </div>
+
       <h1>{tr("settings.title")}<span>.</span></h1>
       <p>{tr("settings.subtitle")}</p>
     </div>
@@ -477,15 +735,16 @@
 
       {#each sections as section}
         <button
-          class="nav-item"
-          class:active={activeTab === section.id}
-          onclick={() => activeTab = section.id}
+          class={`nav-item ${activeTab === section.id ? "active" : ""}`}
+          onclick={() => (activeTab = section.id)}
         >
           <span class="nav-icon">{section.icon}</span>
+
           <span class="nav-copy">
             <strong>{tr(section.title)}</strong>
             <small>{tr(section.description)}</small>
           </span>
+
           {#if activeTab === section.id}
             <span class="nav-indicator"></span>
           {/if}
@@ -513,6 +772,7 @@
                 <h2>{tr("settings.generalTitle")}</h2>
                 <p>{tr("settings.generalDescription")}</p>
               </div>
+
               <span class="heading-icon">⚙</span>
             </div>
 
@@ -522,20 +782,51 @@
                   <h3>{tr("settings.languageTitle")}</h3>
                   <p>{tr("settings.languageDescription")}</p>
                 </div>
+
                 <span class="setting-symbol">文</span>
               </div>
 
-              <div class="choice-grid two-columns">
-                <button class="choice-card" class:selected={$language === "en"} onclick={() => changeLanguage("en")}>
+              <div class="choice-grid three-columns">
+                <button
+                  class={`choice-card ${$language === "en" ? "selected" : ""}`}
+                  onclick={() => changeLanguage("en")}
+                >
                   <span class="choice-flag">🇬🇧</span>
-                  <span><strong>English</strong><small>{tr("settings.englishDescription")}</small></span>
-                  {#if $language === "en"}<span class="choice-check">✓</span>{/if}
+                  <span>
+                    <strong>English</strong>
+                    <small>{tr("settings.englishDescription")}</small>
+                  </span>
+                  {#if $language === "en"}
+                    <span class="choice-check">✓</span>
+                  {/if}
                 </button>
 
-                <button class="choice-card" class:selected={$language === "ru"} onclick={() => changeLanguage("ru")}>
+                <button
+                  class={`choice-card ${$language === "ru" ? "selected" : ""}`}
+                  onclick={() => changeLanguage("ru")}
+                >
                   <span class="choice-flag">🇷🇺</span>
-                  <span><strong>Русский</strong><small>{tr("settings.russianDescription")}</small></span>
-                  {#if $language === "ru"}<span class="choice-check">✓</span>{/if}
+                  <span>
+                    <strong>Русский</strong>
+                    <small>{tr("settings.russianDescription")}</small>
+                  </span>
+                  {#if $language === "ru"}
+                    <span class="choice-check">✓</span>
+                  {/if}
+                </button>
+
+                <button
+                  class={`choice-card ${$language === "pl" ? "selected" : ""}`}
+                  onclick={() => changeLanguage("pl")}
+                >
+                  <span class="choice-flag">🇵🇱</span>
+                  <span>
+                    <strong>Polski</strong>
+                    <small>{tr("settings.polishDescription")}</small>
+                  </span>
+                  {#if $language === "pl"}
+                    <span class="choice-check">✓</span>
+                  {/if}
                 </button>
               </div>
             </div>
@@ -546,20 +837,23 @@
                   <h3>{tr("settings.currencyTitle")}</h3>
                   <p>{tr("settings.currencyDescription")}</p>
                 </div>
+
                 <span class="setting-symbol">¤</span>
               </div>
 
               <div class="currency-grid">
                 {#each currencies as item}
                   <button
-                    class="currency-option"
-                    class:selected={$currency === item.id}
+                    class={`currency-option ${$currency === item.id ? "selected" : ""}`}
                     onclick={() => changeCurrency(item.id)}
                   >
                     <strong>{item.id}</strong>
                     <span>{tr(item.nameKey as Parameters<typeof t>[0])}</span>
                     <small>{item.symbol}</small>
-                    {#if $currency === item.id}<span class="currency-check">✓</span>{/if}
+
+                    {#if $currency === item.id}
+                      <span class="currency-check">✓</span>
+                    {/if}
                   </button>
                 {/each}
               </div>
@@ -575,16 +869,32 @@
                 <h2>{tr("settings.steamTitle")}</h2>
                 <p>{tr("settings.steamDescription")}</p>
               </div>
+
               <span class="heading-icon">🎮</span>
             </div>
 
-            <div class="connection-status" class:connected={!!config.steam_id64}>
+            <div class={`connection-status ${config.steam_id64 ? "connected" : ""}`}>
               <span class="connection-indicator"></span>
+
               <div>
-                <strong>{config.steam_id64 ? tr("settings.steamConnected") : tr("settings.steamNotConnected")}</strong>
-                <p>{config.steam_id64 ? tr("settings.steamConnectedDescription") : tr("settings.steamNotConnectedDescription")}</p>
+                <strong>
+                  {config.steam_id64
+                    ? tr("settings.steamConnected")
+                    : tr("settings.steamNotConnected")}
+                </strong>
+
+                <p>
+                  {config.steam_id64
+                    ? tr("settings.steamConnectedDescription")
+                    : tr("settings.steamNotConnectedDescription")}
+                </p>
               </div>
-              <span class="connection-tag">{config.steam_id64 ? tr("settings.connected") : tr("settings.setup")}</span>
+
+              <span class="connection-tag">
+                {config.steam_id64
+                  ? tr("settings.connected")
+                  : tr("settings.setup")}
+              </span>
             </div>
 
             <div class="setting-card">
@@ -593,43 +903,83 @@
                   <h3>{tr("settings.accountConfiguration")}</h3>
                   <p>{tr("settings.connectSteam")}</p>
                 </div>
+
                 <span class="setting-symbol">◎</span>
               </div>
 
               <div class="field">
-                <label for="api-key">{tr("settings.apiKey")} <span>{tr("settings.optional")}</span></label>
+                <label for="api-key">
+                  {tr("settings.apiKey")}
+                  <span>{tr("settings.optional")}</span>
+                </label>
+
                 <input
                   id="api-key"
                   type="password"
                   placeholder={tr("settings.apiKeyPlaceholder")}
                   bind:value={config.steam_api_key}
                 />
+
                 <p class="field-hint">
                   {tr("settings.apiKeyHint")}
-                  <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer">Steam Developer Portal ↗</a>
+
+                  <a
+                    href="https://steamcommunity.com/dev/apikey"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Steam Developer Portal ↗
+                  </a>
                 </p>
               </div>
 
               <div class="field">
                 <label for="steam-id">{tr("settings.steamId")}</label>
-                <input id="steam-id" type="text" placeholder="76561198XXXXXXXXX" bind:value={config.steam_id64} />
+
+                <input
+                  id="steam-id"
+                  type="text"
+                  placeholder="76561198XXXXXXXXX"
+                  bind:value={config.steam_id64}
+                />
+
                 <p class="field-hint">
                   {tr("settings.findSteamId")}
-                  <a href="https://steamid.io" target="_blank" rel="noopener noreferrer">steamid.io ↗</a>
+
+                  <a
+                    href="https://steamid.io"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    steamid.io ↗
+                  </a>
                 </p>
               </div>
 
               <div class="field last-field">
                 <label for="steam-path">{tr("settings.installPath")}</label>
+
                 <div class="path-control">
-                  <input id="steam-path" type="text" placeholder={tr("settings.selectSteamFolder")} bind:value={config.steam_install_path} />
+                  <input
+                    id="steam-path"
+                    type="text"
+                    placeholder={tr("settings.selectSteamFolder")}
+                    bind:value={config.steam_install_path}
+                  />
+
                   {#if detected}
-                    <button class="secondary-button" onclick={useDetected}>{tr("settings.useDetected")}</button>
+                    <button class="secondary-button" onclick={useDetected}>
+                      {tr("settings.useDetected")}
+                    </button>
                   {/if}
                 </div>
 
                 {#if detected}
-                  <p class="detected-path"><span></span>{tr("settings.autoDetected")} <strong>{detected}</strong></p>
+                  <p class="detected-path">
+                    <span></span>
+                    {tr("settings.autoDetected")}
+                    <strong>{detected}</strong>
+                  </p>
                 {:else}
                   <p class="field-hint">{tr("settings.notDetected")}</p>
                 {/if}
@@ -644,6 +994,7 @@
                 <h2>{tr("settings.appearanceTitle")}</h2>
                 <p>{tr("settings.appearanceDescription")}</p>
               </div>
+
               <span class="heading-icon">✦</span>
             </div>
 
@@ -653,28 +1004,52 @@
                   <h3>{tr("settings.interfaceTheme")}</h3>
                   <p>{tr("settings.themeDescription")}</p>
                 </div>
-                <span class="current-value">{themes.find((item) => item.id === theme)?.name}</span>
+
+                <span class="current-value">
+                  {themes.find((item) => item.id === theme)?.name}
+                </span>
               </div>
 
               <div class="theme-grid">
                 {#each themes as item}
-                  <button class="theme-option" class:selected={theme === item.id} onclick={() => changeTheme(item.id)} aria-pressed={theme === item.id}>
-                    <div class="theme-preview" style={`--preview-bg:${item.colors[0]};--preview-card:${item.colors[1]};--preview-accent:${item.colors[2]}`}>
+                  <button
+                    class={`theme-option ${theme === item.id ? "selected" : ""}`}
+                    onclick={() => changeTheme(item.id)}
+                    aria-pressed={theme === item.id}
+                  >
+                    <div
+                      class="theme-preview"
+                      style={`--preview-bg:${item.colors[0]};--preview-card:${item.colors[1]};--preview-accent:${item.colors[2]}`}
+                    >
                       <div class="preview-sidebar">
                         <div class="preview-logo"></div>
                         <div class="preview-line active"></div>
                         <div class="preview-line"></div>
                         <div class="preview-line"></div>
                       </div>
+
                       <div class="preview-content">
                         <div class="preview-topbar"></div>
-                        <div class="preview-cards"><i></i><i></i><i></i></div>
+
+                        <div class="preview-cards">
+                          <i></i>
+                          <i></i>
+                          <i></i>
+                        </div>
+
                         <div class="preview-button"></div>
                       </div>
-                      {#if theme === item.id}<span class="preview-check">✓</span>{/if}
+
+                      {#if theme === item.id}
+                        <span class="preview-check">✓</span>
+                      {/if}
                     </div>
+
                     <span class="theme-name">{item.name}</span>
-                    <span class="theme-description">{tr(item.description as Parameters<typeof t>[0])}</span>
+
+                    <span class="theme-description">
+                      {tr(item.description as Parameters<typeof t>[0])}
+                    </span>
                   </button>
                 {/each}
               </div>
@@ -686,33 +1061,68 @@
                   <h3>{tr("settings.surfaceMaterial")}</h3>
                   <p>{tr("settings.surfaceMaterialDescription")}</p>
                 </div>
-                <span class="current-value">{tr(materials.find((item) => item.id === material)?.nameKey as Parameters<typeof t>[0])}</span>
+
+                <span class="current-value">
+                  {tr(
+                    materials.find((item) => item.id === material)?.nameKey as Parameters<typeof t>[0]
+                  )}
+                </span>
               </div>
 
               <div class="material-grid">
                 {#each materials as item}
                   <button
-                    class="material-option"
-                    class:selected={material === item.id}
+                    class={`material-option ${material === item.id ? "selected" : ""}`}
                     aria-pressed={material === item.id}
                     onclick={() => changeMaterial(item.id)}
                   >
                     <div class={`material-preview ${item.id}`}>
                       <div class="material-preview-top"></div>
-                      <div class="material-preview-lines"><i></i><i></i><i></i></div>
+
+                      <div class="material-preview-lines">
+                        <i></i>
+                        <i></i>
+                        <i></i>
+                      </div>
+
                       <span class="material-preview-pill"></span>
                     </div>
+
                     <strong>{tr(item.nameKey as Parameters<typeof t>[0])}</strong>
-                    <small>{tr(item.descriptionKey as Parameters<typeof t>[0])}</small>
-                    {#if material === item.id}<span class="material-selected">✓ {tr("settings.materialSelected")}</span>{/if}
+
+                    <small>
+                      {tr(item.descriptionKey as Parameters<typeof t>[0])}
+                    </small>
+
+                    {#if material === item.id}
+                      <span class="material-selected">
+                        ✓ {tr("settings.materialSelected")}
+                      </span>
+                    {/if}
                   </button>
                 {/each}
               </div>
 
               <div class="range-setting">
-                <div class="range-label"><strong>{tr("settings.materialIntensity")}</strong><span>{materialIntensity}%</span></div>
-                <input type="range" min="0" max="100" step="1" bind:value={materialIntensity} disabled={material === "solid"} aria-label={tr("settings.materialIntensity")} />
-                <div class="range-ends"><span>{tr("settings.materialSubtle")}</span><span>{tr("settings.materialStrong")}</span></div>
+                <div class="range-label">
+                  <strong>{tr("settings.materialIntensity")}</strong>
+                  <span>{materialIntensity}%</span>
+                </div>
+
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="1"
+                  bind:value={materialIntensity}
+                  disabled={material === "solid"}
+                  aria-label={tr("settings.materialIntensity")}
+                />
+
+                <div class="range-ends">
+                  <span>{tr("settings.materialSubtle")}</span>
+                  <span>{tr("settings.materialStrong")}</span>
+                </div>
               </div>
             </div>
 
@@ -722,15 +1132,51 @@
                   <h3>{tr("settings.interfaceScale")}</h3>
                   <p>{tr("settings.interfaceScaleDescription")}</p>
                 </div>
+
                 <span class="current-value">{uiScale}%</span>
               </div>
+
               <div class="scale-controls">
-                <button class="scale-step" onclick={() => { uiScale = Math.max(80, uiScale - 5); }} disabled={uiScale <= 80} aria-label={tr("settings.decreaseScale")}>−</button>
-                <input type="range" min="80" max="120" step="5" bind:value={uiScale} aria-label={tr("settings.interfaceScale")} />
-                <button class="scale-step" onclick={() => { uiScale = Math.min(120, uiScale + 5); }} disabled={uiScale >= 120} aria-label={tr("settings.increaseScale")}>+</button>
-                <button class="text-button" onclick={() => { uiScale = 100; }}>{tr("settings.scaleReset")}</button>
+                <button
+                  class="scale-step"
+                  onclick={() => {
+                    uiScale = Math.max(80, uiScale - 5);
+                  }}
+                  disabled={uiScale <= 80}
+                  aria-label={tr("settings.decreaseScale")}
+                >
+                  −
+                </button>
+
+                <input
+                  type="range"
+                  min="80"
+                  max="120"
+                  step="5"
+                  bind:value={uiScale}
+                  aria-label={tr("settings.interfaceScale")}
+                />
+
+                <button
+                  class="scale-step"
+                  onclick={() => {
+                    uiScale = Math.min(120, uiScale + 5);
+                  }}
+                  disabled={uiScale >= 120}
+                  aria-label={tr("settings.increaseScale")}
+                >
+                  +
+                </button>
+
+                <button class="text-button" onclick={() => (uiScale = 100)}>
+                  {tr("settings.scaleReset")}
+                </button>
               </div>
-              <p class="inline-hint">{tr("settings.scaleHint")} <code>--playle-ui-scale</code></p>
+
+              <p class="inline-hint">
+                {tr("settings.scaleHint")}
+                <code>--playle-ui-scale</code>
+              </p>
             </div>
 
             <div class="setting-card">
@@ -739,37 +1185,72 @@
                   <h3>{tr("settings.accentTitle")}</h3>
                   <p>{tr("settings.accentDescription")}</p>
                 </div>
-                <button class="text-button" onclick={resetAccent}>↺ {tr("settings.reset")}</button>
+
+                <button class="text-button" onclick={resetAccent}>
+                  ↺ {tr("settings.reset")}
+                </button>
               </div>
 
               <div class="accent-current">
-                <span class="accent-current-dot" style={`background:${accentColor}`}></span>
-                <div><strong>{tr("settings.currentAccent")}</strong><small>{accentColor.toUpperCase()}</small></div>
-                <div class="accent-sample"><span></span><span></span><span></span></div>
+                <span
+                  class="accent-current-dot"
+                  style={`background:${accentColor}`}
+                ></span>
+
+                <div>
+                  <strong>{tr("settings.currentAccent")}</strong>
+                  <small>{accentColor.toUpperCase()}</small>
+                </div>
+
+                <div class="accent-sample">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
               </div>
 
               <div class="color-grid">
                 {#each accentPresets as color}
                   <button
-                    class="color-swatch"
-                    class:selected={accentColor.toLowerCase() === color.toLowerCase()}
+                    class={`color-swatch ${accentColor.toLowerCase() === color.toLowerCase() ? "selected" : ""}`}
                     style={`--swatch:${color}`}
                     title={color}
                     aria-label={`${tr("settings.setAccent")} ${color}`}
                     onclick={() => changeAccent(color)}
                   >
-                    {#if accentColor.toLowerCase() === color.toLowerCase()}✓{/if}
+                    {#if accentColor.toLowerCase() === color.toLowerCase()}
+                      ✓
+                    {/if}
                   </button>
                 {/each}
               </div>
 
               <div class="custom-color-row">
-                <div><strong>{tr("settings.customColor")}</strong><small>{tr("settings.hexHint")}</small></div>
+                <div>
+                  <strong>{tr("settings.customColor")}</strong>
+                  <small>{tr("settings.hexHint")}</small>
+                </div>
+
                 <div class="custom-color-controls">
-                  <input class="color-picker" type="color" bind:value={accentColor} oninput={() => changeAccent(accentColor)} aria-label={tr("settings.customColor")} />
-                  <input class="hex-input" type="text" maxlength="7" bind:value={accentColor} onchange={() => {
-                    if (/^#[0-9a-fA-F]{6}$/.test(accentColor)) changeAccent(accentColor);
-                  }} />
+                  <input
+                    class="color-picker"
+                    type="color"
+                    bind:value={accentColor}
+                    oninput={() => changeAccent(accentColor)}
+                    aria-label={tr("settings.customColor")}
+                  />
+
+                  <input
+                    class="hex-input"
+                    type="text"
+                    maxlength="7"
+                    bind:value={accentColor}
+                    onchange={() => {
+                      if (/^#[0-9a-fA-F]{6}$/.test(accentColor)) {
+                        changeAccent(accentColor);
+                      }
+                    }}
+                  />
                 </div>
               </div>
             </div>
@@ -782,6 +1263,7 @@
                 <h2>{tr("settings.experimentalTitle")}</h2>
                 <p>{tr("settings.experimentalDescription")}</p>
               </div>
+
               <span class="heading-icon">⚗</span>
             </div>
 
@@ -793,11 +1275,15 @@
             <div class="setting-card">
               <div class="toggle-setting">
                 <div class="toggle-icon">▣</div>
+
                 <div class="toggle-copy">
                   <h3>{tr("settings.systemTray")}</h3>
                   <p>{tr("settings.systemTrayDescription")}</p>
-                  <span class="toggle-detail">{tr("settings.systemTrayDetail")}</span>
+                  <span class="toggle-detail">
+                    {tr("settings.systemTrayDetail")}
+                  </span>
                 </div>
+
                 <label class="switch">
                   <input type="checkbox" bind:checked={config.experimental_tray} />
                   <span class="switch-track"></span>
@@ -808,13 +1294,20 @@
 
               <div class="toggle-setting">
                 <div class="toggle-icon">◷</div>
+
                 <div class="toggle-copy">
                   <h3>{tr("settings.sessionTracking")}</h3>
                   <p>{tr("settings.sessionTrackingDescription")}</p>
-                  <span class="toggle-detail">{tr("settings.sessionTrackingDetail")}</span>
+                  <span class="toggle-detail">
+                    {tr("settings.sessionTrackingDetail")}
+                  </span>
                 </div>
+
                 <label class="switch">
-                  <input type="checkbox" bind:checked={config.experimental_session_tracking} />
+                  <input
+                    type="checkbox"
+                    bind:checked={config.experimental_session_tracking}
+                  />
                   <span class="switch-track"></span>
                 </label>
               </div>
@@ -833,27 +1326,27 @@
                 <h2>{tr("settings.aboutTitle")}</h2>
                 <p>{tr("settings.aboutDescription")}</p>
               </div>
+
               <span class="heading-icon">ⓘ</span>
             </div>
 
             <div class="about-hero">
               <div class="about-logo">P</div>
+
               <div class="about-brand">
                 <h3>PLAYLE<span>DESKTOP</span></h3>
                 <p>{tr("settings.tagline")}</p>
                 <span class="about-creator">by nonamehiq</span>
               </div>
+
               <div class="about-version">v{currentVersion}</div>
             </div>
+
             <div class="setting-card update-card">
               <div class="setting-card-heading">
                 <div>
-                  <h3>
-                    {tr("settings.updatesTitle")}
-                  </h3>
-                  <p>
-                    {tr("settings.updatesDescription")}
-                  </p>
+                  <h3>{tr("settings.updatesTitle")}</h3>
+                  <p>{tr("settings.updatesDescription")}</p>
                 </div>
 
                 <span class="setting-symbol">↻</span>
@@ -864,6 +1357,7 @@
                   <span class="update-label">
                     {tr("settings.installedVersion")}
                   </span>
+
                   <strong>v{currentVersion}</strong>
                 </div>
 
@@ -890,9 +1384,8 @@
               {#if updateStatus === "downloading"}
                 <div class="update-progress">
                   <div class="update-progress-info">
-                    <span>
-                      {tr("settings.downloadingUpdate")}
-                    </span>
+                    <span>{tr("settings.downloadingUpdate")}</span>
+
                     {#if totalBytes > 0}
                       <strong>{downloadProgress}%</strong>
                     {/if}
@@ -922,9 +1415,7 @@
 
               {#if updateStatus === "error"}
                 <div class="update-error">
-                  <strong>
-                    {tr("settings.updateFailed")}
-                  </strong>
+                  <strong>{tr("settings.updateFailed")}</strong>
                   <small>{updateError}</small>
                 </div>
               {/if}
@@ -942,7 +1433,10 @@
                   <button
                     class="update-check-button"
                     onclick={checkForUpdates}
-                    disabled={updateStatus === "checking" || updateStatus === "downloading"}
+                    disabled={
+                      updateStatus === "checking" ||
+                      updateStatus === "downloading"
+                    }
                   >
                     {#if updateStatus === "checking"}
                       <span class="button-spinner"></span>
@@ -957,21 +1451,45 @@
                 {/if}
               </div>
             </div>
+
             <div class="setting-card">
-              <div class="about-row"><span>{tr("settings.application")}</span><strong>PLAYLE Desktop</strong></div>
-              <div class="about-row"><span>{tr("settings.platform")}</span><strong>Windows / Tauri 2</strong></div>
-              <div class="about-row"><span>{tr("settings.dataStorage")}</span><strong>{tr("settings.localConfig")}</strong></div>
+              <div class="about-row">
+                <span>{tr("settings.application")}</span>
+                <strong>PLAYLE Desktop</strong>
+              </div>
+
+              <div class="about-row">
+                <span>{tr("settings.platform")}</span>
+                <strong>Windows / Tauri 2</strong>
+              </div>
+
+              <div class="about-row">
+                <span>{tr("settings.dataStorage")}</span>
+                <strong>{tr("settings.localConfig")}</strong>
+              </div>
             </div>
 
             <div class="privacy-card">
               <span>🔒</span>
-              <div><strong>{tr("settings.privacyTitle")}</strong><p>{tr("settings.privacyDescription")} <code>%APPDATA%/playle/config.json</code>. {tr("settings.privacyLocalOnly")}</p></div>
+
+              <div>
+                <strong>{tr("settings.privacyTitle")}</strong>
+
+                <p>
+                  {tr("settings.privacyDescription")}
+                  <code>%APPDATA%/playle/config.json</code>.
+                  {tr("settings.privacyLocalOnly")}
+                </p>
+              </div>
             </div>
           </section>
         {/if}
 
         {#if errorMessage}
-          <div class="error-message"><span>!</span>{errorMessage}</div>
+          <div class="error-message">
+            <span>!</span>
+            {errorMessage}
+          </div>
         {/if}
       {/if}
     </main>
@@ -985,24 +1503,40 @@
 
     <div class="footer-actions">
       {#if activeTab === "appearance"}
-        <button class="reset-button" onclick={resetAppearanceDraft} disabled={!appearanceDirty()}>
+        <button
+          class="reset-button"
+          onclick={resetAppearanceDraft}
+          disabled={!appearanceDirty()}
+        >
           {tr("settings.discard")}
         </button>
-        <button class="apply-button" onclick={applyAppearance} disabled={!appearanceDirty()}>
-          {tr("settings.applyChanges")} <span>✓</span>
+
+        <button
+          class="apply-button"
+          onclick={applyAppearance}
+          disabled={!appearanceDirty()}
+        >
+          {tr("settings.applyChanges")}
+          <span>✓</span>
         </button>
       {/if}
-      <button class="save-button" onclick={save} disabled={saving || loading || !configLoaded}>
+
+      <button
+        class="save-button"
+        onclick={save}
+        disabled={saving || loading || !configLoaded}
+      >
         {#if saving}
-          <span class="button-spinner"></span>{tr("settings.saving")}
+          <span class="button-spinner"></span>
+          {tr("settings.saving")}
         {:else if saved}
-          <span>✓</span>{tr("settings.saved")}
+          <span>✓</span>
+          {tr("settings.saved")}
         {:else}
-          {tr("settings.saveChanges")} <span>→</span>
+          {tr("settings.saveChanges")}
+          <span>→</span>
         {/if}
       </button>
     </div>
   </footer>
 </div>
-
-
