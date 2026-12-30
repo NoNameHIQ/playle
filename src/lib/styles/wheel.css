@@ -1,0 +1,1565 @@
+.arcade {
+  --arcade-surface: var(--card-bg);
+  --arcade-border: var(--border);
+
+  width: 100%;
+  max-width: 1600px;
+  height: 100%;
+  max-height: calc(100dvh - 100px);
+  min-height: 0;
+  margin: 0 auto;
+  padding-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--text);
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+.arcade *,
+.arcade *::before,
+.arcade *::after {
+  box-sizing: border-box;
+}
+
+/* =========================================
+   HERO
+========================================= */
+
+.arcade .hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-shrink: 0;
+  margin-bottom: 18px;
+  padding: 8px 2px;
+}
+
+.arcade .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent-text);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.arcade .live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+}
+
+.arcade .hero h1 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 42px);
+  font-weight: 900;
+  letter-spacing: -1.8px;
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.arcade .hero h1 span {
+  color: var(--accent);
+}
+
+.arcade .hero p {
+  margin: 10px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.arcade .hero-stats {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 14px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  flex-shrink: 0;
+}
+
+.arcade .stat {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.arcade .stat-value {
+  font-size: 23px;
+  font-weight: 850;
+  color: var(--text);
+  line-height: 1;
+}
+
+.arcade .stat-label {
+  color: var(--text-secondary);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.arcade .stat-divider {
+  width: 1px;
+  height: 32px;
+  background: var(--border);
+}
+
+/* =========================================
+   MAIN LAYOUT
+========================================= */
+
+.arcade .main-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+  gap: 22px;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.arcade .sidebar {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.arcade .wheel-panel,
+.arcade .side-card {
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  border-radius: 18px;
+}
+
+.arcade .wheel-panel {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 18px 22px;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.arcade .panel-top,
+.arcade .side-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+
+.arcade .panel-kicker {
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 1.7px;
+  color: var(--text-secondary);
+  margin-bottom: 7px;
+}
+
+.arcade .panel-top h2,
+.arcade .side-card-header h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+
+.arcade .status-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 1px;
+  background: var(--hover-bg);
+}
+
+.arcade .status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22c55e;
+}
+
+.arcade .status-pill.spinning .status-dot {
+  background: var(--accent);
+  animation: blink 0.7s infinite alternate;
+}
+
+@keyframes blink {
+  from { opacity: 0.3; }
+  to { opacity: 1; }
+}
+
+/* =========================================
+   MODE SWITCH
+========================================= */
+
+.arcade .mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 5px;
+  margin-top: 16px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  flex-shrink: 0;
+}
+
+.arcade .mode-switch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.arcade .mode-switch button.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: color-mix(in srgb, var(--accent), transparent 70%);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent), transparent 90%);
+}
+
+.arcade .mode-switch button:hover:not(:disabled):not(.active) {
+  background: var(--hover-bg);
+  color: var(--text);
+}
+
+.arcade .mode-icon {
+  font-size: 14px;
+}
+
+/* =========================================
+   WHEEL
+========================================= */
+
+.arcade .wheel-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 440px, calc(100dvh - 430px));
+  aspect-ratio: 1;
+  margin: 14px auto;
+  flex-shrink: 1;
+  min-height: 0;
+}
+
+.arcade .stage-glow {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.12;
+  filter: blur(42px);
+  pointer-events: none;
+}
+
+.arcade .pointer {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  width: 34px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5));
+}
+
+.arcade .pointer-inner {
+  width: 0;
+  height: 0;
+  border-left: 15px solid transparent;
+  border-right: 15px solid transparent;
+  border-top: 34px solid var(--text);
+}
+
+.arcade .wheel-outer {
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  padding: 9px;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent), white 30%),
+    var(--accent),
+    color-mix(in srgb, var(--accent), black 35%)
+  );
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--accent), transparent 55%),
+    0 0 30px color-mix(in srgb, var(--accent), transparent 75%),
+    0 18px 40px rgba(0,0,0,0.22);
+}
+
+.arcade .wheel-outer.empty {
+  background: var(--hover-bg);
+  box-shadow: none;
+  border: 1px solid var(--border);
+}
+
+.arcade .wheel {
+  position: absolute;
+  inset: 9px;
+  border-radius: 50%;
+  overflow: hidden;
+  transition: transform 4s cubic-bezier(0.15, 0.8, 0.1, 1);
+  border: 3px solid rgba(255,255,255,0.22);
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,0.18);
+}
+
+.arcade .wheel-outer.empty .wheel {
+  display: none;
+}
+
+.arcade .wheel-label {
+  position: absolute;
+  top: calc(50% - 14px);
+  left: 50%;
+  width: 47%;
+  height: 28px;
+  padding: 0 8px 0 12%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  box-sizing: border-box;
+  transform-origin: 0 50%;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+}
+
+.arcade .wheel-label em {
+  font-style: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.arcade .wheel-label img {
+  width: 38px;
+  height: 22px;
+  object-fit: cover;
+  border-radius: 3px;
+  flex-shrink: 0;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+}
+
+.arcade .wheel-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  width: 25%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 5px;
+  background: linear-gradient(145deg, #ffffff, #a5a5a5, #444);
+  box-shadow:
+    0 0 0 5px rgba(0,0,0,0.2),
+    0 0 25px rgba(0,0,0,0.45);
+}
+
+.arcade .center-ring {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 20%, #282832, #101014 75%);
+  border: 2px solid rgba(255,255,255,0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.arcade .center-star {
+  color: var(--accent);
+  font-size: 20px;
+  text-shadow: 0 0 12px var(--accent);
+}
+
+.arcade .center-brand {
+  font-size: 9px;
+  font-weight: 950;
+  letter-spacing: 1.4px;
+  color: white;
+}
+
+.arcade .center-sub {
+  font-size: 6px;
+  font-weight: 850;
+  letter-spacing: 2px;
+  color: var(--accent);
+}
+
+.arcade .empty-wheel {
+  position: absolute;
+  inset: 5%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.arcade .empty-wheel span {
+  font-size: 38px;
+  color: var(--accent);
+  text-shadow: 0 0 24px var(--accent);
+}
+
+.arcade .empty-wheel p {
+  margin: 10px 0 0;
+  color: var(--text-secondary);
+  font-weight: 750;
+  font-size: 13px;
+}
+
+/* =========================================
+   SPIN CONTROLS
+========================================= */
+
+.arcade .spin-controls {
+  display: flex;
+  gap: 10px;
+  width: min(100%, 480px);
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+
+.arcade .spin-button {
+  position: relative;
+  flex: 1;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--accent), white 20%);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent), white 10%),
+    var(--accent),
+    color-mix(in srgb, var(--accent), black 18%)
+  );
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.1px;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow:
+    0 5px 18px color-mix(in srgb, var(--accent), transparent 75%),
+    inset 0 1px 0 rgba(255,255,255,0.2);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.arcade .spin-button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 25%,
+    rgba(255,255,255,0.15) 50%,
+    transparent 75%
+  );
+  transform: translateX(-100%);
+  transition: transform 0.5s ease;
+}
+
+.arcade .spin-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--accent), transparent 60%);
+}
+
+.arcade .spin-button:hover:not(:disabled)::before {
+  transform: translateX(100%);
+}
+
+.arcade .spin-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.arcade .spin-button-icon {
+  font-size: 18px;
+}
+
+.arcade .spin-button-arrow {
+  position: absolute;
+  right: 16px;
+  font-size: 16px;
+}
+
+.arcade .reset-button {
+  width: 54px;
+  min-width: 54px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--hover-bg);
+  color: var(--text);
+  font-size: 24px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.arcade .reset-button:hover:not(:disabled) {
+  color: var(--accent-text);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  transform: rotate(-15deg);
+}
+
+.arcade .reset-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.arcade .wheel-hint {
+  margin: 10px 0 0;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 10px;
+  letter-spacing: 0.3px;
+  flex-shrink: 0;
+}
+
+/* =========================================
+   WINNER
+========================================= */
+
+.arcade .winner-card {
+  position: relative;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent), transparent 45%);
+  background: linear-gradient(
+    145deg,
+    var(--accent-soft),
+    var(--card-bg) 65%
+  );
+  overflow: hidden;
+  animation: winner-enter 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes winner-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.arcade .winner-glow {
+  position: absolute;
+  top: -50px;
+  right: -40px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.14;
+  filter: blur(40px);
+  pointer-events: none;
+}
+
+.arcade .winner-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.arcade .winner-badge {
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: white;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.arcade .winner-caption {
+  font-size: 8px;
+  color: var(--text-secondary);
+  font-weight: 850;
+  letter-spacing: 1.2px;
+}
+
+.arcade .winner-content {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+}
+
+.arcade .winner-image {
+  width: 125px;
+  max-width: 35%;
+  aspect-ratio: 460 / 215;
+  object-fit: cover;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  box-shadow: 0 5px 16px rgba(0,0,0,0.2);
+}
+
+.arcade .winner-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.arcade .winner-label {
+  display: block;
+  font-size: 8px;
+  font-weight: 850;
+  color: var(--accent-text);
+  letter-spacing: 1.2px;
+  margin-bottom: 6px;
+}
+
+.arcade .winner-info h2 {
+  margin: 0 0 13px;
+  font-size: 18px;
+  line-height: 1.25;
+  font-weight: 850;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.arcade .play-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: white;
+  font-size: 10px;
+  font-weight: 850;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.arcade .play-button:hover {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+.arcade .message {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: color-mix(in srgb, #ef4444, transparent 90%);
+  color: #ef4444;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================
+   SIDEBAR CARDS
+========================================= */
+
+.arcade .side-card {
+  padding: 16px;
+  min-width: 0;
+}
+
+.arcade .side-card-header {
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+.arcade .side-card-header h3 {
+  font-size: 15px;
+}
+
+.arcade .count-badge {
+  min-width: 27px;
+  height: 27px;
+  padding: 0 7px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 850;
+}
+
+/* =========================================
+   SELECTED GAMES
+========================================= */
+
+.arcade .sidebar > .side-card:not(.library-card) {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.arcade .entry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 150px;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex-shrink: 1;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.arcade .entry {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 7px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: var(--hover-bg);
+  transition: all 0.18s ease;
+}
+
+.arcade .entry:hover {
+  border-color: var(--border);
+  background: var(--input-bg);
+}
+
+.arcade .entry.eliminated {
+  opacity: 0.42;
+}
+
+.arcade .entry-index {
+  width: 20px;
+  min-width: 20px;
+  font-size: 9px;
+  font-weight: 850;
+  color: var(--text-secondary);
+  font-family: monospace;
+}
+
+.arcade .entry-image,
+.arcade .entry-image-placeholder {
+  width: 58px;
+  height: 30px;
+  object-fit: cover;
+  border-radius: 5px;
+  flex-shrink: 0;
+  background: var(--input-bg);
+}
+
+.arcade .entry-image-placeholder {
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+
+.arcade .entry-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.arcade .entry-name {
+  font-size: 10px;
+  font-weight: 750;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arcade .entry-status {
+  font-size: 7px;
+  font-weight: 850;
+  letter-spacing: 1px;
+  color: var(--accent-text);
+}
+
+.arcade .entry.eliminated .entry-status {
+  color: var(--text-secondary);
+}
+
+.arcade .remove-entry {
+  width: 23px;
+  min-width: 23px;
+  height: 23px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.arcade .remove-entry:hover:not(:disabled) {
+  background: color-mix(in srgb, #ef4444, transparent 85%);
+  border-color: color-mix(in srgb, #ef4444, transparent 70%);
+  color: #ef4444;
+}
+
+.arcade .remove-entry:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.arcade .clear-button {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.arcade .clear-button:hover:not(:disabled) {
+  color: #ef4444;
+  border-color: color-mix(in srgb, #ef4444, transparent 65%);
+  background: color-mix(in srgb, #ef4444, transparent 92%);
+}
+
+.arcade .clear-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.arcade .empty-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 22px 12px;
+}
+
+.arcade .empty-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--hover-bg);
+  color: var(--accent);
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+
+.arcade .empty-list p {
+  margin: 0;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.arcade .empty-list span {
+  margin-top: 5px;
+  color: var(--text-secondary);
+  font-size: 9px;
+}
+
+/* =========================================
+   LIBRARY
+========================================= */
+
+.arcade .library-card {
+  flex: 1 1 0;
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.arcade .library-card .side-card-header,
+.arcade .search-box,
+.arcade .random-add {
+  flex-shrink: 0;
+}
+
+.arcade .search-box {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--input-bg);
+  transition: border-color 0.18s ease;
+}
+
+.arcade .search-box:focus-within {
+  border-color: var(--accent);
+}
+
+.arcade .search-icon {
+  color: var(--text-secondary);
+  font-size: 19px;
+  line-height: 1;
+}
+
+.arcade .search-box input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 11px;
+}
+
+.arcade .search-box input::placeholder {
+  color: var(--text-secondary);
+}
+
+.arcade .clear-search {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.arcade .random-add {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  margin: 9px 0 10px;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--accent), transparent 65%);
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 10px;
+  font-weight: 850;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.arcade .random-add:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent), transparent 82%);
+  border-color: var(--accent);
+}
+
+.arcade .random-add:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.arcade .random-add-icon {
+  font-size: 14px;
+}
+
+.arcade .random-add-arrow {
+  margin-left: auto;
+  font-size: 14px;
+}
+
+.arcade .library-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.arcade .library-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  flex-shrink: 0;
+}
+
+.arcade .library-item:hover:not(:disabled) {
+  background: var(--hover-bg);
+  border-color: var(--border);
+}
+
+.arcade .library-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.arcade .library-image,
+.arcade .library-image-placeholder {
+  width: 62px;
+  height: 30px;
+  object-fit: cover;
+  border-radius: 5px;
+  flex-shrink: 0;
+  background: var(--input-bg);
+}
+
+.arcade .library-image-placeholder {
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+
+.arcade .library-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arcade .add-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--hover-bg);
+  color: var(--text-secondary);
+  font-size: 16px;
+  transition: all 0.16s ease;
+}
+
+.arcade .library-item:hover:not(:disabled) .add-icon {
+  background: var(--accent);
+  color: white;
+}
+
+.arcade .library-empty {
+  padding: 20px 10px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.arcade button {
+  font-family: inherit;
+}
+
+.arcade button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* =========================================
+   GLOBAL MATERIAL SYSTEM
+========================================= */
+
+/* LIQUID GLASS */
+
+:root[data-material="liquid-glass"] .arcade .hero-stats,
+:root[data-material="liquid-glass"] .arcade .wheel-panel,
+:root[data-material="liquid-glass"] .arcade .side-card,
+:root[data-material="liquid-glass"] .arcade .winner-card {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(28px) saturate(145%);
+  -webkit-backdrop-filter: blur(28px) saturate(145%);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+:root[data-material="liquid-glass"] .arcade .mode-switch,
+:root[data-material="liquid-glass"] .arcade .search-box {
+  background: rgba(0, 0, 0, 0.16);
+  border-color: rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(16px);
+}
+
+:root[data-material="liquid-glass"] .arcade .entry {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+:root[data-material="liquid-glass"] .arcade .entry:hover,
+:root[data-material="liquid-glass"] .arcade .library-item:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.075);
+}
+
+:root[data-material="liquid-glass"] .arcade .reset-button,
+:root[data-material="liquid-glass"] .arcade .status-pill {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* ACRYLIC */
+
+:root[data-material="acrylic"] .arcade .hero-stats,
+:root[data-material="acrylic"] .arcade .wheel-panel,
+:root[data-material="acrylic"] .arcade .side-card,
+:root[data-material="acrylic"] .arcade .winner-card {
+  background: color-mix(in srgb, var(--card-bg) 76%, transparent);
+  border-color: var(--border);
+  backdrop-filter: blur(32px) saturate(120%);
+  -webkit-backdrop-filter: blur(32px) saturate(120%);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.13);
+}
+
+:root[data-material="acrylic"] .arcade .mode-switch,
+:root[data-material="acrylic"] .arcade .search-box {
+  background: color-mix(in srgb, var(--input-bg) 82%, transparent);
+  backdrop-filter: blur(20px);
+}
+
+:root[data-material="acrylic"] .arcade .entry {
+  background: color-mix(in srgb, var(--hover-bg) 75%, transparent);
+}
+
+:root[data-material="acrylic"] .arcade .entry:hover,
+:root[data-material="acrylic"] .arcade .library-item:hover:not(:disabled) {
+  background: var(--hover-bg);
+}
+
+:root[data-material="acrylic"] .arcade .reset-button,
+:root[data-material="acrylic"] .arcade .status-pill {
+  background: color-mix(in srgb, var(--hover-bg) 85%, transparent);
+}
+
+/* SOLID */
+
+:root[data-material="solid"] .arcade .hero-stats,
+:root[data-material="solid"] .arcade .wheel-panel,
+:root[data-material="solid"] .arcade .side-card,
+:root[data-material="solid"] .arcade .winner-card {
+  background: var(--card-bg);
+  border-color: var(--border);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.08);
+}
+
+:root[data-material="solid"] .arcade .mode-switch,
+:root[data-material="solid"] .arcade .search-box {
+  background: var(--input-bg);
+  backdrop-filter: none;
+}
+
+:root[data-material="solid"] .arcade .entry {
+  background: var(--hover-bg);
+}
+
+:root[data-material="solid"] .arcade .entry:hover {
+  background: var(--input-bg);
+}
+
+:root[data-material="solid"] .arcade .reset-button,
+:root[data-material="solid"] .arcade .status-pill {
+  background: var(--hover-bg);
+}
+
+/* GLOW */
+
+:root[data-material="glow"] .arcade .hero-stats,
+:root[data-material="glow"] .arcade .wheel-panel,
+:root[data-material="glow"] .arcade .side-card,
+:root[data-material="glow"] .arcade .winner-card {
+  background: color-mix(in srgb, var(--card-bg) 82%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--border));
+  backdrop-filter: blur(16px) saturate(130%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+  box-shadow:
+    0 0 22px color-mix(in srgb, var(--accent) 7%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.035);
+}
+
+:root[data-material="glow"] .arcade .mode-switch,
+:root[data-material="glow"] .arcade .search-box {
+  background: color-mix(in srgb, var(--input-bg) 85%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--border));
+}
+
+:root[data-material="glow"] .arcade .entry {
+  background: color-mix(in srgb, var(--hover-bg) 80%, transparent);
+}
+
+:root[data-material="glow"] .arcade .entry:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+:root[data-material="glow"] .arcade .reset-button,
+:root[data-material="glow"] .arcade .status-pill {
+  background: color-mix(in srgb, var(--card-bg) 80%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 20%, var(--border));
+}
+
+/* SHARED INTERACTIONS */
+
+.arcade .hero-stats,
+.arcade .wheel-panel,
+.arcade .side-card,
+.arcade .winner-card,
+.arcade .entry,
+.arcade .reset-button,
+.arcade .status-pill,
+.arcade .search-box {
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.arcade .wheel-label {
+  color: #fff;
+}
+
+.arcade .center-ring {
+  background: radial-gradient(circle at 30% 20%, #282832, #101014 75%);
+}
+
+.arcade .center-brand {
+  color: #fff;
+}
+
+.arcade .spin-button,
+.arcade .winner-badge,
+.arcade .play-button {
+  color: #fff;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 1100px) {
+  .arcade .main-layout {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 16px;
+  }
+
+  .arcade .wheel-panel {
+    padding: 16px;
+  }
+
+  .arcade .side-card {
+    padding: 12px;
+  }
+
+  .arcade .wheel-label {
+    font-size: 9px;
+  }
+
+  .arcade .wheel-label img {
+    width: 30px;
+    height: 18px;
+  }
+}
+
+@media (max-height: 800px) {
+  .arcade .hero {
+    margin-bottom: 10px;
+  }
+
+  .arcade .hero-stats {
+    padding: 10px 16px;
+  }
+
+  .arcade .mode-switch {
+    margin-top: 10px;
+  }
+
+  .arcade .wheel-panel {
+    padding: 12px;
+  }
+
+  .arcade .wheel-stage {
+    width: min(100%, 360px, calc(100dvh - 390px));
+    margin: 8px auto;
+  }
+
+  .arcade .spin-button {
+    min-height: 44px;
+  }
+
+  .arcade .sidebar {
+    gap: 8px;
+  }
+
+  .arcade .side-card {
+    padding: 11px;
+  }
+
+  .arcade .side-card-header {
+    margin-bottom: 8px;
+  }
+
+  .arcade .entry {
+    padding: 5px;
+  }
+
+  .arcade .entry-image,
+  .arcade .entry-image-placeholder {
+    width: 48px;
+    height: 26px;
+  }
+
+  .arcade .entry-list {
+    max-height: 110px;
+  }
+
+  .arcade .library-card {
+    min-height: 160px;
+  }
+}
+
+@media (max-width: 850px) {
+  .arcade {
+    height: auto;
+    max-height: none;
+    min-height: 0;
+  }
+
+  .arcade .main-layout {
+    flex: initial;
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .arcade .wheel-panel {
+    height: auto;
+    min-height: 0;
+  }
+
+  .arcade .sidebar {
+    height: auto;
+    overflow: visible;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .arcade .sidebar > .side-card:not(.library-card) {
+    overflow: visible;
+  }
+
+  .arcade .entry-list {
+    max-height: 240px;
+  }
+
+  .arcade .library-card {
+    min-height: 360px;
+  }
+
+  .arcade .library-list {
+    max-height: 390px;
+  }
+
+  .arcade .hero {
+    align-items: flex-start;
+  }
+
+  .arcade .wheel-stage {
+    width: min(100%, 440px);
+  }
+}
+
+@media (max-width: 580px) {
+  .arcade .hero {
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .arcade .hero-stats {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .arcade .wheel-panel {
+    padding: 15px;
+    border-radius: 14px;
+  }
+
+  .arcade .sidebar {
+    grid-template-columns: 1fr;
+  }
+
+  .arcade .wheel-stage {
+    width: min(100%, 380px);
+    margin-top: 20px;
+  }
+
+  .arcade .wheel-label {
+    font-size: 8px;
+    padding-left: 8%;
+  }
+
+  .arcade .wheel-label img {
+    width: 24px;
+    height: 15px;
+  }
+
+  .arcade .center-star {
+    font-size: 15px;
+  }
+
+  .arcade .center-brand {
+    font-size: 7px;
+  }
+
+  .arcade .center-sub {
+    font-size: 5px;
+  }
+
+  .arcade .winner-content {
+    align-items: flex-start;
+  }
+
+  .arcade .winner-image {
+    width: 100px;
+  }
+
+  .arcade .winner-info h2 {
+    font-size: 15px;
+  }
+
+  .arcade .spin-button {
+    font-size: 9px;
+    letter-spacing: 0.5px;
+    gap: 7px;
+    padding: 10px;
+  }
+
+  .arcade .spin-button-arrow {
+    right: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arcade *,
+  .arcade *::before,
+  .arcade *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* =========================================
+   WINNER — SEPARATE SCROLL SECTION
+========================================= */
+
+.arcade .main-layout {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+/* Winner sits below the wheel and sidebar */
+.arcade .winner-card {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: none;
+  margin-top: 16px;
+  max-height: 240px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* Keep winner content compact */
+.arcade .winner-content {
+  min-width: 0;
+}
+
+.arcade .winner-info {
+  min-width: 0;
+}
+
+/* Let the page scroll naturally */
+.arcade {
+  height: auto;
+  max-height: none;
+  min-height: 100%;
+  overflow: visible;
+}
+
+/* Mobile */
+@media (max-width: 850px) {
+  .arcade .main-layout {
+    flex: initial;
+  }
+
+  .arcade .winner-card {
+    max-height: none;
+  }
+}

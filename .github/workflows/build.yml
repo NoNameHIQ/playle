@@ -1,4 +1,3 @@
-
 name: Build PLAYLE
 
 on:
@@ -21,6 +20,7 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    environment: update
 
     steps:
       - name: Checkout
@@ -39,6 +39,9 @@ jobs:
         run: npm ci
 
       - name: Build PLAYLE
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         run: npm run tauri build
 
       - name: Upload Windows build
@@ -48,4 +51,5 @@ jobs:
           path: |
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/*/*.sig
           if-no-files-found: warn

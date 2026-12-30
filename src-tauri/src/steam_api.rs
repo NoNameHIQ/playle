@@ -9,7 +9,7 @@ const STEAM_API: &str = "https://api.steampowered.com";
 static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
     reqwest::Client::builder()
         .timeout(Duration::from_secs(20))
-        .user_agent("Playle/0.1 (Windows desktop Steam companion)")
+        .user_agent("PLAYLE/0.4.0 (Steam companion)")
         .build()
         .expect("failed to build http client")
 });
@@ -220,33 +220,46 @@ struct AppDetailsInner {
 #[derive(Debug, Clone, Deserialize)]
 struct AppDetailsData {
     #[serde(rename = "type")]
-    _type: Option<String>,
+    game_type: Option<String>,
+
     name: String,
+
     #[serde(rename = "short_description")]
     short_description: Option<String>,
+
     #[serde(rename = "header_image")]
     header_image: Option<String>,
+
     #[serde(rename = "price_overview")]
     price_overview: Option<PriceOverview>,
+
     #[serde(rename = "is_free")]
     is_free: Option<bool>,
+
     genres: Option<Vec<NamedItem>>,
     developers: Option<Vec<String>>,
     publishers: Option<Vec<String>>,
+
     #[serde(rename = "release_date")]
     release_date: Option<ReleaseDate>,
+
     #[serde(rename = "metacritic")]
     metacritic: Option<Metacritic>,
+
     #[serde(rename = "recommendations")]
     recommendations: Option<Recommendations>,
+
     #[serde(rename = "supported_languages")]
     supported_languages: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 struct PriceOverview {
+    initial: i64,
+
     #[serde(rename = "final_formatted")]
     final_formatted: String,
+
     #[serde(rename = "discount_percent")]
     discount_percent: u8,
 }
@@ -308,6 +321,9 @@ pub async fn get_app_details(
         d.price_overview.as_ref().map(|p| p.final_formatted.clone())
     };
 
+    let release_date = d.release_date.as_ref().map(|r| r.date.clone());
+    let release_year = extract_release_year(d.release_date.as_ref());
+
     Ok(GameDetails {
         app_id,
         name: d.name.clone(),
@@ -315,26 +331,32 @@ pub async fn get_app_details(
         short_description: d.short_description.clone(),
         price,
         discount_percent: d.price_overview.as_ref().map(|p| p.discount_percent),
-        genres: d
-            .genres
+
+        // PLAYLE Daily
+        base_price: d.price_overview.as_ref().map(|p| p.initial),
+        is_free: d.is_free.unwrap_or(false),
+        game_type: d.game_type.clone(),
+        release_year,
+
+        genres: d.genres
             .as_ref()
             .map(|g| g.iter().map(|x| x.description.clone()).collect())
             .unwrap_or_default(),
+
         developers: d.developers.clone().unwrap_or_default(),
         publishers: d.publishers.clone().unwrap_or_default(),
-        release_date: d.release_date.as_ref().map(|r| r.date.clone()),
+        release_date,
+
         metacritic_score: d.metacritic.as_ref().and_then(|m| {
-            m.score
-                .as_ref()
-                .map(|v| {
-                    if let Some(n) = v.as_u64() {
-                        n.to_string()
-                    } else {
-                        v.as_str().unwrap_or("").to_string()
-                    }
-                })
-                .filter(|s| !s.is_empty())
+            m.score.as_ref().map(|v| {
+                if let Some(n) = v.as_u64() {
+                    n.to_string()
+                } else {
+                    v.as_str().unwrap_or("").to_string()
+                }
+            }).filter(|s| !s.is_empty())
         }),
+
         recommendations_total: d.recommendations.as_ref().and_then(|r| r.total),
         supported_languages: d.supported_languages.clone(),
     })
@@ -598,27 +620,6 @@ pub async fn get_playtime(
         .unwrap_or(0))
 }
 
-// ---------- Launch ----------
-
-pub fn launch_game(app_id: u32) -> Result<(), String> {
-    let url = format!("steam://rungameid/{}", app_id);
-    let mut cmd = std::process::Command::new("cmd");
-
-    cmd.args(["/c", "start", "", &url]);
-
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        cmd.creation_flags(CREATE_NO_WINDOW);
-    }
-
-    cmd.spawn()
-        .map_err(|e| format!("failed to launch: {}", e))?;
-
-    Ok(())
-}
-
 // ---------- Top sellers ----------
 
 #[derive(Deserialize)]
@@ -768,4 +769,19 @@ pub async fn get_owned_games_public(
             }
         })
         .collect())
+}
+
+fn extract_release_year(date: Option<&ReleaseDate>) -> Option<u16> {
+    let date = date?.date.trim();
+
+    date.split_whitespace()
+        .find_map(|part| {
+            let year = part.trim_matches(|c: char| !c.is_ascii_digit());
+
+            if year.len() == 4 {
+                year.parse::<u16>().ok()
+            } else {
+                None
+            }
+        })
 }

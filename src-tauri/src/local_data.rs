@@ -66,41 +66,6 @@ pub fn save_config(cfg: &PlayleConfig) -> Result<(), String> {
     std::fs::write(config_path(), json).map_err(|e| e.to_string())
 }
 
-/// Find the Steam install path: registry first, then common locations.
-pub fn detect_steam_path() -> Option<PathBuf> {
-    registry_steam_path()
-        .into_iter()
-        .chain(
-            [
-                r"C:\Program Files (x86)\Steam",
-                r"C:\Program Files\Steam",
-                r"D:\Steam",
-                r"E:\Steam",
-            ]
-            .map(PathBuf::from),
-        )
-        .find(|p| p.join("steamapps").exists())
-}
-
-fn registry_steam_path() -> Option<PathBuf> {
-    let mut cmd = std::process::Command::new("reg");
-    cmd.args(["query", r"HKCU\Software\Valve\Steam", "/v", "SteamPath"]);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        cmd.creation_flags(CREATE_NO_WINDOW);
-    }
-    let output = cmd.output().ok()?;
-    String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .find(|l| l.contains("SteamPath"))
-        .and_then(|l| l.split_once("REG_SZ"))
-        .map(|(_, v)| v.trim())
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-}
-
 // ---------- VDF / ACF parsing ----------
 
 enum Vdf {

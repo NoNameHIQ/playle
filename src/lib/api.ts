@@ -1,3 +1,4 @@
+
 import { invoke } from "@tauri-apps/api/core";
 import { get } from "svelte/store";
 import { currency, getCurrencyCountryCode } from "./store";
@@ -38,6 +39,13 @@ export interface GameDetails {
   short_description: string | null;
   price: string | null;
   discount_percent: number | null;
+
+  // PLAYLE Daily comparison fields
+  base_price: number | null;
+  is_free: boolean;
+  game_type: string | null;
+  release_year: number | null;
+
   genres: string[];
   developers: string[];
   publishers: string[];
@@ -105,6 +113,13 @@ export const getGameDetails = (appId: number) =>
   invoke<GameDetails>("get_game_details", {
     appId,
     countryCode: getSelectedCountryCode(),
+  });
+
+// PLAYLE Daily always uses US pricing for consistent comparisons.
+export const getDailyGameDetails = (appId: number) =>
+  invoke<GameDetails>("get_game_details", {
+    appId,
+    countryCode: "us",
   });
 
 export const getLibrary = () => invoke<OwnedGame[]>("get_library");

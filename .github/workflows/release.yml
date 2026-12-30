@@ -6,13 +6,57 @@ on:
       - "v*"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+env:
+  RELEASE_BODY: |
+    # PLAYLE ${{ github.ref_name }}
+
+    A major update focused on customization, new features, and Linux compatibility.
+
+    ## Added
+    - **PLAYLE Daily** — a daily Steam game guessing game.
+    - **Session Tracker** — track active gaming sessions and elapsed playtime.
+    - New themes and visual customization options.
+    - New UI materials: Liquid Glass, Acrylic, Solid, and Glow.
+    - Linux support.
+
+    ## Improved
+    - Global theme system.
+    - Appearance settings with customizable themes, accent colors, and materials.
+    - Library and game detection.
+    - UI animations and visual consistency.
+    - Steam Store navigation.
+
+    ## Linux Compatibility
+    Tested on Ubuntu 24.04.
+
+    Verified features:
+    - Steam library detection.
+    - Game launching.
+    - Session Tracker.
+    - Discover.
+    - My Wave.
+    - PLAYLE Daily.
+    - Wishlist.
+    - Appearance settings.
+    - Language and currency settings.
+    - Steam Store navigation.
+
+    ## Notes
+    - UI Scale customization is unfinished and planned for a future 0.4.x release.
+    - Dota 2 may not appear in the library due to Steam API behavior.
+
+    ---
+
+    **PLAYLE by NonameHIQ**
+
 jobs:
   release:
     name: Build and publish Windows release
     runs-on: windows-latest
     environment: update
-    permissions: 
-      contents: write
 
     steps:
       - name: Checkout
@@ -42,10 +86,53 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "PLAYLE ${{ github.ref_name }}"
-          releaseBody: |
-            ## PLAYLE ${{ github.ref_name }}
-
-            See the release assets to download and install PLAYLE.
+          releaseBody: ${{ env.RELEASE_BODY }}
           releaseDraft: false
           prerelease: false
           uploadUpdaterJson: true
+
+  linux:
+    name: Build and publish Linux release
+    runs-on: ubuntu-24.04
+    needs: release
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            xdg-utils
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build and publish PLAYLE Linux
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "PLAYLE ${{ github.ref_name }}"
+          releaseBody: ${{ env.RELEASE_BODY }}
+          releaseDraft: false
+          prerelease: false
+          uploadUpdaterJson: false

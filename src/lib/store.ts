@@ -49,6 +49,144 @@ let _config: PlayleConfig | null = null;
 let _wishlist: WishlistEntry[] = [];
 let _wishlistLoaded = false;
 
+export type Theme =
+  | "dark"
+  | "light"
+  | "cherry"
+  | "midnight"
+  | "oled"
+  | "dracula"
+  | "nord"
+  | "tokyo-night"
+  | "catppuccin"
+  | "forest"
+  | "crimson"
+  | "sunset"
+  | "cyberpunk"
+  | "rose-pine"
+  | "gruvbox"
+  | "deep-ocean"
+  | "ember"
+  | "vaporwave"
+  | "solarized-dark"
+  | "material-dark"
+  | "system";
+
+export type Material =
+  | "default"
+  | "liquid-glass"
+  | "acrylic"
+  | "solid"
+  | "glow";
+
+const DEFAULT_THEME: Theme = "dark";
+const DEFAULT_MATERIAL: Material = "default";
+
+export const theme = writable<Theme>(DEFAULT_THEME);
+export const material = writable<Material>(DEFAULT_MATERIAL);
+
+const validThemes: Theme[] = [
+  "dark",
+  "light",
+  "cherry",
+  "midnight",
+  "oled",
+  "dracula",
+  "nord",
+  "tokyo-night",
+  "catppuccin",
+  "forest",
+  "crimson",
+  "sunset",
+  "cyberpunk",
+  "rose-pine",
+  "gruvbox",
+  "deep-ocean",
+  "ember",
+  "vaporwave",
+  "solarized-dark",
+  "material-dark",
+  "system",
+];
+
+const validMaterials: Material[] = [
+  "default",
+  "liquid-glass",
+  "acrylic",
+  "solid",
+  "glow",
+];
+
+export function initTheme() {
+  if (typeof localStorage === "undefined") return;
+
+  const saved = localStorage.getItem("playle-theme");
+
+  const value = validThemes.includes(saved as Theme)
+    ? (saved as Theme)
+    : DEFAULT_THEME;
+
+  theme.set(value);
+  document.documentElement.dataset.theme = value;
+
+  if (value === "system") {
+    applySystemTheme();
+  }
+}
+
+export function setTheme(value: Theme) {
+  theme.set(value);
+
+  if (typeof localStorage !== "undefined") {
+    localStorage.setItem("playle-theme", value);
+  }
+
+  if (typeof document !== "undefined") {
+    document.documentElement.dataset.theme = value;
+
+    if (value === "system") {
+      applySystemTheme();
+    }
+  }
+}
+
+function applySystemTheme() {
+  if (typeof window === "undefined") return;
+
+  const prefersLight = window.matchMedia(
+    "(prefers-color-scheme: light)"
+  ).matches;
+
+  document.documentElement.dataset.theme = prefersLight
+    ? "light"
+    : "dark";
+}
+
+export function initMaterial() {
+  if (typeof localStorage === "undefined") return;
+
+  const saved = localStorage.getItem("playle-material");
+
+  const value = validMaterials.includes(saved as Material)
+    ? (saved as Material)
+    : DEFAULT_MATERIAL;
+
+  material.set(value);
+  document.documentElement.dataset.material = value;
+}
+
+export function setMaterial(value: Material) {
+  material.set(value);
+
+  if (typeof localStorage !== "undefined") {
+    localStorage.setItem("playle-material", value);
+  }
+
+  if (typeof document !== "undefined") {
+    document.documentElement.dataset.material = value;
+  }
+}
+
 export function initLanguage() {
   language.set(getSavedLanguage());
 }

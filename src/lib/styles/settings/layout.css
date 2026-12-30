@@ -1,0 +1,32 @@
+.about-hero { display: flex; align-items: center; gap: 14px; padding: 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--card-bg); }
+  .about-logo { display: grid; width: 49px; height: 49px; flex-shrink: 0; place-items: center; border-radius: 14px; background: var(--accent); color: white; font-size: 24px; font-weight: 900; box-shadow: 0 5px 22px var(--accent-soft); }
+  .about-hero h3 { margin: 0; font-size: 17px; font-weight: 900; letter-spacing: 1px; }
+  .about-hero h3 span { margin-left: 8px; color: var(--text-muted); font-size: 8px; letter-spacing: 1.2px; }
+  .about-hero p { margin: 5px 0 0; color: var(--text-secondary); font-size: 10px; }
+  .about-version { margin-left: auto; padding: 6px 9px; border: 1px solid var(--border); border-radius: 7px; color: var(--text-secondary); font-family: monospace; font-size: 10px; }
+
+  .about-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .about-row:first-child { padding-top: 0; }
+  .about-row:last-child { padding-bottom: 0; border-bottom: 0; }
+  .about-row span { color: var(--text-secondary); font-size: 10px; }
+  .about-row strong { font-size: 10px; font-weight: 750; text-align: right; }
+
+  .privacy-card { display: flex; align-items: flex-start; gap: 12px; padding: 15px; border: 1px solid var(--border); border-radius: 11px; background: var(--hover-bg); }
+  .privacy-card > span { font-size: 18px; }
+  .privacy-card strong { font-size: 11px; }
+  .privacy-card p { margin: 6px 0 0; color: var(--text-secondary); font-size: 10px; line-height: 1.7; }
+  code { padding: 2px 5px; border-radius: 4px; background: var(--input-bg); color: var(--accent-text); font-size: 9px; overflow-wrap: anywhere; }
+
+  .loading-panel { display: flex; min-height: 300px; flex-direction: column; align-items: center; justify-content: center; gap: 13px; border: 1px solid var(--border); border-radius: 14px; background: var(--card-bg); }
+  .loading-panel p { margin: 0; color: var(--text-secondary); font-size: 11px; }
+  .loader, .button-spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+  .error-message { display: flex; align-items: center; gap: 8px; padding: 11px 13px; margin-top: 13px; border: 1px solid rgba(239,68,68,.25); border-radius: 9px; background: rgba(239,68,68,.07); color: #ef7777; font-size: 10px; }
+  .error-message span { display: grid; width: 17px; height: 17px; place-items: center; border-radius: 50%; background: rgba(239,68,68,.15); font-weight: 900; }
+
+  .settings-footer { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding-top: 20px; }
+  .footer-status { display: flex; align-items: center; gap: 9px; color: var(--text-secondary); font-size: 10px; }
+  .status-dot { width: 6px; height: 6px; }
+  .save-button { display: flex; min-width: 155px; align-items: center; justify-content: center; gap: 9px; padding: 12px 18px; border: 0; border-radius: 9px; background: var(--accent); color: white; font-size: 11px; font-weight: 800; cursor: pointer; transition: .2s; }
+  .save-button:hover:not(:disabled) { transform: translateY(-1px); background: var(--accent-hover); box-shadow: 0 6px 18px var(--accent-soft); }
+  .save-button:disabled { opacity: .55; cursor: not-allowed; }
+  .button-spinner { width: 12px; height: 12px; border-color: #ffffff55; border-top-color: white; }

@@ -1,0 +1,590 @@
+/* =========================================
+   PLAYLE — Discover components
+   ========================================= */
+
+/* Eyebrow / overline */
+
+.playle-eyebrow {
+  display: block;
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+/* =========================================
+   SEARCH
+   ========================================= */
+
+.playle-search {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 32px;
+}
+
+.playle-input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: 15px;
+  outline: none;
+
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background 220ms ease;
+}
+
+.playle-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.playle-input::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.7;
+}
+
+/* =========================================
+   BUTTONS
+   ========================================= */
+
+.playle-button {
+  padding: 12px 24px;
+  border-radius: 10px;
+  border: none;
+
+  background: var(--accent);
+  color: #fff;
+
+  font-size: 14px;
+  font-weight: 700;
+
+  cursor: pointer;
+  white-space: nowrap;
+
+  transition:
+    background 180ms ease,
+    opacity 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.playle-button:hover:not(:disabled) {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+.playle-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.playle-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.playle-button--secondary {
+  background: var(--hover-bg);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+
+  padding: 9px 14px;
+  font-size: 12px;
+}
+
+.playle-button--secondary:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--card-bg);
+  box-shadow: none;
+}
+
+/* =========================================
+   SECTION HEADERS
+   ========================================= */
+
+.playle-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.playle-section-title {
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--text);
+  margin: 0 0 5px;
+  letter-spacing: -0.4px;
+}
+
+.playle-section-description {
+  color: var(--text-secondary);
+  font-size: 13px;
+  margin: 0;
+}
+
+.playle-count {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+
+  padding: 7px 11px;
+  white-space: nowrap;
+}
+
+/* =========================================
+   DISCOVER PAGE LAYOUT
+   ========================================= */
+
+.discover {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.discover .hero {
+  margin-bottom: 28px;
+}
+
+.discover h1 {
+  font-size: 30px;
+  font-weight: 800;
+  margin: 0 0 8px;
+  color: var(--text);
+  letter-spacing: -0.8px;
+}
+
+.discover .subtitle {
+  color: var(--text-secondary);
+  font-size: 15px;
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .discover h1 {
+    font-size: 25px;
+  }
+}
+
+/* =========================================
+   RESPONSIVE CARD GRID
+   ========================================= */
+
+.playle-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  justify-content: center;
+  align-items: stretch;
+}
+
+@media (max-width: 1000px) {
+  .playle-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 750px) {
+  .playle-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .playle-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================
+   LOADING
+   ========================================= */
+
+.playle-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 70px 20px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.playle-spinner {
+  width: 18px;
+  height: 18px;
+
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+
+  animation: playle-spin 0.8s linear infinite;
+}
+
+@keyframes playle-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =========================================
+   EMPTY STATE
+   ========================================= */
+
+.playle-empty {
+  text-align: center;
+  padding: 70px 20px;
+  color: var(--text-secondary);
+}
+
+.playle-empty-icon {
+  font-size: 38px;
+  color: var(--accent-text);
+  margin-bottom: 12px;
+}
+
+.playle-empty-title {
+  color: var(--text);
+  font-size: 17px;
+  margin: 0 0 7px;
+}
+
+.playle-empty-description {
+  font-size: 13px;
+  margin: 0;
+}
+
+/* =========================================
+   ERROR STATE
+   ========================================= */
+
+.playle-error {
+  background: rgba(244, 67, 54, 0.06);
+  border: 1px solid rgba(244, 67, 54, 0.25);
+  border-radius: 12px;
+  padding: 24px;
+  text-align: center;
+}
+
+.playle-error-message {
+  margin: 0 0 8px;
+  color: #ef5350;
+}
+
+.playle-error-details {
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.playle-error-hint {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* =========================================
+   MATERIAL INTEGRATION
+   ========================================= */
+
+/* Search surface */
+
+.discover .playle-search--surface {
+  padding: 8px;
+  border-radius: calc(var(--radius) + 2px);
+
+  background: color-mix(
+    in srgb,
+    var(--material-background) var(--material-opacity),
+    transparent
+  );
+
+  border: 1px solid var(--material-border);
+  box-shadow: var(--material-shadow);
+
+  backdrop-filter: blur(var(--material-blur));
+  -webkit-backdrop-filter: blur(var(--material-blur));
+
+  transition:
+    background 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+/* Search input — structural solid surface */
+
+.discover .playle-input {
+  background: var(--input-bg);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.discover .playle-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* Primary button — accent anchor */
+
+.discover .playle-button {
+  background: var(--accent);
+  color: #fff;
+  border-radius: var(--radius);
+}
+
+.discover .playle-button:hover:not(:disabled) {
+  background: var(--accent-hover);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent),
+    0 4px 14px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+/* Secondary button — neutral solid */
+
+.discover .playle-button--secondary {
+  background: var(--hover-bg);
+  border-color: var(--border);
+  color: var(--text-secondary);
+  box-shadow: none;
+}
+
+.discover .playle-button--secondary:hover:not(:disabled) {
+  background: var(--card-bg);
+  color: var(--text);
+}
+
+/* Section header surface */
+
+.discover .playle-section-header--surface {
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  margin-bottom: 18px;
+
+  background: color-mix(
+    in srgb,
+    var(--material-background) var(--material-opacity),
+    transparent
+  );
+
+  border: 1px solid var(--material-border);
+  box-shadow: var(--material-shadow);
+
+  backdrop-filter: blur(var(--material-blur));
+  -webkit-backdrop-filter: blur(var(--material-blur));
+
+  transition:
+    background 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+/* Count badge — compact solid */
+
+.discover .playle-count {
+  background: var(--hover-bg);
+  color: var(--accent-text);
+  border-color: var(--border);
+}
+
+/* Loading */
+
+.discover .playle-spinner {
+  border-color: var(--border);
+  border-top-color: var(--accent);
+}
+
+/* Empty state */
+
+.discover .playle-empty-icon {
+  color: var(--accent-text);
+}
+
+/* Error */
+
+.discover .playle-error {
+  background: color-mix(in srgb, #ef4444 6%, var(--card-bg));
+  border-color: color-mix(in srgb, #ef4444 25%, var(--border));
+}
+
+/* =========================================
+   GLOW MATERIAL — DISCOVER ACCENTS
+   ========================================= */
+
+/* Glow belongs to interaction, not every surface */
+
+:root[data-material="glow"] .discover .playle-button:hover:not(:disabled) {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent),
+    0 0 18px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* =========================================
+   SMOOTH THEME CHANGES
+   ========================================= */
+
+.discover,
+.discover .playle-input,
+.discover .playle-button,
+.discover .playle-count,
+.discover .playle-search--surface,
+.discover .playle-section-header--surface {
+  transition:
+    background-color 220ms ease,
+    color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+/* =========================================
+   RESPONSIVE
+   ========================================= */
+
+@media (max-width: 600px) {
+  .playle-search {
+    flex-direction: column;
+  }
+
+  .playle-search .playle-button {
+    width: 100%;
+  }
+
+  .playle-section-header {
+    align-items: flex-start;
+  }
+
+  .playle-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+
+  .discover .playle-search--surface {
+    padding: 8px;
+  }
+
+  .discover .playle-section-header--surface {
+    padding: 14px;
+  }
+}
+
+/* =========================================
+   DISCOVER — MATERIAL SURFACES
+========================================= */
+
+/* LIQUID GLASS */
+
+:root[data-material="liquid-glass"] .discover .playle-search--surface,
+:root[data-material="liquid-glass"] .discover .playle-section-header--surface {
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 8px 32px rgba(0, 0, 0, 0.12);
+
+  backdrop-filter: blur(28px) saturate(145%);
+  -webkit-backdrop-filter: blur(28px) saturate(145%);
+}
+
+:root[data-material="liquid-glass"] .discover .playle-input {
+  background: rgba(0, 0, 0, 0.13);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+:root[data-material="liquid-glass"] .discover .playle-input:focus {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: var(--accent);
+}
+
+/* ACRYLIC */
+
+:root[data-material="acrylic"] .discover .playle-search--surface,
+:root[data-material="acrylic"] .discover .playle-section-header--surface {
+  background: color-mix(in srgb, var(--card-bg) 68%, transparent);
+  border-color: color-mix(in srgb, var(--text) 10%, transparent);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.10);
+
+  backdrop-filter: blur(32px) saturate(125%);
+  -webkit-backdrop-filter: blur(32px) saturate(125%);
+}
+
+:root[data-material="acrylic"] .discover .playle-input {
+  background: color-mix(in srgb, var(--input-bg) 75%, transparent);
+  border-color: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+/* SOLID */
+
+:root[data-material="solid"] .discover .playle-search--surface,
+:root[data-material="solid"] .discover .playle-section-header--surface {
+  background: var(--card-bg);
+  border-color: var(--border);
+  box-shadow: none;
+
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:root[data-material="solid"] .discover .playle-input {
+  background: var(--input-bg);
+  border-color: var(--border);
+}
+
+/* GLOW */
+
+:root[data-material="glow"] .discover .playle-search--surface,
+:root[data-material="glow"] .discover .playle-section-header--surface {
+  background: color-mix(in srgb, var(--card-bg) 72%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--border));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--accent) 8%, transparent),
+    0 4px 24px rgba(0, 0, 0, 0.12);
+
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+:root[data-material="glow"] .discover .playle-input {
+  background: color-mix(in srgb, var(--input-bg) 82%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--border));
+}
+
+/* SHARED INTERACTIONS */
+
+.discover .playle-search--surface:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--material-border));
+}
+
+.discover .playle-section-header--surface {
+  transition:
+    background 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.discover .playle-input,
+.discover .playle-button {
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discover .playle-search--surface,
+  .discover .playle-section-header--surface,
+  .discover .playle-input,
+  .discover .playle-button {
+    transition: none;
+  }
+}

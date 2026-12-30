@@ -1,6 +1,5 @@
-
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, onDestroy } from "svelte";
   import {
     getConfig,
     saveConfig,
@@ -20,13 +19,36 @@
   import { getVersion } from "@tauri-apps/api/app";
   import { check } from "@tauri-apps/plugin-updater";
   import { relaunch } from "@tauri-apps/plugin-process";
+  import "$lib/styles/settings/layout.css";
+  import "$lib/styles/settings/controls.css";
+  import "$lib/styles/settings/appearance.css";
+  import "$lib/styles/settings/about.css";
+  import "$lib/styles/settings/responsive.css";
 
   const tr = (key: Parameters<typeof t>[0]) => t(key, $language);
 
   type Theme =
-    | "dark" | "light" | "system" | "midnight" | "oled"
+    | "dark" | "light" | "system" | "midnight" | "oled" | "cherry"
     | "dracula" | "nord" | "tokyo-night" | "catppuccin"
-    | "forest" | "crimson" | "sunset";
+    | "forest" | "crimson" | "sunset" | "cyberpunk" | "rose-pine" | "gruvbox"
+    | "deep-ocean" | "ember" | "vaporwave" | "solarized-dark" | "material-dark";
+
+  type Material = "liquid-glass" | "acrylic" | "solid" | "glow";
+
+  type MaterialOption = {
+    id: Material;
+    nameKey: string;
+    descriptionKey: string;
+    blur: number;
+    opacity: number;
+  };
+
+  const materials: MaterialOption[] = [
+    { id: "liquid-glass", nameKey: "settings.materialLiquidGlass", descriptionKey: "settings.materialLiquidGlassDescription", blur: 18, opacity: 72 },
+    { id: "acrylic", nameKey: "settings.materialAcrylic", descriptionKey: "settings.materialAcrylicDescription", blur: 24, opacity: 82 },
+    { id: "solid", nameKey: "settings.materialSolid", descriptionKey: "settings.materialSolidDescription", blur: 0, opacity: 100 },
+    { id: "glow", nameKey: "settings.materialGlow", descriptionKey: "settings.materialGlowDescription", blur: 12, opacity: 68 }
+  ];
 
   type ThemeOption = {
     id: Theme;
@@ -38,6 +60,7 @@
   const themes: ThemeOption[] = [
     { id: "dark", name: "Dark", description: "theme.dark", colors: ["#0f0f13", "#18181f", "#7c6cff"] },
     { id: "light", name: "Light", description: "theme.light", colors: ["#f5f5f8", "#ffffff", "#6b5cff"] },
+    { id: "cherry", name: "Cherry Blossom", description: "theme.cherry", colors: ["#fff1f5", "#ffffff", "#e11d48"] },
     { id: "system", name: "System", description: "theme.system", colors: ["#30303a", "#eeeeee", "#7c6cff"] },
     { id: "midnight", name: "Midnight", description: "theme.midnight", colors: ["#080811", "#131326", "#8b5cf6"] },
     { id: "oled", name: "OLED Black", description: "theme.oled", colors: ["#000000", "#080808", "#3b82f6"] },
@@ -47,7 +70,15 @@
     { id: "catppuccin", name: "Catppuccin", description: "theme.catppuccin", colors: ["#1e1e2e", "#313244", "#cba6f7"] },
     { id: "forest", name: "Forest", description: "theme.forest", colors: ["#101914", "#19251d", "#4ade80"] },
     { id: "crimson", name: "Crimson", description: "theme.crimson", colors: ["#140c0e", "#251418", "#ef4444"] },
-    { id: "sunset", name: "Sunset", description: "theme.sunset", colors: ["#1b1118", "#2d1b29", "#fb923c"] }
+    { id: "sunset", name: "Sunset", description: "theme.sunset", colors: ["#1b1118", "#2d1b29", "#fb923c"] },
+    { id: "cyberpunk", name: "Cyberpunk", description: "theme.cyberpunk", colors: ["#101827", "#182338", "#00e5ff"] },
+    { id: "rose-pine", name: "Rose Pine", description: "theme.rosePine", colors: ["#191724", "#26233a", "#ebbcba"] },
+    { id: "gruvbox", name: "Gruvbox", description: "theme.gruvbox", colors: ["#282828", "#3c3836", "#fe8019"] },
+    { id: "deep-ocean", name: "Deep Ocean", description: "theme.deepOcean", colors: ["#0b1926", "#13283a", "#38bdf8"] },
+    { id: "ember", name: "Ember", description: "theme.ember", colors: ["#1a1010", "#2b1717", "#ff4d4d"] },
+    { id: "vaporwave", name: "Vaporwave", description: "theme.vaporwave", colors: ["#201329", "#2e1b3d", "#f472b6"] },
+    { id: "solarized-dark", name: "Solarized Dark", description: "theme.solarizedDark", colors: ["#002b36", "#073642", "#2aa198"] },
+    { id: "material-dark", name: "Material Dark", description: "theme.materialDark", colors: ["#121212", "#1e1e1e", "#bb86fc"] }
   ];
 
   const accentPresets = [
@@ -56,12 +87,12 @@
     "#ef4444", "#ec4899", "#d946ef", "#a855f7"
   ];
 
-  const currencies: { id: Currency; name: string; symbol: string }[] = [
-    { id: "PLN", name: "Polish Złoty", symbol: "zł" },
-    { id: "EUR", name: "Euro", symbol: "€" },
-    { id: "USD", name: "US Dollar", symbol: "$" },
-    { id: "GBP", name: "British Pound", symbol: "£" },
-    { id: "BYN", name: "Belarusian Ruble", symbol: "Br" }
+  const currencies: { id: Currency; nameKey: string; symbol: string }[] = [
+    { id: "PLN", nameKey: "settings.currencyPLN", symbol: "zł" },
+    { id: "EUR", nameKey: "settings.currencyEUR", symbol: "€" },
+    { id: "USD", nameKey: "settings.currencyUSD", symbol: "$" },
+    { id: "GBP", nameKey: "settings.currencyGBP", symbol: "£" },
+    { id: "BYN", nameKey: "settings.currencyBYN", symbol: "Br" }
   ];
 
   let config = $state<PlayleConfig>({
@@ -75,11 +106,23 @@
   let saving = $state(false);
   let saved = $state(false);
   let loading = $state(true);
+  let configLoaded = $state(false);
+  let saveTimeout: ReturnType<typeof setTimeout> | null = null;
   let detected = $state<string | null>(null);
   let errorMessage = $state("");
 
   let theme = $state<Theme>("dark");
   let accentColor = $state("#7c6cff");
+  let material = $state<Material>("liquid-glass");
+  let materialIntensity = $state(72);
+  let uiScale = $state(100);
+
+  // Applied values are snapshots; UI controls edit the draft until Apply is pressed.
+  let appliedTheme = $state<Theme>("dark");
+  let appliedAccent = $state("#7c6cff");
+  let appliedMaterial = $state<Material>("liquid-glass");
+  let appliedMaterialIntensity = $state(72);
+  let appliedUiScale = $state(100);
 
   let activeTab = $state("general");
     // --- App updater ---
@@ -98,8 +141,6 @@
   let downloadedBytes = $state(0);
   let totalBytes = $state(0);
 
-  const updateText = (ru: string, en: string) =>
-    $language === "ru" ? ru : en;
 
   const sections = [
     { id: "general", icon: "⚙", title: "settings.navGeneral", description: "settings.navGeneralDescription" },
@@ -109,7 +150,15 @@
     { id: "about", icon: "ⓘ", title: "settings.navAbout", description: "settings.navAboutDescription" }
   ] as const;
 
+  const systemThemeQuery = typeof window !== "undefined"
+    ? window.matchMedia("(prefers-color-scheme: light)")
+    : null;
+  const handleSystemThemeChange = () => {
+    if (appliedTheme === "system") applyTheme(appliedTheme);
+  };
+
   onMount(async () => {
+    systemThemeQuery?.addEventListener("change", handleSystemThemeChange);
     try {
       currentVersion = await getVersion();
     } catch (error) {
@@ -122,29 +171,64 @@
       : "dark";
 
     const savedAccent = localStorage.getItem("playle-accent");
-    accentColor = savedAccent ?? themes.find((item) => item.id === theme)!.colors[2];
+    accentColor = savedAccent && /^#[0-9a-fA-F]{6}$/.test(savedAccent)
+      ? savedAccent
+      : themes.find((item) => item.id === theme)!.colors[2];
 
-    applyTheme();
+    const savedMaterial = localStorage.getItem("playle-material") as Material | null;
+    material = savedMaterial && materials.some((item) => item.id === savedMaterial)
+      ? savedMaterial
+      : "liquid-glass";
+    const savedIntensityRaw = localStorage.getItem("playle-material-intensity");
+    const savedIntensity = savedIntensityRaw === null ? NaN : Number(savedIntensityRaw);
+    materialIntensity = Number.isFinite(savedIntensity) && savedIntensity >= 0 && savedIntensity <= 100
+      ? savedIntensity
+      : materials.find((item) => item.id === material)!.opacity;
+    const savedScaleRaw = localStorage.getItem("playle-ui-scale");
+    const savedScale = savedScaleRaw === null ? NaN : Number(savedScaleRaw);
+    uiScale = Number.isFinite(savedScale) && savedScale >= 80 && savedScale <= 120
+      ? savedScale
+      : 100;
 
-    if (savedAccent) applyAccent();
+    appliedTheme = theme;
+    appliedAccent = accentColor;
+    appliedMaterial = material;
+    appliedMaterialIntensity = materialIntensity;
+    appliedUiScale = uiScale;
+
+    applyTheme(theme);
+    if (savedAccent && /^#[0-9a-fA-F]{6}$/.test(savedAccent)) applyAccent();
     else clearAccentOverride();
+    applyMaterial();
+    applyUiScale();
 
     try {
       const loaded = await getConfig();
-
       config = {
         ...loaded,
         experimental_tray: loaded.experimental_tray ?? true,
         experimental_session_tracking: loaded.experimental_session_tracking ?? true
       };
-
-      detected = await detectSteam();
+      configLoaded = true;
     } catch (error) {
       console.error("Failed to load settings:", error);
       errorMessage = tr("settings.loadError");
     } finally {
       loading = false;
     }
+
+    if (configLoaded) {
+      try {
+        detected = await detectSteam();
+      } catch (error) {
+        console.warn("Steam detection failed:", error);
+      }
+    }
+  });
+
+  onDestroy(() => {
+    systemThemeQuery?.removeEventListener("change", handleSystemThemeChange);
+    if (saveTimeout) clearTimeout(saveTimeout);
   });
 
   function changeLanguage(value: Language) {
@@ -155,9 +239,35 @@
     setCurrency(value);
   }
 
-  function applyTheme() {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("playle-theme", theme);
+  function applyTheme(value: Theme) {
+    const root = document.documentElement;
+    const effectiveTheme = value === "system"
+      ? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
+      : value;
+    root.dataset.theme = effectiveTheme;
+    root.dataset.themePreference = value;
+    localStorage.setItem("playle-theme", value);
+  }
+
+  function applyMaterial() {
+    const selected = materials.find((item) => item.id === material) ?? materials[0];
+    const root = document.documentElement;
+    root.dataset.material = material;
+    root.style.setProperty("--playle-material-blur", `${material === "solid" ? 0 : Math.round(selected.blur * materialIntensity / 72)}px`);
+    root.style.setProperty("--playle-material-opacity", `${material === "solid" ? 100 : Math.max(35, materialIntensity)}%`);
+    root.style.setProperty("--playle-material-intensity", `${materialIntensity / 100}`);
+    localStorage.setItem("playle-material", material);
+    localStorage.setItem("playle-material-intensity", String(materialIntensity));
+  }
+
+  function applyUiScale() {
+    document.documentElement.style.setProperty("--playle-ui-scale", `${uiScale}%`);
+    localStorage.setItem("playle-ui-scale", String(uiScale));
+  }
+
+  function changeMaterial(value: Material) {
+    material = value;
+    materialIntensity = materials.find((item) => item.id === value)!.opacity;
   }
 
   function lighten(hex: string, amount: number): string {
@@ -197,23 +307,52 @@
   }
 
   function changeAccent(value: string) {
+    if (!/^#[0-9a-fA-F]{6}$/.test(value)) return;
     accentColor = value;
-    applyAccent();
   }
 
   function changeTheme(value: Theme) {
     theme = value;
-    applyTheme();
-
     if (!localStorage.getItem("playle-accent")) {
       accentColor = themes.find((item) => item.id === theme)!.colors[2];
-      clearAccentOverride();
     }
   }
 
   function resetAccent() {
     accentColor = themes.find((item) => item.id === theme)!.colors[2];
-    clearAccentOverride();
+  }
+
+  function appearanceDirty() {
+    return theme !== appliedTheme
+      || accentColor.toLowerCase() !== appliedAccent.toLowerCase()
+      || material !== appliedMaterial
+      || materialIntensity !== appliedMaterialIntensity
+      || uiScale !== appliedUiScale;
+  }
+
+  function applyAppearance() {
+    appliedTheme = theme;
+    appliedAccent = accentColor;
+    appliedMaterial = material;
+    appliedMaterialIntensity = materialIntensity;
+    appliedUiScale = uiScale;
+
+    applyTheme(theme);
+    if (accentColor.toLowerCase() === themes.find((item) => item.id === theme)!.colors[2].toLowerCase()) {
+      clearAccentOverride();
+    } else {
+      applyAccent();
+    }
+    applyMaterial();
+    applyUiScale();
+  }
+
+  function resetAppearanceDraft() {
+    theme = appliedTheme;
+    accentColor = appliedAccent;
+    material = appliedMaterial;
+    materialIntensity = appliedMaterialIntensity;
+    uiScale = appliedUiScale;
   }
 
   function useDetected() {
@@ -293,6 +432,7 @@
   }
 
   async function save() {
+    if (!configLoaded || loading || saving) return;
     saving = true;
     saved = false;
     errorMessage = "";
@@ -301,7 +441,11 @@
       await saveConfig(config);
       setConfigState(config);
       saved = true;
-      window.setTimeout(() => (saved = false), 2200);
+      if (saveTimeout) clearTimeout(saveTimeout);
+      saveTimeout = setTimeout(() => {
+        saved = false;
+        saveTimeout = null;
+      }, 2200);
     } catch (error) {
       console.error("Failed to save settings:", error);
       errorMessage = tr("settings.saveError");
@@ -413,7 +557,7 @@
                     onclick={() => changeCurrency(item.id)}
                   >
                     <strong>{item.id}</strong>
-                    <span>{item.name}</span>
+                    <span>{tr(item.nameKey as Parameters<typeof t>[0])}</span>
                     <small>{item.symbol}</small>
                     {#if $currency === item.id}<span class="currency-check">✓</span>{/if}
                   </button>
@@ -536,6 +680,59 @@
               </div>
             </div>
 
+            <div class="setting-card material-card">
+              <div class="setting-card-heading">
+                <div>
+                  <h3>{tr("settings.surfaceMaterial")}</h3>
+                  <p>{tr("settings.surfaceMaterialDescription")}</p>
+                </div>
+                <span class="current-value">{tr(materials.find((item) => item.id === material)?.nameKey as Parameters<typeof t>[0])}</span>
+              </div>
+
+              <div class="material-grid">
+                {#each materials as item}
+                  <button
+                    class="material-option"
+                    class:selected={material === item.id}
+                    aria-pressed={material === item.id}
+                    onclick={() => changeMaterial(item.id)}
+                  >
+                    <div class={`material-preview ${item.id}`}>
+                      <div class="material-preview-top"></div>
+                      <div class="material-preview-lines"><i></i><i></i><i></i></div>
+                      <span class="material-preview-pill"></span>
+                    </div>
+                    <strong>{tr(item.nameKey as Parameters<typeof t>[0])}</strong>
+                    <small>{tr(item.descriptionKey as Parameters<typeof t>[0])}</small>
+                    {#if material === item.id}<span class="material-selected">✓ {tr("settings.materialSelected")}</span>{/if}
+                  </button>
+                {/each}
+              </div>
+
+              <div class="range-setting">
+                <div class="range-label"><strong>{tr("settings.materialIntensity")}</strong><span>{materialIntensity}%</span></div>
+                <input type="range" min="0" max="100" step="1" bind:value={materialIntensity} disabled={material === "solid"} aria-label={tr("settings.materialIntensity")} />
+                <div class="range-ends"><span>{tr("settings.materialSubtle")}</span><span>{tr("settings.materialStrong")}</span></div>
+              </div>
+            </div>
+
+            <div class="setting-card scale-card">
+              <div class="setting-card-heading">
+                <div>
+                  <h3>{tr("settings.interfaceScale")}</h3>
+                  <p>{tr("settings.interfaceScaleDescription")}</p>
+                </div>
+                <span class="current-value">{uiScale}%</span>
+              </div>
+              <div class="scale-controls">
+                <button class="scale-step" onclick={() => { uiScale = Math.max(80, uiScale - 5); }} disabled={uiScale <= 80} aria-label={tr("settings.decreaseScale")}>−</button>
+                <input type="range" min="80" max="120" step="5" bind:value={uiScale} aria-label={tr("settings.interfaceScale")} />
+                <button class="scale-step" onclick={() => { uiScale = Math.min(120, uiScale + 5); }} disabled={uiScale >= 120} aria-label={tr("settings.increaseScale")}>+</button>
+                <button class="text-button" onclick={() => { uiScale = 100; }}>{tr("settings.scaleReset")}</button>
+              </div>
+              <p class="inline-hint">{tr("settings.scaleHint")} <code>--playle-ui-scale</code></p>
+            </div>
+
             <div class="setting-card">
               <div class="setting-card-heading">
                 <div>
@@ -569,9 +766,9 @@
               <div class="custom-color-row">
                 <div><strong>{tr("settings.customColor")}</strong><small>{tr("settings.hexHint")}</small></div>
                 <div class="custom-color-controls">
-                  <input class="color-picker" type="color" bind:value={accentColor} oninput={applyAccent} aria-label={tr("settings.customColor")} />
+                  <input class="color-picker" type="color" bind:value={accentColor} oninput={() => changeAccent(accentColor)} aria-label={tr("settings.customColor")} />
                   <input class="hex-input" type="text" maxlength="7" bind:value={accentColor} onchange={() => {
-                    if (/^#[0-9a-fA-F]{6}$/.test(accentColor)) applyAccent();
+                    if (/^#[0-9a-fA-F]{6}$/.test(accentColor)) changeAccent(accentColor);
                   }} />
                 </div>
               </div>
@@ -652,13 +849,10 @@
               <div class="setting-card-heading">
                 <div>
                   <h3>
-                    {updateText("Обновления PLAYLE", "PLAYLE Updates")}
+                    {tr("settings.updatesTitle")}
                   </h3>
                   <p>
-                    {updateText(
-                      "Проверяй наличие новых версий приложения.",
-                      "Check for new versions of the application."
-                    )}
+                    {tr("settings.updatesDescription")}
                   </p>
                 </div>
 
@@ -668,7 +862,7 @@
               <div class="update-version-row">
                 <div>
                   <span class="update-label">
-                    {updateText("Установленная версия", "Installed version")}
+                    {tr("settings.installedVersion")}
                   </span>
                   <strong>v{currentVersion}</strong>
                 </div>
@@ -676,19 +870,19 @@
                 {#if updateStatus === "available" && availableUpdate}
                   <div class="update-available">
                     <span></span>
-                    {updateText("Доступна новая версия", "New version available")}
+                    {tr("settings.newVersionAvailable")}
                   </div>
                 {:else if updateStatus === "latest"}
                   <div class="update-current">
                     <span>✓</span>
-                    {updateText("Последняя версия", "Up to date")}
+                    {tr("settings.upToDate")}
                   </div>
                 {/if}
               </div>
 
               {#if updateStatus === "available" && availableUpdate}
                 <div class="update-release">
-                  <span>{updateText("Новая версия", "New version")}</span>
+                  <span>{tr("settings.newVersion")}</span>
                   <strong>v{availableUpdate.version}</strong>
                 </div>
               {/if}
@@ -697,7 +891,7 @@
                 <div class="update-progress">
                   <div class="update-progress-info">
                     <span>
-                      {updateText("Загрузка обновления...", "Downloading update...")}
+                      {tr("settings.downloadingUpdate")}
                     </span>
                     {#if totalBytes > 0}
                       <strong>{downloadProgress}%</strong>
@@ -722,17 +916,14 @@
 
               {#if updateStatus === "installed"}
                 <p class="update-success">
-                  ✓ {updateText(
-                    "Обновление установлено. Перезапуск приложения...",
-                    "Update installed. Restarting application..."
-                  )}
+                  ✓ {tr("settings.updateInstalledRestarting")}
                 </p>
               {/if}
 
               {#if updateStatus === "error"}
                 <div class="update-error">
                   <strong>
-                    {updateText("Не удалось обновить PLAYLE", "Update failed")}
+                    {tr("settings.updateFailed")}
                   </strong>
                   <small>{updateError}</small>
                 </div>
@@ -744,7 +935,7 @@
                     class="update-install-button"
                     onclick={installUpdate}
                   >
-                    {updateText("Установить обновление", "Install update")}
+                    {tr("settings.installUpdate")}
                     <span>→</span>
                   </button>
                 {:else}
@@ -755,12 +946,12 @@
                   >
                     {#if updateStatus === "checking"}
                       <span class="button-spinner"></span>
-                      {updateText("Проверка...", "Checking...")}
+                      {tr("settings.checkingUpdates")}
                     {:else if updateStatus === "downloading"}
                       <span class="button-spinner"></span>
-                      {updateText("Загрузка...", "Downloading...")}
+                      {tr("settings.downloading")}
                     {:else}
-                      ↻ {updateText("Проверить обновления", "Check for updates")}
+                      ↻ {tr("settings.checkUpdates")}
                     {/if}
                   </button>
                 {/if}
@@ -792,696 +983,26 @@
       <span>{tr("settings.changesHint")}</span>
     </div>
 
-    <button class="save-button" onclick={save} disabled={saving || loading}>
-      {#if saving}
-        <span class="button-spinner"></span>{tr("settings.saving")}
-      {:else if saved}
-        <span>✓</span>{tr("settings.saved")}
-      {:else}
-        {tr("settings.saveChanges")} <span>→</span>
+    <div class="footer-actions">
+      {#if activeTab === "appearance"}
+        <button class="reset-button" onclick={resetAppearanceDraft} disabled={!appearanceDirty()}>
+          {tr("settings.discard")}
+        </button>
+        <button class="apply-button" onclick={applyAppearance} disabled={!appearanceDirty()}>
+          {tr("settings.applyChanges")} <span>✓</span>
+        </button>
       {/if}
-    </button>
+      <button class="save-button" onclick={save} disabled={saving || loading || !configLoaded}>
+        {#if saving}
+          <span class="button-spinner"></span>{tr("settings.saving")}
+        {:else if saved}
+          <span>✓</span>{tr("settings.saved")}
+        {:else}
+          {tr("settings.saveChanges")} <span>→</span>
+        {/if}
+      </button>
+    </div>
   </footer>
 </div>
 
-<style>
-  .settings-page {
-    width: 100%;
-    max-width: 1120px;
-    padding: 8px 0 42px;
-    color: var(--text);
-  }
 
-  .page-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 30px;
-  }
-
-  .eyebrow, .section-kicker {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--accent-text);
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 1.7px;
-    text-transform: uppercase;
-  }
-
-  .eyebrow { margin-bottom: 9px; }
-  .eyebrow-dot, .status-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 12px var(--accent);
-  }
-
-  .page-header h1 {
-    margin: 0;
-    font-size: 35px;
-    font-weight: 850;
-    letter-spacing: -1.5px;
-  }
-
-  .page-header h1 span { color: var(--accent); }
-  .page-header p { margin: 7px 0 0; color: var(--text-secondary); font-size: 13px; }
-
-  .header-icon {
-    width: 54px;
-    height: 54px;
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    background: var(--card-bg);
-    color: var(--accent);
-    font-size: 25px;
-  }
-
-  .settings-layout {
-    display: grid;
-    grid-template-columns: 230px minmax(0, 1fr);
-    align-items: start;
-    gap: 20px;
-  }
-
-  .settings-sidebar {
-    position: sticky;
-    top: 18px;
-    padding: 12px;
-    border: 1px solid var(--border);
-    border-radius: 15px;
-    background: var(--card-bg);
-  }
-
-  .sidebar-label {
-    padding: 9px 10px 12px;
-    color: var(--text-muted);
-    font-size: 9px;
-    font-weight: 800;
-    letter-spacing: 1.4px;
-    text-transform: uppercase;
-  }
-
-  .nav-item {
-    position: relative;
-    display: flex;
-    width: 100%;
-    align-items: center;
-    gap: 11px;
-    padding: 11px 10px;
-    margin-bottom: 4px;
-    border: 1px solid transparent;
-    border-radius: 10px;
-    background: transparent;
-    color: var(--text-secondary);
-    text-align: left;
-    cursor: pointer;
-    transition: .18s ease;
-  }
-
-  .nav-item:hover { background: var(--hover-bg); color: var(--text); }
-  .nav-item.active {
-    border-color: var(--border);
-    background: var(--accent-soft);
-    color: var(--text);
-  }
-
-  .nav-icon {
-    display: grid;
-    width: 32px;
-    height: 32px;
-    flex-shrink: 0;
-    place-items: center;
-    border-radius: 9px;
-    background: var(--hover-bg);
-    font-size: 15px;
-  }
-
-  .nav-item.active .nav-icon { background: var(--accent); color: white; }
-  .nav-copy { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
-  .nav-copy strong { font-size: 11px; font-weight: 750; }
-  .nav-copy small { color: var(--text-muted); font-size: 9px; }
-  .nav-indicator { width: 5px; height: 5px; margin-left: auto; border-radius: 50%; background: var(--accent); }
-
-  .sidebar-footer {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    padding: 15px 10px 5px;
-    margin-top: 12px;
-    border-top: 1px solid var(--border);
-  }
-
-  .sidebar-version { color: var(--text-secondary); font-size: 9px; font-weight: 800; letter-spacing: 1px; }
-  .sidebar-footer span { color: var(--text-muted); font-size: 10px; }
-
-  .settings-content { min-width: 0; }
-  .content-section { display: flex; flex-direction: column; gap: 15px; }
-
-  .section-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 15px;
-    padding: 5px 2px 9px;
-  }
-
-  .section-heading h2 { margin: 7px 0 5px; font-size: 23px; font-weight: 820; letter-spacing: -.6px; }
-  .section-heading p { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
-  .heading-icon {
-    display: grid;
-    width: 43px;
-    height: 43px;
-    flex-shrink: 0;
-    place-items: center;
-    border: 1px solid var(--border);
-    border-radius: 13px;
-    background: var(--card-bg);
-    color: var(--accent);
-    font-size: 19px;
-  }
-
-  .setting-card {
-    padding: 21px;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: var(--card-bg);
-  }
-
-  .setting-card-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 18px;
-  }
-
-  .setting-card-heading h3, .toggle-copy h3 {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 780;
-  }
-
-  .setting-card-heading p, .toggle-copy p {
-    margin: 5px 0 0;
-    color: var(--text-secondary);
-    font-size: 11px;
-    line-height: 1.55;
-  }
-
-  .setting-symbol {
-    display: grid;
-    width: 34px;
-    height: 34px;
-    flex-shrink: 0;
-    place-items: center;
-    border-radius: 10px;
-    background: var(--accent-soft);
-    color: var(--accent-text);
-    font-size: 16px;
-  }
-
-  .choice-grid { display: grid; gap: 10px; }
-  .two-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
-  .choice-card {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    min-width: 0;
-    padding: 13px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--input-bg);
-    color: var(--text);
-    text-align: left;
-    cursor: pointer;
-    transition: .18s ease;
-  }
-
-  .choice-card:hover, .choice-card.selected { border-color: var(--accent); }
-  .choice-card.selected { background: var(--accent-soft); }
-  .choice-flag { font-size: 21px; }
-  .choice-card > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; gap: 4px; }
-  .choice-card strong { font-size: 11px; }
-  .choice-card small { color: var(--text-secondary); font-size: 9px; }
-  .choice-check { color: var(--accent-text); font-size: 13px; font-weight: 900; }
-
-  .currency-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-  .currency-option {
-    position: relative;
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 5px;
-    padding: 12px 10px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--input-bg);
-    color: var(--text);
-    text-align: left;
-    cursor: pointer;
-    transition: .18s ease;
-  }
-
-  .currency-option:hover, .currency-option.selected { border-color: var(--accent); }
-  .currency-option.selected { background: var(--accent-soft); }
-  .currency-option strong { font-size: 11px; }
-  .currency-option span { overflow: hidden; max-width: 100%; color: var(--text-secondary); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
-  .currency-option small { color: var(--accent-text); font-size: 11px; font-weight: 800; }
-  .currency-check { position: absolute; top: 8px; right: 8px; color: var(--accent-text) !important; font-size: 11px !important; }
-  .inline-hint { margin: 13px 0 0; color: var(--text-muted); font-size: 10px; line-height: 1.5; }
-
-  .connection-status {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 16px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--input-bg);
-  }
-
-  .connection-indicator { width: 9px; height: 9px; flex-shrink: 0; border-radius: 50%; background: #eab308; box-shadow: 0 0 10px #eab30866; }
-  .connection-status.connected .connection-indicator { background: #22c55e; box-shadow: 0 0 10px #22c55e66; }
-  .connection-status > div { flex: 1; min-width: 0; }
-  .connection-status strong { font-size: 11px; }
-  .connection-status p { margin: 4px 0 0; color: var(--text-secondary); font-size: 10px; }
-  .connection-tag { padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-secondary); font-size: 8px; font-weight: 800; letter-spacing: .8px; }
-
-  .field { margin-bottom: 20px; }
-  .last-field { margin-bottom: 0; }
-  .field label { display: block; margin-bottom: 8px; font-size: 11px; font-weight: 750; }
-  .field label span { color: var(--text-muted); font-size: 9px; font-weight: 500; }
-
-  .field input:not(.color-picker), .hex-input {
-    box-sizing: border-box;
-    width: 100%;
-    padding: 11px 13px;
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    outline: none;
-    background: var(--input-bg);
-    color: var(--text);
-    font-size: 12px;
-    transition: border-color .2s, box-shadow .2s;
-  }
-
-  .field input:focus, .hex-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-  input::placeholder { color: var(--text-muted); opacity: .8; }
-  .field-hint { margin: 7px 0 0; color: var(--text-muted); font-size: 10px; line-height: 1.6; }
-  .field-hint a { color: var(--accent-text); text-decoration: none; }
-  .field-hint a:hover { text-decoration: underline; }
-
-  .path-control { display: flex; gap: 9px; }
-  .path-control input { min-width: 0; flex: 1; }
-  .secondary-button {
-    flex-shrink: 0;
-    padding: 0 13px;
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    background: var(--hover-bg);
-    color: var(--text);
-    font-size: 10px;
-    font-weight: 750;
-    cursor: pointer;
-  }
-  .secondary-button:hover { border-color: var(--accent); color: var(--accent-text); }
-  .detected-path { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 9px 0 0; color: var(--text-muted); font-size: 10px; }
-  .detected-path span { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; }
-  .detected-path strong { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
-
-  .current-value { padding: 6px 9px; border-radius: 7px; background: var(--accent-soft); color: var(--accent-text); font-size: 10px; font-weight: 750; }
-
-  .theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
-  .theme-option {
-    min-width: 0;
-    padding: 7px;
-    border: 1px solid var(--border);
-    border-radius: 11px;
-    background: transparent;
-    text-align: left;
-    cursor: pointer;
-    transition: .18s ease;
-  }
-  .theme-option:hover { transform: translateY(-2px); border-color: var(--accent); background: var(--hover-bg); }
-  .theme-option.selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
-  .theme-preview { position: relative; display: flex; height: 86px; overflow: hidden; border: 1px solid #ffffff12; border-radius: 7px; background: var(--preview-bg); }
-  .preview-sidebar { width: 24%; padding: 7px 5px; background: color-mix(in srgb, var(--preview-bg), black 10%); border-right: 1px solid #ffffff12; }
-  .preview-logo { width: 60%; height: 6px; margin-bottom: 9px; border-radius: 2px; background: var(--preview-accent); }
-  .preview-line { width: 80%; height: 4px; margin: 6px 0; border-radius: 2px; background: color-mix(in srgb, var(--preview-card), white 20%); }
-  .preview-line.active { background: var(--preview-accent); }
-  .preview-content { flex: 1; padding: 8px; }
-  .preview-topbar { width: 40%; height: 5px; margin-bottom: 8px; border-radius: 2px; background: color-mix(in srgb, var(--preview-card), white 20%); }
-  .preview-cards { display: flex; gap: 4px; }
-  .preview-cards i { flex: 1; height: 27px; border-radius: 3px; border-bottom: 3px solid var(--preview-accent); background: var(--preview-card); }
-  .preview-button { width: 28%; height: 6px; margin-top: 7px; border-radius: 2px; background: var(--preview-accent); }
-  .preview-check { position: absolute; top: 5px; right: 5px; display: grid; width: 18px; height: 18px; place-items: center; border-radius: 50%; background: var(--preview-accent); color: white; font-size: 10px; font-weight: 900; }
-  .theme-name, .theme-description { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .theme-name { margin: 8px 2px 3px; font-size: 10px; font-weight: 800; }
-  .theme-description { margin: 0 2px 3px; color: var(--text-muted); font-size: 9px; }
-
-  .text-button { padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--hover-bg); color: var(--text-secondary); font-size: 10px; font-weight: 750; cursor: pointer; }
-  .text-button:hover { border-color: var(--accent); color: var(--accent-text); }
-
-  .accent-current { display: flex; align-items: center; gap: 11px; padding: 13px; margin-bottom: 15px; border: 1px solid var(--border); border-radius: 10px; background: var(--input-bg); }
-  .accent-current-dot { width: 32px; height: 32px; flex-shrink: 0; border-radius: 9px; box-shadow: 0 0 18px var(--accent-soft); }
-  .accent-current > div:nth-child(2) { display: flex; flex: 1; flex-direction: column; gap: 4px; }
-  .accent-current strong { font-size: 10px; }
-  .accent-current small { color: var(--text-muted); font-family: monospace; font-size: 9px; }
-  .accent-sample { display: flex; gap: 5px; }
-  .accent-sample span { width: 18px; height: 18px; border-radius: 5px; background: var(--accent); }
-  .accent-sample span:nth-child(2) { opacity: .55; }
-  .accent-sample span:nth-child(3) { opacity: .25; }
-
-  .color-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; margin-bottom: 20px; }
-  .color-swatch { display: grid; width: 100%; aspect-ratio: 1; place-items: center; border: 2px solid transparent; border-radius: 8px; background: var(--swatch); color: white; font-size: 12px; font-weight: 900; cursor: pointer; transition: transform .15s; }
-  .color-swatch:hover { transform: scale(1.1); }
-  .color-swatch.selected { border-color: var(--text); box-shadow: 0 0 0 2px var(--card-bg); }
-
-  .custom-color-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 15px; border-top: 1px solid var(--border); }
-  .custom-color-row > div:first-child { display: flex; flex-direction: column; gap: 4px; }
-  .custom-color-row strong { font-size: 10px; }
-  .custom-color-row small { color: var(--text-muted); font-size: 9px; }
-  .custom-color-controls { display: flex; align-items: center; gap: 8px; }
-  .color-picker { width: 38px; height: 34px; padding: 2px; border: 1px solid var(--border); border-radius: 7px; background: var(--input-bg); cursor: pointer; }
-  .hex-input { width: 88px; padding: 8px !important; font-family: monospace; font-size: 10px !important; }
-
-  .experimental-notice { display: flex; align-items: flex-start; gap: 11px; padding: 13px 15px; border: 1px solid rgba(234,179,8,.25); border-radius: 10px; background: rgba(234,179,8,.07); }
-  .notice-icon { color: #eab308; font-size: 15px; }
-  .experimental-notice p { margin: 0; color: var(--text-secondary); font-size: 10px; line-height: 1.6; }
-
-  .toggle-setting { display: flex; align-items: flex-start; gap: 13px; }
-  .toggle-icon { display: grid; width: 36px; height: 36px; flex-shrink: 0; place-items: center; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); font-size: 17px; }
-  .toggle-copy { flex: 1; min-width: 0; }
-  .toggle-copy p { max-width: 470px; }
-  .toggle-detail { display: block; margin-top: 8px; color: var(--text-muted); font-size: 9px; line-height: 1.5; }
-  .card-divider { height: 1px; margin: 20px 0; background: var(--border); }
-
-  .switch { position: relative; display: inline-flex; width: 42px; height: 24px; flex-shrink: 0; cursor: pointer; }
-  .switch input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-  .switch-track { position: absolute; inset: 0; border: 1px solid var(--border); border-radius: 20px; background: var(--hover-bg); transition: .2s; }
-  .switch-track::before { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--text-muted); content: ""; transition: .2s; }
-  .switch input:checked + .switch-track { border-color: var(--accent); background: var(--accent); }
-  .switch input:checked + .switch-track::before { transform: translateX(18px); background: white; }
-  .switch input:focus-visible + .switch-track { outline: 3px solid var(--accent-soft); outline-offset: 3px; }
-
-  .experimental-footnote { display: flex; align-items: flex-start; gap: 9px; padding: 0 3px; color: var(--text-muted); }
-  .experimental-footnote span { color: var(--accent-text); }
-  .experimental-footnote p { margin: 0; font-size: 10px; line-height: 1.6; }
-
-  .about-hero { display: flex; align-items: center; gap: 14px; padding: 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--card-bg); }
-  .about-logo { display: grid; width: 49px; height: 49px; flex-shrink: 0; place-items: center; border-radius: 14px; background: var(--accent); color: white; font-size: 24px; font-weight: 900; box-shadow: 0 5px 22px var(--accent-soft); }
-  .about-hero h3 { margin: 0; font-size: 17px; font-weight: 900; letter-spacing: 1px; }
-  .about-hero h3 span { margin-left: 8px; color: var(--text-muted); font-size: 8px; letter-spacing: 1.2px; }
-  .about-hero p { margin: 5px 0 0; color: var(--text-secondary); font-size: 10px; }
-  .about-version { margin-left: auto; padding: 6px 9px; border: 1px solid var(--border); border-radius: 7px; color: var(--text-secondary); font-family: monospace; font-size: 10px; }
-
-  .about-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
-  .about-row:first-child { padding-top: 0; }
-  .about-row:last-child { padding-bottom: 0; border-bottom: 0; }
-  .about-row span { color: var(--text-secondary); font-size: 10px; }
-  .about-row strong { font-size: 10px; font-weight: 750; text-align: right; }
-
-  .privacy-card { display: flex; align-items: flex-start; gap: 12px; padding: 15px; border: 1px solid var(--border); border-radius: 11px; background: var(--hover-bg); }
-  .privacy-card > span { font-size: 18px; }
-  .privacy-card strong { font-size: 11px; }
-  .privacy-card p { margin: 6px 0 0; color: var(--text-secondary); font-size: 10px; line-height: 1.7; }
-  code { padding: 2px 5px; border-radius: 4px; background: var(--input-bg); color: var(--accent-text); font-size: 9px; overflow-wrap: anywhere; }
-
-  .loading-panel { display: flex; min-height: 300px; flex-direction: column; align-items: center; justify-content: center; gap: 13px; border: 1px solid var(--border); border-radius: 14px; background: var(--card-bg); }
-  .loading-panel p { margin: 0; color: var(--text-secondary); font-size: 11px; }
-  .loader, .button-spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
-  .error-message { display: flex; align-items: center; gap: 8px; padding: 11px 13px; margin-top: 13px; border: 1px solid rgba(239,68,68,.25); border-radius: 9px; background: rgba(239,68,68,.07); color: #ef7777; font-size: 10px; }
-  .error-message span { display: grid; width: 17px; height: 17px; place-items: center; border-radius: 50%; background: rgba(239,68,68,.15); font-weight: 900; }
-
-  .settings-footer { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding-top: 20px; }
-  .footer-status { display: flex; align-items: center; gap: 9px; color: var(--text-secondary); font-size: 10px; }
-  .status-dot { width: 6px; height: 6px; }
-  .save-button { display: flex; min-width: 155px; align-items: center; justify-content: center; gap: 9px; padding: 12px 18px; border: 0; border-radius: 9px; background: var(--accent); color: white; font-size: 11px; font-weight: 800; cursor: pointer; transition: .2s; }
-  .save-button:hover:not(:disabled) { transform: translateY(-1px); background: var(--accent-hover); box-shadow: 0 6px 18px var(--accent-soft); }
-  .save-button:disabled { opacity: .55; cursor: not-allowed; }
-  .button-spinner { width: 12px; height: 12px; border-color: #ffffff55; border-top-color: white; }
-
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  @media (max-width: 850px) {
-    .settings-layout { grid-template-columns: 190px minmax(0, 1fr); gap: 13px; }
-    .currency-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .color-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  }
-
-  @media (max-width: 620px) {
-    .settings-layout { grid-template-columns: 1fr; }
-    .settings-sidebar { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; padding: 9px; }
-    .sidebar-label, .sidebar-footer { display: none; }
-    .nav-item { margin: 0; padding: 9px 7px; }
-    .nav-copy small { display: none; }
-    .nav-icon { width: 29px; height: 29px; }
-    .section-heading h2 { font-size: 20px; }
-  }
-
-  @media (max-width: 460px) {
-    .page-header h1 { font-size: 29px; }
-    .header-icon { width: 44px; height: 44px; }
-    .two-columns { grid-template-columns: 1fr; }
-    .currency-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .theme-grid { gap: 8px; }
-    .theme-preview { height: 75px; }
-    .setting-card { padding: 15px; }
-    .toggle-setting { gap: 9px; }
-    .toggle-icon { width: 31px; height: 31px; }
-    .path-control { flex-direction: column; }
-    .secondary-button { min-height: 36px; }
-    .settings-footer { align-items: stretch; flex-direction: column; }
-    .save-button { width: 100%; }
-    .about-hero { padding: 15px; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
-    }
-    .about-brand {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .about-creator {
-    margin-top: 7px;
-    color: var(--accent-text);
-    font-size: 9px;
-    font-weight: 750;
-    letter-spacing: 1.1px;
-    text-transform: uppercase;
-    opacity: .85;
-  }
-
-  .update-card {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .update-card .setting-card-heading {
-    margin-bottom: 0;
-  }
-
-  .update-version-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 13px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--input-bg);
-  }
-
-  .update-version-row > div:first-child {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-
-  .update-label {
-    color: var(--text-muted);
-    font-size: 9px;
-  }
-
-  .update-version-row strong {
-    font-family: monospace;
-    font-size: 13px;
-  }
-
-  .update-current,
-  .update-available {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 9px;
-    font-weight: 750;
-  }
-
-  .update-current {
-    color: #22c55e;
-  }
-
-  .update-available {
-    color: var(--accent-text);
-  }
-
-  .update-available span {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 9px var(--accent);
-  }
-
-  .update-release {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0 3px;
-  }
-
-  .update-release span {
-    color: var(--text-secondary);
-    font-size: 10px;
-  }
-
-  .update-release strong {
-    color: var(--accent-text);
-    font-family: monospace;
-    font-size: 12px;
-  }
-
-  .update-progress {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-  }
-
-  .update-progress-info {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    color: var(--text-secondary);
-    font-size: 10px;
-  }
-
-  .update-progress-info strong {
-    color: var(--accent-text);
-  }
-
-  .update-progress-track {
-    height: 6px;
-    overflow: hidden;
-    border-radius: 10px;
-    background: var(--hover-bg);
-  }
-
-  .update-progress-fill {
-    height: 100%;
-    border-radius: inherit;
-    background: var(--accent);
-    box-shadow: 0 0 12px var(--accent-soft);
-    transition: width .2s ease;
-  }
-
-  .update-progress small {
-    color: var(--text-muted);
-    font-size: 9px;
-    text-align: right;
-  }
-
-  .update-success {
-    margin: 0;
-    color: #22c55e;
-    font-size: 10px;
-  }
-
-  .update-error {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 11px 13px;
-    border: 1px solid rgba(239,68,68,.25);
-    border-radius: 9px;
-    background: rgba(239,68,68,.07);
-  }
-
-  .update-error strong {
-    color: #ef7777;
-    font-size: 10px;
-  }
-
-  .update-error small {
-    overflow-wrap: anywhere;
-    color: var(--text-secondary);
-    font-size: 9px;
-  }
-
-  .update-actions {
-    display: flex;
-    justify-content: flex-end;
-  }
-
-  .update-check-button,
-  .update-install-button {
-    display: flex;
-    min-height: 36px;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    padding: 0 14px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--hover-bg);
-    color: var(--text);
-    font-size: 10px;
-    font-weight: 750;
-    cursor: pointer;
-    transition: .18s ease;
-  }
-
-  .update-check-button:hover:not(:disabled) {
-    border-color: var(--accent);
-    color: var(--accent-text);
-  }
-
-  .update-install-button {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: white;
-  }
-
-  .update-install-button:hover {
-    background: var(--accent-hover);
-    transform: translateY(-1px);
-  }
-
-  .update-check-button:disabled {
-    opacity: .55;
-    cursor: not-allowed;
-  }
-
-  @media (max-width: 460px) {
-    .update-actions {
-      justify-content: stretch;
-    }
-
-    .update-check-button,
-    .update-install-button {
-      width: 100%;
-    }
-  }
-</style>

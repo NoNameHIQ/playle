@@ -1,0 +1,715 @@
+/* =========================================
+   PLAYLE — GLOBAL MATERIAL SYSTEM
+========================================= */
+
+/* =========================================
+   BASE VARIABLES
+========================================= */
+
+:root {
+  --material-blur: 0px;
+  --material-opacity: 100%;
+  --material-background: var(--card-bg);
+  --material-border: var(--border);
+  --material-shadow: none;
+
+  --material-highlight: transparent;
+  --material-highlight-opacity: 0;
+  --material-noise-opacity: 0;
+
+  --material-radius: 14px;
+
+  --material-glow: transparent;
+  --material-glow-strength: 0;
+
+  /* Layout */
+  --material-sidebar-gap: 0px;
+  --material-sidebar-radius: 0px;
+  --material-sidebar-border: transparent;
+  --material-sidebar-shadow: none;
+
+  --material-toolbar-gap: 0px;
+  --material-toolbar-radius: 0px;
+}
+
+/* =========================================
+   SHARED SURFACE
+========================================= */
+
+.material-surface {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  border: 1px solid var(--material-border);
+  border-radius: var(--material-radius);
+
+  background: color-mix(
+    in srgb,
+    var(--material-background) var(--material-opacity),
+    transparent
+  );
+
+  backdrop-filter: blur(var(--material-blur));
+  -webkit-backdrop-filter: blur(var(--material-blur));
+
+  box-shadow: var(--material-shadow);
+
+  transition:
+    background 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    backdrop-filter 220ms ease,
+    border-radius 220ms ease;
+}
+
+/* Directional highlight */
+
+.material-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  border-radius: inherit;
+
+  background: var(--material-highlight);
+  opacity: var(--material-highlight-opacity);
+
+  transition: opacity 220ms ease;
+}
+
+/* Noise texture */
+
+.material-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  opacity: var(--material-noise-opacity);
+
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+
+  mix-blend-mode: soft-light;
+}
+
+/* Content above decorative layers */
+
+.material-surface > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* =========================================
+   AMBIENT BACKGROUND
+   Liquid Glass / Acrylic
+========================================= */
+
+.app {
+  position: relative;
+  isolation: isolate;
+}
+
+.app::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  opacity: 0;
+  transition: opacity 400ms ease;
+
+  background:
+    radial-gradient(
+      ellipse at 18% 15%,
+      color-mix(in srgb, var(--accent) 38%, transparent),
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 78% 25%,
+      rgba(60, 130, 255, 0.18),
+      transparent 38%
+    ),
+    radial-gradient(
+      ellipse at 65% 88%,
+      color-mix(in srgb, var(--accent) 22%, transparent),
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse at 5% 90%,
+      rgba(130, 75, 220, 0.12),
+      transparent 35%
+    );
+}
+
+/* =========================================
+   LIQUID GLASS
+   Floating / Interactive / Translucent
+========================================= */
+
+:root[data-material="liquid-glass"] {
+  --material-blur: 28px;
+  --material-opacity: 30%;
+
+  --material-background: var(--card-bg);
+
+  --material-border: color-mix(
+    in srgb,
+    white 22%,
+    transparent
+  );
+
+  --material-shadow:
+    0 16px 48px rgba(0, 0, 0, 0.22),
+    0 3px 12px rgba(0, 0, 0, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+
+  --material-highlight: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.38) 0%,
+    rgba(255, 255, 255, 0.09) 20%,
+    transparent 45%,
+    transparent 75%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+
+  --material-highlight-opacity: 1;
+  --material-noise-opacity: 0.025;
+
+  --material-radius: 22px;
+
+  /* Floating sidebar */
+  --material-sidebar-gap: 14px;
+  --material-sidebar-radius: 22px;
+
+  --material-sidebar-border: rgba(255, 255, 255, 0.16);
+
+  --material-sidebar-shadow:
+    0 18px 55px rgba(0, 0, 0, 0.25),
+    0 4px 14px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+
+  /* Floating toolbar */
+  --material-toolbar-gap: 14px;
+  --material-toolbar-radius: 17px;
+}
+
+/* Ambient background */
+
+:root[data-material="liquid-glass"] .app::before {
+  opacity: 1;
+}
+
+/* App background */
+
+:root[data-material="liquid-glass"] .app {
+  background:
+    radial-gradient(
+      ellipse at 50% 50%,
+      color-mix(in srgb, var(--bg) 72%, transparent),
+      transparent 100%
+    ),
+    var(--bg);
+}
+
+/* Floating sidebar */
+
+:root[data-material="liquid-glass"] .app .sidebar {
+  margin: var(--material-sidebar-gap);
+
+  height: calc(100% - 2 * var(--material-sidebar-gap));
+
+  border: 1px solid var(--material-sidebar-border);
+  border-radius: var(--material-sidebar-radius);
+
+  background: color-mix(
+    in srgb,
+    var(--sidebar-bg) 34%,
+    transparent
+  );
+
+  backdrop-filter: blur(32px) saturate(180%);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+
+  box-shadow: var(--material-sidebar-shadow);
+
+  overflow: hidden;
+}
+
+/* Sidebar internal highlight */
+
+:root[data-material="liquid-glass"] .app .sidebar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.11),
+    transparent 35%,
+    transparent 75%,
+    rgba(255, 255, 255, 0.035)
+  );
+}
+
+/* Floating toolbar */
+
+:root[data-material="liquid-glass"] .app .steam-toolbar {
+  top: var(--material-toolbar-gap);
+  left: calc(248px + 2 * var(--material-sidebar-gap));
+  right: var(--material-toolbar-gap);
+
+  height: 56px;
+
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--material-toolbar-radius);
+
+  background: rgba(255, 255, 255, 0.055);
+
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+
+  box-shadow:
+    0 8px 30px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Navigation */
+
+:root[data-material="liquid-glass"] .app .nav-item {
+  transition:
+    background 220ms ease,
+    color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+:root[data-material="liquid-glass"] .app .nav-item:hover {
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+:root[data-material="liquid-glass"] .app .nav-item.active {
+  background: color-mix(
+    in srgb,
+    var(--accent) 23%,
+    rgba(255, 255, 255, 0.08)
+  );
+
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 3px 12px color-mix(
+      in srgb,
+      var(--accent) 14%,
+      transparent
+    );
+}
+
+/* Logo */
+
+:root[data-material="liquid-glass"] .app .logo-mark {
+  box-shadow:
+    0 4px 20px color-mix(
+      in srgb,
+      var(--accent) 45%,
+      transparent
+    ),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+/* Hover surface lighting */
+
+:root[data-material="liquid-glass"] .material-surface:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.23),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* =========================================
+   ACRYLIC
+   Floating / Matte / Diffused
+========================================= */
+
+:root[data-material="acrylic"] {
+  --material-blur: 32px;
+  --material-opacity: 72%;
+
+  --material-background: var(--sidebar-bg);
+
+  --material-border: color-mix(
+    in srgb,
+    var(--text) 10%,
+    transparent
+  );
+
+  --material-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  --material-highlight: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.08),
+    transparent 42%
+  );
+
+  --material-highlight-opacity: 1;
+  --material-noise-opacity: 0.045;
+
+  --material-radius: 18px;
+
+  /* Floating sidebar */
+  --material-sidebar-gap: 14px;
+  --material-sidebar-radius: 18px;
+
+  --material-sidebar-border: color-mix(
+    in srgb,
+    var(--text) 12%,
+    transparent
+  );
+
+  --material-sidebar-shadow:
+    0 14px 40px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  /* Floating toolbar */
+  --material-toolbar-gap: 14px;
+  --material-toolbar-radius: 14px;
+}
+
+/* Ambient background */
+
+:root[data-material="acrylic"] .app::before {
+  opacity: 0.85;
+}
+
+/* App background */
+
+:root[data-material="acrylic"] .app {
+  background: var(--bg);
+}
+
+/* Floating sidebar */
+
+:root[data-material="acrylic"] .app .sidebar {
+  margin: var(--material-sidebar-gap);
+
+  height: calc(100% - 2 * var(--material-sidebar-gap));
+
+  border: 1px solid var(--material-sidebar-border);
+  border-radius: var(--material-sidebar-radius);
+
+  background: color-mix(
+    in srgb,
+    var(--sidebar-bg) 76%,
+    transparent
+  );
+
+  backdrop-filter: blur(36px) saturate(135%);
+  -webkit-backdrop-filter: blur(36px) saturate(135%);
+
+  box-shadow: var(--material-sidebar-shadow);
+
+  overflow: hidden;
+}
+
+/* Acrylic texture */
+
+:root[data-material="acrylic"] .app .sidebar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.08),
+    transparent 45%
+  );
+}
+
+/* Floating toolbar */
+
+:root[data-material="acrylic"] .app .steam-toolbar {
+  top: var(--material-toolbar-gap);
+  left: calc(248px + 2 * var(--material-sidebar-gap));
+  right: var(--material-toolbar-gap);
+
+  height: 56px;
+
+  border: 1px solid var(--material-border);
+  border-radius: var(--material-toolbar-radius);
+
+  background: color-mix(
+    in srgb,
+    var(--sidebar-bg) 76%,
+    transparent
+  );
+
+  backdrop-filter: blur(32px) saturate(135%);
+  -webkit-backdrop-filter: blur(32px) saturate(135%);
+
+  box-shadow: var(--material-sidebar-shadow);
+}
+
+/* Navigation */
+
+:root[data-material="acrylic"] .app .nav-item:hover {
+  background: color-mix(
+    in srgb,
+    var(--text) 7%,
+    transparent
+  );
+}
+
+:root[data-material="acrylic"] .app .nav-item.active {
+  background: color-mix(
+    in srgb,
+    var(--accent) 18%,
+    transparent
+  );
+}
+
+/* Acrylic surfaces */
+
+:root[data-material="acrylic"] .material-surface {
+  backdrop-filter: blur(32px) saturate(135%);
+  -webkit-backdrop-filter: blur(32px) saturate(135%);
+}
+
+:root[data-material="acrylic"] .material-surface:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--text) 17%,
+    transparent
+  );
+}
+
+/* =========================================
+   SOLID
+   Structural / Opaque / High Contrast
+========================================= */
+
+:root[data-material="solid"] {
+  --material-blur: 0px;
+  --material-opacity: 100%;
+
+  --material-background: var(--card-bg);
+  --material-border: var(--border);
+
+  --material-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.12);
+
+  --material-highlight: none;
+  --material-highlight-opacity: 0;
+  --material-noise-opacity: 0;
+
+  --material-radius: 12px;
+
+  --material-sidebar-gap: 0px;
+  --material-sidebar-radius: 0px;
+  --material-sidebar-border: transparent;
+  --material-sidebar-shadow: none;
+
+  --material-toolbar-gap: 0px;
+  --material-toolbar-radius: 0px;
+}
+
+/* Solid app */
+
+:root[data-material="solid"] .app::before {
+  opacity: 0;
+}
+
+:root[data-material="solid"] .app .sidebar {
+  margin: 0;
+  height: 100%;
+
+  border-radius: 0;
+  border: 0;
+  border-right: 1px solid var(--border-subtle);
+
+  background: var(--sidebar-bg);
+
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+
+  box-shadow: none;
+}
+
+:root[data-material="solid"] .app .steam-toolbar {
+  top: 0;
+  right: 0;
+
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+
+  background: var(--sidebar-bg);
+
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+
+  box-shadow: none;
+}
+
+:root[data-material="solid"] .material-surface {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* =========================================
+   GLOW
+   Accent Lighting / Active States
+========================================= */
+
+:root[data-material="glow"] {
+  --material-blur: 16px;
+  --material-opacity: 76%;
+
+  --material-background: var(--card-bg);
+
+  --material-border: color-mix(
+    in srgb,
+    var(--accent) 24%,
+    var(--border)
+  );
+
+  --material-shadow:
+    0 4px 18px rgba(0, 0, 0, 0.12);
+
+  --material-highlight: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 12%, transparent),
+    transparent 45%
+  );
+
+  --material-highlight-opacity: 1;
+  --material-noise-opacity: 0;
+
+  --material-radius: 14px;
+
+  --material-glow: var(--accent);
+  --material-glow-strength: 1;
+
+  --material-sidebar-gap: 0px;
+  --material-sidebar-radius: 0px;
+  --material-sidebar-border: transparent;
+  --material-sidebar-shadow: none;
+
+  --material-toolbar-gap: 0px;
+  --material-toolbar-radius: 0px;
+}
+
+/* Glow app */
+
+:root[data-material="glow"] .app::before {
+  opacity: 0;
+}
+
+:root[data-material="glow"] .app .sidebar {
+  margin: 0;
+  height: 100%;
+
+  border-radius: 0;
+  border: 0;
+  border-right: 1px solid var(--border-subtle);
+
+  background: var(--sidebar-bg);
+
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+
+  box-shadow: none;
+}
+
+:root[data-material="glow"] .app .steam-toolbar {
+  top: 0;
+  right: 0;
+
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+
+  background: var(--sidebar-bg);
+
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Glow surface */
+
+:root[data-material="glow"] .material-surface {
+  box-shadow:
+    var(--material-shadow),
+    inset 0 1px 0 color-mix(
+      in srgb,
+      var(--accent) 18%,
+      transparent
+    );
+}
+
+/* Glow hover */
+
+:root[data-material="glow"] .material-surface:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--accent) 48%,
+    var(--border)
+  );
+
+  box-shadow:
+    0 0 0 1px color-mix(
+      in srgb,
+      var(--accent) 12%,
+      transparent
+    ),
+    0 0 18px color-mix(
+      in srgb,
+      var(--accent) 13%,
+      transparent
+    );
+}
+
+/* =========================================
+   RESPONSIVE MATERIAL LAYOUT
+========================================= */
+
+@media (max-width: 900px) {
+  :root[data-material="liquid-glass"] .app .steam-toolbar,
+  :root[data-material="acrylic"] .app .steam-toolbar {
+    left: calc(76px + 2 * var(--material-sidebar-gap));
+  }
+}
+
+@media (max-width: 560px) {
+  :root[data-material="liquid-glass"] .app .steam-toolbar,
+  :root[data-material="acrylic"] .app .steam-toolbar {
+    left: calc(62px + 2 * var(--material-sidebar-gap));
+  }
+}
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .material-surface,
+  .material-surface::before,
+  .app,
+  .app::before,
+  .app .sidebar,
+  .app .steam-toolbar,
+  .app .nav-item {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -7,6 +7,7 @@ const en = {
   "nav.library": "Library",
   "nav.wishlist": "Wishlist",
   "nav.myWave": "My Wave",
+  "nav.daily": "PLAYLE Daily",
   "nav.wheel": "Fortune Wheel",
   "nav.settings": "Settings",
 
@@ -36,6 +37,7 @@ const en = {
     "game.unlocked": "Unlocked",
     "game.locked": "Locked",
     "game.appId": "APP ID",
+    "game.infolabel": "Game Information",
 
   // Discover
     "discover.explore": "EXPLORE STEAM",
@@ -100,6 +102,8 @@ const en = {
     "library.noInstalled": "No installed games",
     "library.noResults": "No games found",
     "library.tryDifferentSearch": "Try a different search.",
+    "library.noInstalledHint": "No installed games found. Install a game through Steam to see it here.",
+    "library.noFavoritesHint": "You haven't added any games to your favorites yet.",
 
   //wishlist
       // Wishlist
@@ -311,6 +315,46 @@ const en = {
       "settings.saveChanges": "Save changes",
       "settings.loadError": "Could not load settings.",
       "settings.saveError": "Could not save settings.",
+      "settings.materialLiquidGlass": "Liquid Glass",
+      "settings.materialLiquidGlassDescription": "Glossy translucent surfaces",
+      "settings.materialAcrylic": "Acrylic",
+      "settings.materialAcrylicDescription": "Soft frosted blur",
+      "settings.materialSolid": "Solid",
+      "settings.materialSolidDescription": "Clean opaque surfaces",
+      "settings.materialGlow": "Glow",
+      "settings.materialGlowDescription": "Accent-tinted luminous surfaces",
+      "settings.surfaceMaterial": "Surface Material",
+      "settings.surfaceMaterialDescription": "Choose how PLAYLE panels and cards should feel.",
+      "settings.materialSelected": "Selected",
+      "settings.materialIntensity": "Material intensity",
+      "settings.materialSubtle": "Subtle",
+      "settings.materialStrong": "Strong",
+      "settings.interfaceScale": "Interface scale",
+      "settings.interfaceScaleDescription": "Adjust the UI scale preference from 80% to 120%.",
+      "settings.decreaseScale": "Decrease interface scale",
+      "settings.increaseScale": "Increase interface scale",
+      "settings.scaleReset": "Reset",
+      "settings.scaleHint": "Scale preference is saved locally. Components need to consume",
+      "settings.currencyPLN": "Polish Złoty",
+      "settings.currencyEUR": "Euro",
+      "settings.currencyUSD": "US Dollar",
+      "settings.currencyGBP": "British Pound",
+      "settings.currencyBYN": "Belarusian Ruble",
+      "settings.updatesTitle": "PLAYLE Updates",
+      "settings.updatesDescription": "Check for new versions of the application.",
+      "settings.installedVersion": "Installed version",
+      "settings.newVersionAvailable": "New version available",
+      "settings.upToDate": "Up to date",
+      "settings.newVersion": "New version",
+      "settings.downloadingUpdate": "Downloading update...",
+      "settings.updateInstalledRestarting": "Update installed. Restarting application...",
+      "settings.updateFailed": "Update failed",
+      "settings.installUpdate": "Install update",
+      "settings.checkingUpdates": "Checking...",
+      "settings.downloading": "Downloading...",
+      "settings.checkUpdates": "Check for updates",
+      "settings.discard": "Discard",
+      "settings.applyChanges": "Apply changes",
 
       "theme.dark": "Classic dark interface",
       "theme.light": "Clean and bright",
@@ -324,6 +368,15 @@ const en = {
       "theme.forest": "Natural green tones",
       "theme.crimson": "Dark blood red",
       "theme.sunset": "Warm orange tones",
+      "theme.cyberpunk": "Neon futuristic interface",
+      "theme.rosePine": "Soft muted rose tones",
+      "theme.gruvbox": "Warm retro earthy colors",
+      "theme.deepOcean": "Cool deep blue atmosphere",
+      "theme.ember": "Dark warm red palette",
+      "theme.vaporwave": "Retro pink and purple aesthetic",
+      "theme.solarizedDark": "Balanced teal dark palette",
+      "theme.materialDark": "Minimal Material-inspired dark UI",
+      "theme.cherry": "Soft cherry pink surfaces with vibrant red accents",
     // Live Session
   "session.title": "Live Session",
   "session.tracking": "PLAYLE TRACKING",
@@ -355,6 +408,7 @@ const en = {
   "common.cancel": "Cancel",
   "common.save": "Save",
   "common.back": "Back",
+  "common.reset": "Reset",
 } as const;
 
 const ru: Record<keyof typeof en, string> = {
@@ -364,6 +418,7 @@ const ru: Record<keyof typeof en, string> = {
   "nav.library": "Библиотека",
   "nav.wishlist": "Список желаемого",
   "nav.myWave": "Моя волна",
+  "nav.daily": "Ежедневный PLAYLE",
   "nav.wheel": "Колесо фортуны",
   "nav.settings": "Настройки",
 
@@ -393,6 +448,7 @@ const ru: Record<keyof typeof en, string> = {
     "game.unlocked": "Получено",
     "game.locked": "Не получено",
     "game.appId": "APP ID",
+    "game.infolabel": "Информация",
 
   // Обзор
     "discover.explore": "ОТКРОЙ STEAM",
@@ -457,7 +513,8 @@ const ru: Record<keyof typeof en, string> = {
     "library.noInstalled": "Нет установленных игр",
     "library.noResults": "Игры не найдены",
     "library.tryDifferentSearch": "Попробуй изменить поисковый запрос.",
-    
+    "library.noFavoritesHint": "У тебя пока нет избранных игр.",
+    "library.noInstalledHint": "Установленных игр пока нет. Установи игру через Steam, чтобы она появилась здесь.",
 
   //wishlist
       // Список желаемого
@@ -668,6 +725,46 @@ const ru: Record<keyof typeof en, string> = {
     "settings.saveChanges": "Сохранить изменения",
     "settings.loadError": "Не удалось загрузить настройки.",
     "settings.saveError": "Не удалось сохранить настройки.",
+    "settings.materialLiquidGlass": "Liquid Glass",
+    "settings.materialLiquidGlassDescription": "Глянцевые полупрозрачные поверхности",
+    "settings.materialAcrylic": "Акрил",
+    "settings.materialAcrylicDescription": "Мягкое матовое размытие",
+    "settings.materialSolid": "Сплошной",
+    "settings.materialSolidDescription": "Чистые непрозрачные поверхности",
+    "settings.materialGlow": "Свечение",
+    "settings.materialGlowDescription": "Светящиеся поверхности с акцентным оттенком",
+    "settings.surfaceMaterial": "Материал поверхности",
+    "settings.surfaceMaterialDescription": "Выбери визуальный материал панелей и карточек PLAYLE.",
+    "settings.materialSelected": "Выбрано",
+    "settings.materialIntensity": "Интенсивность материала",
+    "settings.materialSubtle": "Незаметный",
+    "settings.materialStrong": "Выраженный",
+    "settings.interfaceScale": "Масштаб интерфейса",
+    "settings.interfaceScaleDescription": "Настрой масштаб интерфейса в диапазоне от 80% до 120%.",
+    "settings.decreaseScale": "Уменьшить масштаб интерфейса",
+    "settings.increaseScale": "Увеличить масштаб интерфейса",
+    "settings.scaleReset": "Сбросить",
+    "settings.scaleHint": "Масштаб сохраняется локально. Компоненты должны использовать",
+    "settings.currencyPLN": "Польский злотый",
+    "settings.currencyEUR": "Евро",
+    "settings.currencyUSD": "Доллар США",
+    "settings.currencyGBP": "Британский фунт",
+    "settings.currencyBYN": "Белорусский рубль",
+    "settings.updatesTitle": "Обновления PLAYLE",
+    "settings.updatesDescription": "Проверяй наличие новых версий приложения.",
+    "settings.installedVersion": "Установленная версия",
+    "settings.newVersionAvailable": "Доступна новая версия",
+    "settings.upToDate": "Последняя версия",
+    "settings.newVersion": "Новая версия",
+    "settings.downloadingUpdate": "Загрузка обновления...",
+    "settings.updateInstalledRestarting": "Обновление установлено. Перезапуск приложения...",
+    "settings.updateFailed": "Не удалось обновить PLAYLE",
+    "settings.installUpdate": "Установить обновление",
+    "settings.checkingUpdates": "Проверка...",
+    "settings.downloading": "Загрузка...",
+    "settings.checkUpdates": "Проверить обновления",
+    "settings.discard": "Отменить",
+    "settings.applyChanges": "Применить изменения",
 
     "theme.dark": "Классическая тёмная тема",
     "theme.light": "Светлая и минималистичная",
@@ -681,7 +778,16 @@ const ru: Record<keyof typeof en, string> = {
     "theme.forest": "Натуральные зелёные оттенки",
     "theme.crimson": "Тёмно-красная тема",
     "theme.sunset": "Тёплые оранжевые оттенки",
-
+    "theme.cyberpunk": "Неоновый футуристичный интерфейс",
+    "theme.rosePine": "Мягкие приглушённые розовые тона",
+    "theme.gruvbox": "Тёплая ретро-палитра",
+    "theme.deepOcean": "Атмосфера глубокого синего океана",
+    "theme.ember": "Тёмная палитра с красными оттенками",
+    "theme.vaporwave": "Ретро-эстетика розового и фиолетового",
+    "theme.solarizedDark": "Сбалансированная тёмная бирюзовая палитра",
+    "theme.materialDark": "Минималистичный Material Dark",
+    "theme.cherry": "Нежно-розовая тема с вишнёвыми акцентами",
+    
 
 
 
@@ -716,6 +822,7 @@ const ru: Record<keyof typeof en, string> = {
   "common.cancel": "Отмена",
   "common.save": "Сохранить",
   "common.back": "Назад",
+  "common.reset": "Сброс",
 };
 
 const dictionaries = { en, ru };

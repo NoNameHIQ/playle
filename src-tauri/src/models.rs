@@ -18,6 +18,13 @@ pub struct GameDetails {
     pub short_description: Option<String>,
     pub price: Option<String>,
     pub discount_percent: Option<u8>,
+
+    // PLAYLE Daily
+    pub base_price: Option<i64>,
+    pub is_free: bool,
+    pub game_type: Option<String>,
+    pub release_year: Option<u16>,
+
     pub genres: Vec<String>,
     pub developers: Vec<String>,
     pub publishers: Vec<String>,

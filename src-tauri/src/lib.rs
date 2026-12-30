@@ -1,16 +1,19 @@
-
 mod local_data;
 mod models;
 mod playle_api;
 mod steam_api;
 mod wishlist;
 mod session_timer;
+mod platform;
 
 use session_timer::{GameSession, SessionManager};
 use local_data::{
-    PlayleConfig, detect_steam_path, get_local_library, get_local_playtime, load_config,
+    PlayleConfig, get_local_library, get_local_playtime, load_config,
     merge_libraries, save_config,
 };
+
+use platform::detect_steam_path;
+
 use models::*;
 use std::fs;
 use std::path::PathBuf;
@@ -266,12 +269,12 @@ fn launch_game(
 
     // Not installed: let Steam open its installation page.
     if !is_installed {
-        return steam_api::launch_game(app_id);
+        return platform::launch_game(app_id);
     }
 
     // Tracking disabled: launch without creating a session.
     if !cfg.experimental_session_tracking {
-        return steam_api::launch_game(app_id);
+        return platform::launch_game(app_id);
     }
 
     if sessions.get_active()?.is_some() {
@@ -283,7 +286,7 @@ fn launch_game(
         app_id,
     )?;
 
-    steam_api::launch_game(app_id)?;
+    platform::launch_game(app_id)?;
 
     sessions.start(app_id, game_name, game_dir)?;
 
@@ -409,6 +412,15 @@ fn steam_browser_reload(app: tauri::AppHandle) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            use tauri::Manager;
+
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
