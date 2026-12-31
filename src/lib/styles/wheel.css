@@ -3,10 +3,8 @@
   --arcade-border: var(--border);
 
   width: 100%;
-  max-width: 1600px;
-  height: 100%;
-  max-height: calc(100dvh - 100px);
-  min-height: 0;
+  max-width: none;
+  min-height: 100%;
   margin: 0 auto;
   padding-bottom: 0;
   display: flex;
@@ -20,6 +18,56 @@
 .arcade *::before,
 .arcade *::after {
   box-sizing: border-box;
+}
+
+/* =========================================
+   LIQUID GLASS WRAPPERS
+========================================= */
+
+.arcade .wheel-glass-content,
+.arcade .wheel-glass-content .liquid-glass-slot {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.arcade .glass-surface {
+  position: relative;
+  isolation: isolate;
+}
+
+.arcade .glass-surface .wheel-panel-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 18px 22px;
+}
+
+.arcade .glass-surface .side-card-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px;
+}
+
+.arcade .glass-surface .winner-card-inner {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  padding: 14px;
 }
 
 /* =========================================
@@ -119,22 +167,24 @@
 
 .arcade .main-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
-  gap: 22px;
-  flex: 1;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  width: 100%;
+  max-width: none;
+  gap: 24px;
+  flex: 1 1 auto;
   min-width: 0;
-  min-height: 0;
-  align-items: stretch;
 }
 
-.arcade .sidebar {
+.arcade .arcade-side {
   width: 100%;
+  max-width: none;
   min-width: 0;
   min-height: 0;
+  max-height: clamp(560px, calc(100dvh - 220px), 900px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  overflow: hidden;
+  gap: 14px;
+  overflow: visible;
 }
 
 .arcade .wheel-panel,
@@ -148,12 +198,14 @@
   min-width: 0;
   min-height: 0;
   height: 100%;
-  padding: 18px 22px;
-  overflow: hidden;
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
+}
+
+.arcade .wheel-panel:not(.glass-surface) {
+  padding: 18px 22px;
 }
 
 .arcade .panel-top,
@@ -296,7 +348,7 @@
   height: 48px;
   display: grid;
   place-items: center;
-  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5));
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
 }
 
 .arcade .pointer-inner {
@@ -321,7 +373,7 @@
   box-shadow:
     0 0 0 2px color-mix(in srgb, var(--accent), transparent 55%),
     0 0 30px color-mix(in srgb, var(--accent), transparent 75%),
-    0 18px 40px rgba(0,0,0,0.22);
+    0 18px 40px rgba(0, 0, 0, 0.22);
 }
 
 .arcade .wheel-outer.empty {
@@ -336,8 +388,8 @@
   border-radius: 50%;
   overflow: hidden;
   transition: transform 4s cubic-bezier(0.15, 0.8, 0.1, 1);
-  border: 3px solid rgba(255,255,255,0.22);
-  box-shadow: inset 0 0 0 2px rgba(0,0,0,0.18);
+  border: 3px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.18);
 }
 
 .arcade .wheel-outer.empty .wheel {
@@ -360,7 +412,7 @@
   font-size: 11px;
   font-weight: 800;
   color: #fff;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
 .arcade .wheel-label em {
@@ -377,7 +429,7 @@
   object-fit: cover;
   border-radius: 3px;
   flex-shrink: 0;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
 }
 
 .arcade .wheel-center {
@@ -392,8 +444,8 @@
   padding: 5px;
   background: linear-gradient(145deg, #ffffff, #a5a5a5, #444);
   box-shadow:
-    0 0 0 5px rgba(0,0,0,0.2),
-    0 0 25px rgba(0,0,0,0.45);
+    0 0 0 5px rgba(0, 0, 0, 0.2),
+    0 0 25px rgba(0, 0, 0, 0.45);
 }
 
 .arcade .center-ring {
@@ -401,7 +453,7 @@
   height: 100%;
   border-radius: 50%;
   background: radial-gradient(circle at 30% 20%, #282832, #101014 75%);
-  border: 2px solid rgba(255,255,255,0.14);
+  border: 2px solid rgba(255, 255, 255, 0.14);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -491,7 +543,7 @@
   overflow: hidden;
   box-shadow:
     0 5px 18px color-mix(in srgb, var(--accent), transparent 75%),
-    inset 0 1px 0 rgba(255,255,255,0.2);
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -502,7 +554,7 @@
   background: linear-gradient(
     110deg,
     transparent 25%,
-    rgba(255,255,255,0.15) 50%,
+    rgba(255, 255, 255, 0.15) 50%,
     transparent 75%
   );
   transform: translateX(-100%);
@@ -572,8 +624,11 @@
 
 .arcade .winner-card {
   position: relative;
-  margin-top: 14px;
-  padding: 14px;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: none;
+  max-height: 240px;
+  margin-top: 16px;
   border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--accent), transparent 45%);
   background: linear-gradient(
@@ -581,8 +636,15 @@
     var(--accent-soft),
     var(--card-bg) 65%
   );
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
   animation: winner-enter 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.arcade .winner-card:not(.glass-surface) {
+  padding: 14px;
 }
 
 @keyframes winner-enter {
@@ -638,6 +700,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
+  min-width: 0;
   position: relative;
 }
 
@@ -648,7 +711,7 @@
   object-fit: cover;
   border-radius: 9px;
   border: 1px solid var(--border);
-  box-shadow: 0 5px 16px rgba(0,0,0,0.2);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.2);
 }
 
 .arcade .winner-info {
@@ -712,8 +775,11 @@
 ========================================= */
 
 .arcade .side-card {
-  padding: 16px;
   min-width: 0;
+}
+
+.arcade .side-card:not(.glass-surface) {
+  padding: 16px;
 }
 
 .arcade .side-card-header {
@@ -742,10 +808,12 @@
    SELECTED GAMES
 ========================================= */
 
-.arcade .sidebar > .side-card:not(.library-card) {
+.arcade .arcade-side > .side-card:not(.library-card),
+.arcade .arcade-side > .wheel-glass-content:not(:last-child) .side-card {
   flex: 0 1 auto;
   min-height: 0;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .arcade .entry-list {
@@ -876,6 +944,7 @@
   font-weight: 750;
   cursor: pointer;
   transition: all 0.18s ease;
+  flex-shrink: 0;
 }
 
 .arcade .clear-button:hover:not(:disabled) {
@@ -931,7 +1000,6 @@
   min-height: 180px;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
 }
 
 .arcade .library-card .side-card-header,
@@ -1026,7 +1094,7 @@
   gap: 5px;
   flex: 1 1 0;
   min-height: 0;
-  max-height: none;
+  max-height: 420px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1128,10 +1196,7 @@
 
 /* LIQUID GLASS */
 
-:root[data-material="liquid-glass"] .arcade .hero-stats,
-:root[data-material="liquid-glass"] .arcade .wheel-panel,
-:root[data-material="liquid-glass"] .arcade .side-card,
-:root[data-material="liquid-glass"] .arcade .winner-card {
+:root[data-material="liquid-glass"] .arcade .hero-stats {
   background: rgba(255, 255, 255, 0.045);
   border-color: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(28px) saturate(145%);
@@ -1139,6 +1204,23 @@
   box-shadow:
     0 8px 32px rgba(0, 0, 0, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+:root[data-material="liquid-glass"] .arcade .wheel-panel.glass-surface,
+:root[data-material="liquid-glass"] .arcade .side-card.glass-surface,
+:root[data-material="liquid-glass"] .arcade .winner-card.glass-surface {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+:root[data-material="liquid-glass"] .arcade .wheel-panel:not(.glass-surface),
+:root[data-material="liquid-glass"] .arcade .side-card:not(.glass-surface),
+:root[data-material="liquid-glass"] .arcade .winner-card:not(.glass-surface) {
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
 }
 
 :root[data-material="liquid-glass"] .arcade .mode-switch,
@@ -1302,27 +1384,14 @@
    RESPONSIVE
 ========================================= */
 
-@media (max-width: 1100px) {
+@media (max-width: 1100px) and (min-width: 851px) {
   .arcade .main-layout {
-    grid-template-columns: minmax(0, 1fr) 300px;
-    gap: 16px;
+    grid-template-columns: minmax(0, 1.2fr) minmax(340px, 0.85fr);
+    gap: 18px;
   }
 
-  .arcade .wheel-panel {
-    padding: 16px;
-  }
-
-  .arcade .side-card {
-    padding: 12px;
-  }
-
-  .arcade .wheel-label {
-    font-size: 9px;
-  }
-
-  .arcade .wheel-label img {
-    width: 30px;
-    height: 18px;
+  .arcade .wheel-stage {
+    width: min(100%, 400px, calc(100dvh - 430px));
   }
 }
 
@@ -1339,7 +1408,8 @@
     margin-top: 10px;
   }
 
-  .arcade .wheel-panel {
+  .arcade .wheel-panel:not(.glass-surface),
+  .arcade .glass-surface .wheel-panel-inner {
     padding: 12px;
   }
 
@@ -1352,11 +1422,12 @@
     min-height: 44px;
   }
 
-  .arcade .sidebar {
+  .arcade .arcade-side {
     gap: 8px;
   }
 
-  .arcade .side-card {
+  .arcade .side-card:not(.glass-surface),
+  .arcade .glass-surface .side-card-inner {
     padding: 11px;
   }
 
@@ -1401,15 +1472,16 @@
     min-height: 0;
   }
 
-  .arcade .sidebar {
+  .arcade .arcade-side {
     height: auto;
+    max-height: none;
     overflow: visible;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
 
-  .arcade .sidebar > .side-card:not(.library-card) {
+  .arcade .arcade-side > .side-card:not(.library-card) {
     overflow: visible;
   }
 
@@ -1423,6 +1495,10 @@
 
   .arcade .library-list {
     max-height: 390px;
+  }
+
+  .arcade .winner-card {
+    max-height: none;
   }
 
   .arcade .hero {
@@ -1445,12 +1521,13 @@
     box-sizing: border-box;
   }
 
-  .arcade .wheel-panel {
+  .arcade .wheel-panel:not(.glass-surface),
+  .arcade .glass-surface .wheel-panel-inner {
     padding: 15px;
     border-radius: 14px;
   }
 
-  .arcade .sidebar {
+  .arcade .arcade-side {
     grid-template-columns: 1fr;
   }
 
@@ -1511,55 +1588,5 @@
   .arcade *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
-  }
-}
-
-/* =========================================
-   WINNER — SEPARATE SCROLL SECTION
-========================================= */
-
-.arcade .main-layout {
-  flex: 0 0 auto;
-  min-height: 0;
-}
-
-/* Winner sits below the wheel and sidebar */
-.arcade .winner-card {
-  flex: 0 0 auto;
-  width: 100%;
-  max-width: none;
-  margin-top: 16px;
-  max-height: 240px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
-}
-
-/* Keep winner content compact */
-.arcade .winner-content {
-  min-width: 0;
-}
-
-.arcade .winner-info {
-  min-width: 0;
-}
-
-/* Let the page scroll naturally */
-.arcade {
-  height: auto;
-  max-height: none;
-  min-height: 100%;
-  overflow: visible;
-}
-
-/* Mobile */
-@media (max-width: 850px) {
-  .arcade .main-layout {
-    flex: initial;
-  }
-
-  .arcade .winner-card {
-    max-height: none;
   }
 }

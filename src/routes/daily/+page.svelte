@@ -23,8 +23,9 @@
     type GameSummary,
   } from "$lib/api";
 
+  import LiquidGlass from "$lib/uix/LiquidGlass.svelte";
   import { t } from "$lib/i18n";
-  import { language } from "$lib/store";
+  import { language, material } from "$lib/store";
 
   import "$lib/styles/daily.css";
 
@@ -47,12 +48,18 @@
 
   let errorMessage = $state("");
   let puzzleDate = $state("");
+  let domMaterial = $state<string | undefined>(undefined);
 
-  let searchTimeout: ReturnType<typeof setTimeout>;
+  let searchTimeout: ReturnType<typeof setTimeout> | undefined;
   let searchRequest = 0;
+  let initRequestId = 0;
+  let active = true;
 
   const maxAttempts = DAILY_MAX_ATTEMPTS;
   const guessDistribution = [1, 2, 3, 4, 5, 6];
+
+  const effectiveMaterial = $derived($material || domMaterial);
+  const isLiquidGlass = $derived(effectiveMaterial === "liquid-glass");
 
   const attemptsLeft = $derived(
     Math.max(0, maxAttempts - (day?.guesses.length ?? 0))
@@ -382,37 +389,47 @@
   }
 
   async function initialize() {
+    const requestId = ++initRequestId;
+
     loading = true;
     errorMessage = "";
 
     try {
-      puzzleDate = new Date().toISOString().slice(0, 10);
+      const dateStr = new Date().toISOString().slice(0, 10);
 
-      const loadedPuzzle = await getDailyPuzzle(puzzleDate);
-      puzzle = loadedPuzzle;
+      const loadedPuzzle = await getDailyPuzzle(dateStr);
+      if (!active || requestId !== initRequestId) return;
 
-      let savedDay = getDailyDay(puzzleDate);
+      let savedDay = getDailyDay(dateStr);
 
       if (
         savedDay.status === "playing" &&
         savedDay.guesses.includes(loadedPuzzle.appId)
       ) {
-        savedDay = completeDaily(puzzleDate, true);
+        savedDay = completeDaily(dateStr, true);
       } else if (
         savedDay.status === "playing" &&
         savedDay.guesses.length >= maxAttempts
       ) {
-        savedDay = completeDaily(puzzleDate, false);
+        savedDay = completeDaily(dateStr, false);
       }
 
+      const restoredGuesses = await restoreGuesses(savedDay);
+      if (!active || requestId !== initRequestId) return;
+
+      puzzleDate = dateStr;
+      puzzle = loadedPuzzle;
       day = savedDay;
-      guesses = await restoreGuesses(savedDay);
+      guesses = restoredGuesses;
       stats = getDailyStats();
     } catch (error) {
+      if (!active || requestId !== initRequestId) return;
       console.error("Failed to load PLAYLE Daily:", error);
       errorMessage = tr("daily.loadError");
     } finally {
-      loading = false;
+      if (active && requestId === initRequestId) {
+        loading = false;
+      }
     }
   }
 
@@ -437,7 +454,7 @@
       try {
         const results = await searchDailyGames(term, 10);
 
-        if (requestId === searchRequest) {
+        if (active && requestId === searchRequest) {
           const usedIds = new Set(day?.guesses ?? []);
 
           searchResults = results.filter(
@@ -447,11 +464,11 @@
       } catch (error) {
         console.error("Daily search failed:", error);
 
-        if (requestId === searchRequest) {
+        if (active && requestId === searchRequest) {
           searchResults = [];
         }
       } finally {
-        if (requestId === searchRequest) {
+        if (active && requestId === searchRequest) {
           searching = false;
         }
       }
@@ -474,6 +491,7 @@
 
     try {
       const details = await getDailyGameDetails(game.app_id);
+      if (!active) return;
 
       const updatedDay = saveDailyGuess(
         puzzle.date,
@@ -499,10 +517,13 @@
       searchResults = [];
       searchRequest++;
     } catch (error) {
+      if (!active) return;
       console.error("Failed to submit Daily guess:", error);
       errorMessage = tr("daily.submitError");
     } finally {
-      submitting = false;
+      if (active) {
+        submitting = false;
+      }
     }
   }
 
@@ -511,9 +532,23 @@
   }
 
   onMount(() => {
+    active = true;
+    domMaterial = document.documentElement.dataset.material;
+
+    const observer = new MutationObserver(() => {
+      domMaterial = document.documentElement.dataset.material;
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-material"],
+    });
+
     void initialize();
 
     return () => {
+      active = false;
+      observer.disconnect();
+      initRequestId++;
       clearTimeout(searchTimeout);
       searchRequest++;
     };
@@ -527,6 +562,474 @@
     content={tr("daily.subtitle")}
   />
 </svelte:head>
+
+{#snippet comparisonCardContent(currentPuzzle: DailyPuzzle)}
+  <div class="daily-comparison-heading">
+    <div>
+      <span class="daily-section-label">{tr("daily.gameData")}</span>
+      <h2>{tr("daily.comparison")}</h2>
+    </div>
+
+    <div class="daily-legend">
+      <span>
+        <i class="legend-correct"></i>
+        {tr("daily.match")}
+      </span>
+      <span>
+        <i class="legend-partial"></i>
+        {tr("daily.close")}
+      </span>
+      <span>
+        <i class="legend-incorrect"></i>
+        {tr("daily.noMatch")}
+      </span>
+    </div>
+  </div>
+
+  <div class="daily-comparison-scroll">
+    <div class="daily-comparison-table">
+      <div class="daily-comparison-row daily-comparison-header">
+        <div class="daily-comparison-game-label">{tr("daily.game")}</div>
+        <div>{tr("daily.year")}</div>
+        <div>{tr("daily.price")}</div>
+        <div>{tr("daily.type")}</div>
+        <div>{tr("daily.genres")}</div>
+        <div>{tr("daily.developer")}</div>
+        <div>{tr("daily.publisher")}</div>
+        <div>{tr("daily.metacritic")}</div>
+      </div>
+
+      {#each guesses as guess (guess.app_id)}
+        <div class="daily-comparison-row">
+          <div class="daily-comparison-game">
+            {#if guess.header_image}
+              <img src={guess.header_image} alt="" />
+            {/if}
+
+            <span title={guess.name}>{guess.name}</span>
+          </div>
+
+          <div class={`daily-match-cell match-${getYearStatus(guess)}`}>
+            <span class="daily-match-value">
+              {getYearLabel(guess)} {getYearDirection(guess)}
+            </span>
+            <span class="daily-match-status">
+              {getStatusLabel(getYearStatus(guess))}
+            </span>
+          </div>
+
+          <div class={`daily-match-cell match-${getPriceStatus(guess)}`}>
+            <span class="daily-match-value">
+              {getPriceLabel(guess)}
+              {getPriceDirection(guess, currentPuzzle.details)}
+            </span>
+            <span class="daily-match-status">
+              {getStatusLabel(getPriceStatus(guess))}
+            </span>
+          </div>
+
+          <div class={`daily-match-cell match-${getTypeStatus(guess)}`}>
+            <span class="daily-match-value">
+              {getTypeLabel(guess)}
+            </span>
+            <span class="daily-match-status">
+              {getStatusLabel(getTypeStatus(guess))}
+            </span>
+          </div>
+
+          <div class={`daily-match-cell match-${getGenreStatus(guess)}`}>
+            <span class="daily-match-value">
+              {getListLabel(guess.genres)}
+            </span>
+            <span class="daily-match-status">
+              {getStatusLabel(getGenreStatus(guess))}
+            </span>
+          </div>
+
+          <div class={`daily-match-cell match-${getDeveloperStatus(guess)}`}>
+            <span class="daily-match-value">
+              {getListLabel(guess.developers)}
+            </span>
+            <span class="daily-match-status">
+              {getStatusLabel(getDeveloperStatus(guess))}
+            </span>
+          </div>
+
+          <div class={`daily-match-cell match-${getPublisherStatus(guess)}`}>
+            <span class="daily-match-value">
+              {getListLabel(guess.publishers)}
+            </span>
+            <span class="daily-match-status">
+              {getStatusLabel(getPublisherStatus(guess))}
+            </span>
+          </div>
+
+          <div class={`daily-match-cell match-${getMetacriticStatus(guess)}`}>
+            <span class="daily-match-value">
+              {getMetacriticLabel(guess)}
+              {getMetacriticDirection(guess)}
+            </span>
+            <span class="daily-match-status">
+              {getStatusLabel(getMetacriticStatus(guess))}
+            </span>
+          </div>
+        </div>
+      {/each}
+    </div>
+  </div>
+{/snippet}
+
+{#snippet gameCardContent(currentPuzzle: DailyPuzzle, currentDay: DailyDay)}
+  <div class="daily-card-top">
+    <div>
+      <span class="daily-section-label">
+        {tr("daily.mysteryGame")}
+      </span>
+
+      <h2>
+        {#if isFinished}
+          {isWon ? tr("daily.youGotIt") : tr("daily.gameOver")}
+        {:else}
+          {tr("daily.whichGame")}
+        {/if}
+      </h2>
+    </div>
+
+    <div class="daily-attempt-counter">
+      <strong>{attemptsLeft}</strong>
+      <span>{tr("daily.left")}</span>
+    </div>
+  </div>
+
+  <div class="daily-cover">
+    {#if isFinished}
+      {#if currentPuzzle.details.header_image}
+        <img
+          src={currentPuzzle.details.header_image}
+          alt={currentPuzzle.details.name}
+        />
+      {/if}
+
+      <div class="daily-cover-overlay">
+        <span class="daily-reveal-label">{tr("daily.todayGame")}</span>
+        <strong>{currentPuzzle.details.name}</strong>
+
+        <span>
+          {isWon
+            ? `${tr("daily.solvedIn")} ${currentDay.guesses.length} ${
+                currentDay.guesses.length === 1
+                  ? tr("daily.attempt")
+                  : tr("daily.attempts")
+              }`
+            : tr("daily.betterLuck")}
+        </span>
+      </div>
+    {:else}
+      <div class="daily-hidden-cover">
+        <div class="daily-question-mark">?</div>
+        <span>{tr("daily.mysterySteamGame")}</span>
+      </div>
+    {/if}
+  </div>
+
+  <div class="daily-attempts">
+    {#each Array(maxAttempts) as _, index}
+      <div
+        class={{
+          "daily-attempt": true,
+          [getAttemptClass(index)]: true
+        }}
+      >
+        <span class="daily-attempt-number">
+          {index + 1}
+        </span>
+
+        {#if guesses[index]}
+          <span class="daily-attempt-name">
+            {guesses[index].name}
+          </span>
+
+          <span class="daily-attempt-status">
+            {guesses[index].app_id === currentPuzzle.appId ? "✓" : "×"}
+          </span>
+        {:else}
+          <span class="daily-attempt-placeholder">
+            {tr("daily.attempt")} {index + 1}
+          </span>
+        {/if}
+      </div>
+    {/each}
+  </div>
+
+  {#if !isFinished}
+    <div class="daily-search">
+      <label for="daily-search-input">{tr("daily.findGame")}</label>
+
+      <div class="daily-search-input-wrap">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m16 16 4 4"></path>
+        </svg>
+
+        <input
+          id="daily-search-input"
+          type="text"
+          placeholder={tr("daily.searchPlaceholder")}
+          value={query}
+          oninput={(event) =>
+            handleSearch(event.currentTarget.value)}
+          autocomplete="off"
+          disabled={submitting}
+        />
+
+        {#if searching || submitting}
+          <div class="daily-input-spinner"></div>
+        {/if}
+      </div>
+
+      {#if searchResults.length > 0}
+        <div class="daily-search-results">
+          {#each searchResults as game (game.app_id)}
+            <button
+              class="daily-search-result"
+              onclick={() => submitGuess(game)}
+              disabled={submitting}
+            >
+              {#if game.header_image}
+                <img
+                  src={game.header_image}
+                  alt=""
+                  loading="lazy"
+                />
+              {:else}
+                <div class="daily-result-placeholder">?</div>
+              {/if}
+
+              <span>{game.name}</span>
+              <span class="daily-result-add">+</span>
+            </button>
+          {/each}
+        </div>
+      {:else if query.trim().length >= 2 && !searching}
+        <div class="daily-search-empty">
+          {tr("daily.noGamesFound")}
+        </div>
+      {/if}
+    </div>
+  {:else}
+    <div class="daily-result-message">
+      <div class="daily-result-icon">
+        {isWon ? "✓" : "!"}
+      </div>
+
+      <div>
+        <strong>
+          {isWon
+            ? tr("daily.challengeCompleted")
+            : tr("daily.challengeFinished")}
+        </strong>
+
+        <span>
+          {isWon
+            ? tr("daily.comeBackTomorrow")
+            : tr("daily.answerRevealed")}
+        </span>
+      </div>
+    </div>
+  {/if}
+
+  {#if errorMessage}
+    <p class="daily-inline-error">{errorMessage}</p>
+  {/if}
+{/snippet}
+
+{#snippet hintsCardContent(currentDay: DailyDay)}
+  <div class="daily-card-heading">
+    <div>
+      <span class="daily-section-label">{tr("daily.intelligence")}</span>
+      <h2>{tr("daily.hints")}</h2>
+    </div>
+
+    <span class="daily-hint-progress">
+      {Math.min(currentDay.guesses.length, 4)} / 4 {tr("daily.unlocked")}
+    </span>
+  </div>
+
+  <div class="daily-hints">
+    <div class="daily-hint">
+      <div class="daily-hint-icon">01</div>
+
+      <div class="daily-hint-content">
+        <strong>{tr("daily.developerHint")}</strong>
+
+        {#if currentDay.guesses.length >= 1 || isFinished}
+          <span>{getDeveloper()}</span>
+        {:else}
+          <span class="daily-hint-locked">
+            {tr("daily.firstGuessUnlock")}
+          </span>
+        {/if}
+      </div>
+
+      <span class="daily-hint-state">
+        {currentDay.guesses.length >= 1 || isFinished ? "✓" : tr("daily.locked")}
+      </span>
+    </div>
+
+    <div class="daily-hint">
+      <div class="daily-hint-icon">02</div>
+
+      <div class="daily-hint-content">
+        <strong>{tr("daily.releaseYear")}</strong>
+
+        {#if currentDay.guesses.length >= 2 || isFinished}
+          <span>{getHintYear()}</span>
+        {:else}
+          <span class="daily-hint-locked">
+            {tr("daily.twoGuessesUnlock")}
+          </span>
+        {/if}
+      </div>
+
+      <span class="daily-hint-state">
+        {currentDay.guesses.length >= 2 || isFinished ? "✓" : tr("daily.locked")}
+      </span>
+    </div>
+
+    <div class="daily-hint">
+      <div class="daily-hint-icon">03</div>
+
+      <div class="daily-hint-content">
+        <strong>{tr("daily.genres")}</strong>
+
+        {#if currentDay.guesses.length >= 3 || isFinished}
+          <span>{getGenres()}</span>
+        {:else}
+          <span class="daily-hint-locked">
+            {tr("daily.threeGuessesUnlock")}
+          </span>
+        {/if}
+      </div>
+
+      <span class="daily-hint-state">
+        {currentDay.guesses.length >= 3 || isFinished ? "✓" : tr("daily.locked")}
+      </span>
+    </div>
+
+    <div class="daily-hint">
+      <div class="daily-hint-icon">04</div>
+
+      <div class="daily-hint-content">
+        <strong>{tr("daily.publisherHint")}</strong>
+
+        {#if currentDay.guesses.length >= 4 || isFinished}
+          <span>{getPublisher()}</span>
+        {:else}
+          <span class="daily-hint-locked">
+            {tr("daily.fourGuessesUnlock")}
+          </span>
+        {/if}
+      </div>
+
+      <span class="daily-hint-state">
+        {currentDay.guesses.length >= 4 || isFinished ? "✓" : tr("daily.locked")}
+      </span>
+    </div>
+  </div>
+{/snippet}
+
+{#snippet statsCardContent(currentDay: DailyDay)}
+  <div class="daily-card-heading">
+    <div>
+      <span class="daily-section-label">{tr("daily.yourProgress")}</span>
+      <h2>{tr("daily.statistics")}</h2>
+    </div>
+
+    <div class="daily-stats-icon">↗</div>
+  </div>
+
+  <div class="daily-stats-grid">
+    <div class="daily-stat">
+      <strong>{stats.played}</strong>
+      <span>{tr("daily.played")}</span>
+    </div>
+
+    <div class="daily-stat">
+      <strong>{winPercentage}%</strong>
+      <span>{tr("daily.winRate")}</span>
+    </div>
+
+    <div class="daily-stat">
+      <strong>{stats.currentStreak}</strong>
+      <span>{tr("daily.currentStreak")}</span>
+    </div>
+
+    <div class="daily-stat">
+      <strong>{stats.maxStreak}</strong>
+      <span>{tr("daily.bestStreak")}</span>
+    </div>
+  </div>
+
+  <div class="daily-distribution">
+    <div class="daily-distribution-heading">
+      <strong>{tr("daily.guessDistribution")}</strong>
+      <span>{tr("daily.wins")}</span>
+    </div>
+
+    {#each guessDistribution as attempt}
+      <div class="daily-distribution-row">
+        <span>{attempt}</span>
+
+        <div class="daily-distribution-track">
+          <div
+            class={{
+              "daily-distribution-bar": true,
+              highlighted: isWon &&
+                currentDay.guesses.length === attempt
+            }}
+            style={`width: ${getDistributionWidth(attempt)}`}
+          ></div>
+        </div>
+
+        <span class="daily-distribution-value">
+          {stats.guessDistribution[attempt] ?? 0}
+        </span>
+      </div>
+    {/each}
+  </div>
+{/snippet}
+
+{#snippet infoCardContent()}
+  <span class="daily-section-label">{tr("daily.howToPlay")}</span>
+
+  <h3>{tr("daily.knowLibrary")}</h3>
+
+  <p>
+    {tr("daily.instructions")}
+  </p>
+
+  <div class="daily-info-divider"></div>
+
+  <div class="daily-info-rule">
+    <span>01</span>
+    <p>{tr("daily.rule1")}</p>
+  </div>
+
+  <div class="daily-info-rule">
+    <span>02</span>
+    <p>{tr("daily.rule2")}</p>
+  </div>
+
+  <div class="daily-info-rule">
+    <span>03</span>
+    <p>{tr("daily.rule3")}</p>
+  </div>
+
+  <div class="daily-info-rule">
+    <span>04</span>
+    <p>{tr("daily.rule4")}</p>
+  </div>
+{/snippet}
 
 <section class="daily">
   <header class="daily-header">
@@ -551,492 +1054,157 @@
     </div>
   </header>
 
-  {#if loading}
-    <div class="daily-loading">
-      <div class="daily-spinner"></div>
-      <span>{tr("daily.preparing")}</span>
-    </div>
-  {:else if errorMessage && !puzzle}
+  {#if errorMessage && !puzzle && !loading}
     <div class="daily-error">
       <p>{errorMessage}</p>
       <button class="daily-button" onclick={retry}>
         {tr("daily.tryAgain")}
       </button>
     </div>
-  {:else if puzzle && day}
+  {:else}
     <div class="daily-layout">
-      {#if guesses.length > 0}
-        <div class="daily-comparison daily-card">
-          <div class="daily-comparison-heading">
-            <div>
-              <span class="daily-section-label">{tr("daily.gameData")}</span>
-              <h2>{tr("daily.comparison")}</h2>
+      {#if !loading && puzzle && day && guesses.length > 0}
+        {#if isLiquidGlass}
+          <LiquidGlass
+            radius={18}
+            border={0.05}
+            aberration={4}
+            dim={0.04}
+            frost={0.02}
+            containerClass="daily-comparison daily-card glass-surface"
+            class="daily-glass-content"
+          >
+            <div class="daily-card-inner">
+              {@render comparisonCardContent(puzzle)}
             </div>
-
-            <div class="daily-legend">
-              <span>
-                <i class="legend-correct"></i>
-                {tr("daily.match")}
-              </span>
-              <span>
-                <i class="legend-partial"></i>
-                {tr("daily.close")}
-              </span>
-              <span>
-                <i class="legend-incorrect"></i>
-                {tr("daily.noMatch")}
-              </span>
-            </div>
+          </LiquidGlass>
+        {:else}
+          <div class="daily-comparison daily-card">
+            {@render comparisonCardContent(puzzle)}
           </div>
-
-          <div class="daily-comparison-scroll">
-            <div class="daily-comparison-table">
-              <div class="daily-comparison-row daily-comparison-header">
-                <div class="daily-comparison-game-label">{tr("daily.game")}</div>
-                <div>{tr("daily.year")}</div>
-                <div>{tr("daily.price")}</div>
-                <div>{tr("daily.type")}</div>
-                <div>{tr("daily.genres")}</div>
-                <div>{tr("daily.developer")}</div>
-                <div>{tr("daily.publisher")}</div>
-                <div>{tr("daily.metacritic")}</div>
-              </div>
-
-              {#each guesses as guess (guess.app_id)}
-                <div class="daily-comparison-row">
-                  <div class="daily-comparison-game">
-                    {#if guess.header_image}
-                      <img src={guess.header_image} alt="" />
-                    {/if}
-
-                    <span title={guess.name}>{guess.name}</span>
-                  </div>
-
-                  <div class={`daily-match-cell match-${getYearStatus(guess)}`}>
-                    <span class="daily-match-value">
-                      {getYearLabel(guess)} {getYearDirection(guess)}
-                    </span>
-                    <span class="daily-match-status">
-                      {getStatusLabel(getYearStatus(guess))}
-                    </span>
-                  </div>
-
-                  <div class={`daily-match-cell match-${getPriceStatus(guess)}`}>
-                    <span class="daily-match-value">
-                      {getPriceLabel(guess)}
-                      {getPriceDirection(guess, puzzle.details)}
-                    </span>
-                    <span class="daily-match-status">
-                      {getStatusLabel(getPriceStatus(guess))}
-                    </span>
-                  </div>
-
-                  <div class={`daily-match-cell match-${getTypeStatus(guess)}`}>
-                    <span class="daily-match-value">
-                      {getTypeLabel(guess)}
-                    </span>
-                    <span class="daily-match-status">
-                      {getStatusLabel(getTypeStatus(guess))}
-                    </span>
-                  </div>
-
-                  <div class={`daily-match-cell match-${getGenreStatus(guess)}`}>
-                    <span class="daily-match-value">
-                      {getListLabel(guess.genres)}
-                    </span>
-                    <span class="daily-match-status">
-                      {getStatusLabel(getGenreStatus(guess))}
-                    </span>
-                  </div>
-
-                  <div class={`daily-match-cell match-${getDeveloperStatus(guess)}`}>
-                    <span class="daily-match-value">
-                      {getListLabel(guess.developers)}
-                    </span>
-                    <span class="daily-match-status">
-                      {getStatusLabel(getDeveloperStatus(guess))}
-                    </span>
-                  </div>
-
-                  <div class={`daily-match-cell match-${getPublisherStatus(guess)}`}>
-                    <span class="daily-match-value">
-                      {getListLabel(guess.publishers)}
-                    </span>
-                    <span class="daily-match-status">
-                      {getStatusLabel(getPublisherStatus(guess))}
-                    </span>
-                  </div>
-
-                  <div class={`daily-match-cell match-${getMetacriticStatus(guess)}`}>
-                    <span class="daily-match-value">
-                      {getMetacriticLabel(guess)}
-                      {getMetacriticDirection(guess)}
-                    </span>
-                    <span class="daily-match-status">
-                      {getStatusLabel(getMetacriticStatus(guess))}
-                    </span>
-                  </div>
-                </div>
-              {/each}
-            </div>
-          </div>
-        </div>
+        {/if}
       {/if}
 
       <main class="daily-main">
-        <div class="daily-game-card daily-card">
-          <div class="daily-card-top">
-            <div>
-              <span class="daily-section-label">
-                {tr("daily.mysteryGame")}
-              </span>
-
-              <h2>
-                {#if isFinished}
-                  {isWon ? tr("daily.youGotIt") : tr("daily.gameOver")}
-                {:else}
-                  {tr("daily.whichGame")}
-                {/if}
-              </h2>
-            </div>
-
-            <div class="daily-attempt-counter">
-              <strong>{attemptsLeft}</strong>
-              <span>{tr("daily.left")}</span>
-            </div>
-          </div>
-
-          <div class="daily-cover">
-            {#if isFinished}
-              {#if puzzle.details.header_image}
-                <img
-                  src={puzzle.details.header_image}
-                  alt={puzzle.details.name}
-                />
+        {#if isLiquidGlass}
+          <LiquidGlass
+            radius={20}
+            border={0.05}
+            aberration={5}
+            dim={0.045}
+            frost={0.02}
+            containerClass="daily-game-card daily-card glass-surface"
+            class="daily-glass-content"
+          >
+            <div class="daily-card-inner">
+              {#if loading || !puzzle || !day}
+                <div class="daily-loading">
+                  <div class="daily-spinner"></div>
+                  <span>{tr("daily.preparing")}</span>
+                </div>
+              {:else}
+                {@render gameCardContent(puzzle, day)}
               {/if}
-
-              <div class="daily-cover-overlay">
-                <span class="daily-reveal-label">{tr("daily.todayGame")}</span>
-                <strong>{puzzle.details.name}</strong>
-
-                <span>
-                  {isWon
-                    ? `${tr("daily.solvedIn")} ${day.guesses.length} ${
-                        day.guesses.length === 1
-                          ? tr("daily.attempt")
-                          : tr("daily.attempts")
-                      }`
-                    : tr("daily.betterLuck")}
-                </span>
+            </div>
+          </LiquidGlass>
+        {:else}
+          <div class="daily-game-card daily-card">
+            {#if loading || !puzzle || !day}
+              <div class="daily-loading">
+                <div class="daily-spinner"></div>
+                <span>{tr("daily.preparing")}</span>
               </div>
             {:else}
-              <div class="daily-hidden-cover">
-                <div class="daily-question-mark">?</div>
-                <span>{tr("daily.mysterySteamGame")}</span>
-              </div>
+              {@render gameCardContent(puzzle, day)}
             {/if}
           </div>
-
-          <div class="daily-attempts">
-            {#each Array(maxAttempts) as _, index}
-              <div
-                class={{
-                  "daily-attempt": true,
-                  [getAttemptClass(index)]: true
-                }}
-              >
-                <span class="daily-attempt-number">
-                  {index + 1}
-                </span>
-
-                {#if guesses[index]}
-                  <span class="daily-attempt-name">
-                    {guesses[index].name}
-                  </span>
-
-                  <span class="daily-attempt-status">
-                    {guesses[index].app_id === puzzle.appId ? "✓" : "×"}
-                  </span>
-                {:else}
-                  <span class="daily-attempt-placeholder">
-                    {tr("daily.attempt")} {index + 1}
-                  </span>
-                {/if}
-              </div>
-            {/each}
-          </div>
-
-          {#if !isFinished}
-            <div class="daily-search">
-              <label for="daily-search-input">{tr("daily.findGame")}</label>
-
-              <div class="daily-search-input-wrap">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7"></circle>
-                  <path d="m16 16 4 4"></path>
-                </svg>
-
-                <input
-                  id="daily-search-input"
-                  type="text"
-                  placeholder={tr("daily.searchPlaceholder")}
-                  value={query}
-                  oninput={(event) =>
-                    handleSearch(event.currentTarget.value)}
-                  autocomplete="off"
-                  disabled={submitting}
-                />
-
-                {#if searching || submitting}
-                  <div class="daily-input-spinner"></div>
-                {/if}
-              </div>
-
-              {#if searchResults.length > 0}
-                <div class="daily-search-results">
-                  {#each searchResults as game (game.app_id)}
-                    <button
-                      class="daily-search-result"
-                      onclick={() => submitGuess(game)}
-                      disabled={submitting}
-                    >
-                      {#if game.header_image}
-                        <img
-                          src={game.header_image}
-                          alt=""
-                          loading="lazy"
-                        />
-                      {:else}
-                        <div class="daily-result-placeholder">?</div>
-                      {/if}
-
-                      <span>{game.name}</span>
-                      <span class="daily-result-add">+</span>
-                    </button>
-                  {/each}
-                </div>
-              {:else if query.trim().length >= 2 && !searching}
-                <div class="daily-search-empty">
-                  {tr("daily.noGamesFound")}
-                </div>
-              {/if}
-            </div>
-          {:else}
-            <div class="daily-result-message">
-              <div class="daily-result-icon">
-                {isWon ? "✓" : "!"}
-              </div>
-
-              <div>
-                <strong>
-                  {isWon
-                    ? tr("daily.challengeCompleted")
-                    : tr("daily.challengeFinished")}
-                </strong>
-
-                <span>
-                  {isWon
-                    ? tr("daily.comeBackTomorrow")
-                    : tr("daily.answerRevealed")}
-                </span>
-              </div>
-            </div>
-          {/if}
-
-          {#if errorMessage}
-            <p class="daily-inline-error">{errorMessage}</p>
-          {/if}
-        </div>
+        {/if}
       </main>
 
       <aside class="daily-sidebar">
-        <div class="daily-hints-card daily-card">
-          <div class="daily-card-heading">
-            <div>
-              <span class="daily-section-label">{tr("daily.intelligence")}</span>
-              <h2>{tr("daily.hints")}</h2>
-            </div>
-
-            <span class="daily-hint-progress">
-              {Math.min(day.guesses.length, 4)} / 4 {tr("daily.unlocked")}
-            </span>
-          </div>
-
-          <div class="daily-hints">
-            <div class="daily-hint">
-              <div class="daily-hint-icon">01</div>
-
-              <div class="daily-hint-content">
-                <strong>{tr("daily.developerHint")}</strong>
-
-                {#if day.guesses.length >= 1 || isFinished}
-                  <span>{getDeveloper()}</span>
-                {:else}
-                  <span class="daily-hint-locked">
-                    {tr("daily.firstGuessUnlock")}
-                  </span>
-                {/if}
-              </div>
-
-              <span class="daily-hint-state">
-                {day.guesses.length >= 1 || isFinished ? "✓" : tr("daily.locked")}
-              </span>
-            </div>
-
-            <div class="daily-hint">
-              <div class="daily-hint-icon">02</div>
-
-              <div class="daily-hint-content">
-                <strong>{tr("daily.releaseYear")}</strong>
-
-                {#if day.guesses.length >= 2 || isFinished}
-                  <span>{getHintYear()}</span>
-                {:else}
-                  <span class="daily-hint-locked">
-                    {tr("daily.twoGuessesUnlock")}
-                  </span>
-                {/if}
-              </div>
-
-              <span class="daily-hint-state">
-                {day.guesses.length >= 2 || isFinished ? "✓" : tr("daily.locked")}
-              </span>
-            </div>
-
-            <div class="daily-hint">
-              <div class="daily-hint-icon">03</div>
-
-              <div class="daily-hint-content">
-                <strong>{tr("daily.genres")}</strong>
-
-                {#if day.guesses.length >= 3 || isFinished}
-                  <span>{getGenres()}</span>
-                {:else}
-                  <span class="daily-hint-locked">
-                    {tr("daily.threeGuessesUnlock")}
-                  </span>
-                {/if}
-              </div>
-
-              <span class="daily-hint-state">
-                {day.guesses.length >= 3 || isFinished ? "✓" : tr("daily.locked")}
-              </span>
-            </div>
-
-            <div class="daily-hint">
-              <div class="daily-hint-icon">04</div>
-
-              <div class="daily-hint-content">
-                <strong>{tr("daily.publisherHint")}</strong>
-
-                {#if day.guesses.length >= 4 || isFinished}
-                  <span>{getPublisher()}</span>
-                {:else}
-                  <span class="daily-hint-locked">
-                    {tr("daily.fourGuessesUnlock")}
-                  </span>
-                {/if}
-              </div>
-
-              <span class="daily-hint-state">
-                {day.guesses.length >= 4 || isFinished ? "✓" : tr("daily.locked")}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="daily-stats-card daily-card">
-          <div class="daily-card-heading">
-            <div>
-              <span class="daily-section-label">{tr("daily.yourProgress")}</span>
-              <h2>{tr("daily.statistics")}</h2>
-            </div>
-
-            <div class="daily-stats-icon">↗</div>
-          </div>
-
-          <div class="daily-stats-grid">
-            <div class="daily-stat">
-              <strong>{stats.played}</strong>
-              <span>{tr("daily.played")}</span>
-            </div>
-
-            <div class="daily-stat">
-              <strong>{winPercentage}%</strong>
-              <span>{tr("daily.winRate")}</span>
-            </div>
-
-            <div class="daily-stat">
-              <strong>{stats.currentStreak}</strong>
-              <span>{tr("daily.currentStreak")}</span>
-            </div>
-
-            <div class="daily-stat">
-              <strong>{stats.maxStreak}</strong>
-              <span>{tr("daily.bestStreak")}</span>
-            </div>
-          </div>
-
-          <div class="daily-distribution">
-            <div class="daily-distribution-heading">
-              <strong>{tr("daily.guessDistribution")}</strong>
-              <span>{tr("daily.wins")}</span>
-            </div>
-
-            {#each guessDistribution as attempt}
-              <div class="daily-distribution-row">
-                <span>{attempt}</span>
-
-                <div class="daily-distribution-track">
-                  <div
-                    class={{
-                      "daily-distribution-bar": true,
-                      highlighted: isWon &&
-                        day.guesses.length === attempt
-                    }}
-                    style={`width: ${getDistributionWidth(attempt)}`}
-                  ></div>
+        {#if isLiquidGlass}
+          <LiquidGlass
+            radius={18}
+            border={0.05}
+            aberration={4}
+            dim={0.04}
+            frost={0.02}
+            containerClass="daily-hints-card daily-card glass-surface"
+            class="daily-glass-content"
+          >
+            <div class="daily-card-inner">
+              {#if loading || !day}
+                <div class="daily-loading">
+                  <div class="daily-spinner"></div>
+                  <span>{tr("daily.preparing")}</span>
                 </div>
+              {:else}
+                {@render hintsCardContent(day)}
+              {/if}
+            </div>
+          </LiquidGlass>
 
-                <span class="daily-distribution-value">
-                  {stats.guessDistribution[attempt] ?? 0}
-                </span>
+          <LiquidGlass
+            radius={18}
+            border={0.05}
+            aberration={4}
+            dim={0.04}
+            frost={0.02}
+            containerClass="daily-stats-card daily-card glass-surface"
+            class="daily-glass-content"
+          >
+            <div class="daily-card-inner">
+              {#if loading || !day}
+                <div class="daily-loading">
+                  <div class="daily-spinner"></div>
+                  <span>{tr("daily.preparing")}</span>
+                </div>
+              {:else}
+                {@render statsCardContent(day)}
+              {/if}
+            </div>
+          </LiquidGlass>
+
+          <LiquidGlass
+            radius={18}
+            border={0.05}
+            aberration={4}
+            dim={0.04}
+            frost={0.02}
+            containerClass="daily-info-card daily-card glass-surface"
+            class="daily-glass-content"
+          >
+            <div class="daily-card-inner">
+              {@render infoCardContent()}
+            </div>
+          </LiquidGlass>
+        {:else}
+          <div class="daily-hints-card daily-card">
+            {#if loading || !day}
+              <div class="daily-loading">
+                <div class="daily-spinner"></div>
+                <span>{tr("daily.preparing")}</span>
               </div>
-            {/each}
-          </div>
-        </div>
-
-        <div class="daily-info-card daily-card">
-          <span class="daily-section-label">{tr("daily.howToPlay")}</span>
-
-          <h3>{tr("daily.knowLibrary")}</h3>
-
-          <p>
-            {tr("daily.instructions")}
-          </p>
-
-          <div class="daily-info-divider"></div>
-
-          <div class="daily-info-rule">
-            <span>01</span>
-            <p>{tr("daily.rule1")}</p>
+            {:else}
+              {@render hintsCardContent(day)}
+            {/if}
           </div>
 
-          <div class="daily-info-rule">
-            <span>02</span>
-            <p>{tr("daily.rule2")}</p>
+          <div class="daily-stats-card daily-card">
+            {#if loading || !day}
+              <div class="daily-loading">
+                <div class="daily-spinner"></div>
+                <span>{tr("daily.preparing")}</span>
+              </div>
+            {:else}
+              {@render statsCardContent(day)}
+            {/if}
           </div>
 
-          <div class="daily-info-rule">
-            <span>03</span>
-            <p>{tr("daily.rule3")}</p>
+          <div class="daily-info-card daily-card">
+            {@render infoCardContent()}
           </div>
-
-          <div class="daily-info-rule">
-            <span>04</span>
-            <p>{tr("daily.rule4")}</p>
-          </div>
-        </div>
+        {/if}
       </aside>
     </div>
   {/if}

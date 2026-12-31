@@ -11,7 +11,8 @@
     removeFromFavorites,
     type OwnedGame
   } from "$lib/api";
-  import { language } from "$lib/store";
+  import LiquidGlass from "$lib/uix/LiquidGlass.svelte";
+  import { language, material } from "$lib/store";
   import { t } from "$lib/i18n";
   import "$lib/styles/library.css";
 
@@ -45,6 +46,12 @@
     );
   }
 
+  function formatError(e: unknown, fallback: string): string {
+    if (typeof e === "string") return e;
+    if (e instanceof Error) return e.message;
+    return fallback;
+  }
+
   let games = $state<OwnedGame[]>([]);
   let favorites = $state<number[]>([]);
   let loading = $state(true);
@@ -57,35 +64,47 @@
   let actionLoading = $state<number[]>([]);
   let showDlc = $state(false);
 
+  let libraryRequestId = 0;
+
   onMount(() => {
+    let active = true;
+
     async function loadLibrary() {
+      const requestId = ++libraryRequestId;
+
       try {
         const config = await getConfig();
+        if (!active || requestId !== libraryRequestId) return;
+
         needsSteamId = !config.steam_id64?.trim();
         showDlc = localStorage.getItem("playle-show-dlc") === "true";
+
         const [library, favoriteIds] = await Promise.all([
           getLibrary(showDlc),
           getFavorites()
         ]);
+        if (!active || requestId !== libraryRequestId) return;
 
-        // Only display actual games, excluding Steam system tools
         games = library.filter(isActualGame);
-        
         favorites = favoriteIds;
       } catch (e) {
-        error =
-          typeof e === "string"
-            ? e
-            : e instanceof Error
-              ? e.message
-              : t("library.loadError", $language);
+        if (!active || requestId !== libraryRequestId) return;
+        error = formatError(e, t("library.loadError", $language));
       } finally {
-        loading = false;
+        if (active && requestId === libraryRequestId) {
+          loading = false;
+        }
       }
     }
 
     loadLibrary();
+
+    return () => {
+      active = false;
+    };
   });
+
+  let favoriteSet = $derived(new Set(favorites));
 
   let filtered = $derived.by(() => {
     let list = [...games];
@@ -93,7 +112,7 @@
     if (filterBy === "installed") {
       list = list.filter((game) => game.installed);
     } else if (filterBy === "favorites") {
-      list = list.filter((game) => favorites.includes(game.app_id));
+      list = list.filter((game) => favoriteSet.has(game.app_id));
     }
 
     if (search.trim()) {
@@ -120,9 +139,8 @@
     games.filter((game) => game.installed).length
   );
 
-  // Count favorites only for actual games in the library
   let favoriteCount = $derived(
-    games.filter((game) => favorites.includes(game.app_id)).length
+    games.filter((game) => favoriteSet.has(game.app_id)).length
   );
 
   async function toggleFavorite(appId: number) {
@@ -131,42 +149,37 @@
     favoriteLoading = [...favoriteLoading, appId];
 
     try {
-      if (favorites.includes(appId)) {
-        favorites = await removeFromFavorites(appId);
-      } else {
-        favorites = await addToFavorites(appId);
-      }
+      favorites = favoriteSet.has(appId)
+        ? await removeFromFavorites(appId)
+        : await addToFavorites(appId);
     } catch (e) {
-      error =
-        typeof e === "string"
-          ? e
-          : e instanceof Error
-            ? e.message
-            : t("library.loadError", $language);
+      error = formatError(e, t("library.loadError", $language));
     } finally {
       favoriteLoading = favoriteLoading.filter((id) => id !== appId);
     }
   }
 
   async function toggleDlc() {
-    showDlc = !showDlc;
-    localStorage.setItem("playle-show-dlc", String(showDlc));
+    const nextShowDlc = !showDlc;
+    const requestId = ++libraryRequestId;
+
+    showDlc = nextShowDlc;
+    localStorage.setItem("playle-show-dlc", String(nextShowDlc));
 
     loading = true;
     error = null;
 
     try {
-      const library = await getLibrary(showDlc);
+      const library = await getLibrary(nextShowDlc);
+      if (requestId !== libraryRequestId) return;
       games = library.filter(isActualGame);
     } catch (e) {
-      error =
-        typeof e === "string"
-          ? e
-          : e instanceof Error
-            ? e.message
-            : t("library.loadError", $language);
+      if (requestId !== libraryRequestId) return;
+      error = formatError(e, t("library.loadError", $language));
     } finally {
-      loading = false;
+      if (requestId === libraryRequestId) {
+        loading = false;
+      }
     }
   }
 
@@ -178,12 +191,7 @@
     try {
       await launchGame(appId);
     } catch (e) {
-      error =
-        typeof e === "string"
-          ? e
-          : e instanceof Error
-            ? e.message
-            : t("library.launchError", $language);
+      error = formatError(e, t("library.launchError", $language));
     } finally {
       actionLoading = actionLoading.filter((id) => id !== appId);
     }
@@ -209,147 +217,305 @@
       e.currentTarget.style.display = "none";
     }
   }
+
+  function isFavoriteBusy(appId: number): boolean {
+    return favoriteLoading.includes(appId);
+  }
+
+  function isActionBusy(appId: number): boolean {
+    return actionLoading.includes(appId);
+  }
 </script>
 
-<div class="library">
-  <header class="header">
-    {#if !loading && needsSteamId}
-      <div class="library-warning">
-        <div class="warning-icon">ⓘ</div>
-        <div class="warning-content">
-          <strong>
-            {t("library.fullLibraryUnavailable", $language)}
-          </strong>
-          <p>
-            {t("library.localOnlyDescription", $language)}
-          </p>
+{#snippet gameCard(game: OwnedGame, index: number)}
+  <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
+  <article
+    class="game-card"
+    onclick={() => openGame(game.app_id)}
+    onkeydown={(e) => handleCardKeydown(e, game.app_id)}
+    role="button"
+    tabindex="0"
+    aria-label={`${t("library.openGame", $language)} ${game.name}`}
+  >
+    <div class="image-wrap">
+      {#if game.header_image}
+        <img
+          src={game.header_image}
+          alt={game.name}
+          loading="lazy"
+          onerror={hideImage}
+        />
+      {:else}
+        <div class="placeholder">
+          <span>🎮</span>
         </div>
-        <button onclick={() => goto("/settings")}>
-          {t("nav.settings", $language)}
-        </button>
-      </div>
-    {/if}
-
-    <div class="heading">
-      <div class="eyebrow">
-        <span class="eyebrow-dot"></span>
-        {t("library.collection", $language)}
-      </div>
-
-      <h1>{t("library.title", $language)}</h1>
-      <p class="subtitle">{t("library.subtitle", $language)}</p>
-    </div>
-
-    <div class="stats">
-      <div class="stat">
-        <span class="stat-value">{filtered.length}</span>
-        <span class="stat-label">{t("library.games", $language)}</span>
-      </div>
-
-      <div class="stat-divider"></div>
-
-      <div class="stat">
-        <span class="stat-value">{installedCount}</span>
-        <span class="stat-label">{t("library.installed", $language)}</span>
-      </div>
-
-      <div class="stat-divider"></div>
-
-      <div class="stat">
-        <span class="stat-value">{formatPlaytime(totalPlaytime)}</span>
-        <span class="stat-label">{t("library.totalPlaytime", $language)}</span>
-      </div>
-    </div>
-  </header>
-
-  <div class="toolbar">
-    <div class="filter-tabs">
-      <button
-        class={{
-          active: filterBy === "all"
-        }}
-        onclick={() => (filterBy = "all")}
-      >
-        {t("library.filterAll", $language)}
-        <span>{games.length}</span>
-      </button>
-
-      <button
-        class={{
-          active: filterBy === "installed"
-        }}
-        onclick={() => (filterBy = "installed")}
-      >
-        {t("library.filterInstalled", $language)}
-        <span>{installedCount}</span>
-      </button>
-
-      <button
-        class={{
-          active: filterBy === "favorites"
-        }}
-        onclick={() => (filterBy = "favorites")}
-      >
-        <span class="filter-star">★</span>
-        {t("library.filterFavorites", $language)}
-        <span>{favoriteCount}</span>
-      </button>
-    </div>
-
-    <div class="search-wrap">
-      <svg
-        class="search-icon"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <circle cx="11" cy="11" r="7"></circle>
-        <path d="m20 20-4-4"></path>
-      </svg>
-
-      <input
-        type="text"
-        placeholder={t("library.search", $language)}
-        bind:value={search}
-      />
-
-      {#if search}
-        <button
-          class="clear-search"
-          onclick={() => (search = "")}
-          aria-label={t("library.clearSearch", $language)}
-        >
-          ×
-        </button>
       {/if}
-    </div>
 
-    <div class="sort-wrap">
-      <svg
-        class="sort-icon"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
+      <div class="image-gradient"></div>
+
+      <button
+        class={{
+          "favorite-button": true,
+          "is-favorite": favoriteSet.has(game.app_id)
+        }}
+        disabled={isFavoriteBusy(game.app_id)}
+        aria-label={favoriteSet.has(game.app_id)
+          ? t("library.unfavorite", $language)
+          : t("library.favorite", $language)}
+        title={favoriteSet.has(game.app_id)
+          ? t("library.unfavorite", $language)
+          : t("library.favorite", $language)}
+        onclick={(e) => {
+          e.stopPropagation();
+          toggleFavorite(game.app_id);
+        }}
+        onkeydown={(e) => e.stopPropagation()}
       >
-        <path d="M3 6h18"></path>
-        <path d="M6 12h12"></path>
-        <path d="M10 18h4"></path>
-      </svg>
+        {favoriteSet.has(game.app_id) ? "★" : "☆"}
+      </button>
 
-      <select bind:value={sortBy} aria-label={t("library.sort", $language)}>
-        <option value="playtime">{t("library.mostPlayed", $language)}</option>
-        <option value="recent">{t("library.recentlyPlayed", $language)}</option>
-        <option value="name">{t("library.nameAZ", $language)}</option>
-      </select>
+      {#if game.installed}
+        <div class="installed-badge">
+          <span class="installed-dot"></span>
+          {t("library.installed", $language)}
+        </div>
+      {/if}
+
+      {#if sortBy === "playtime" && index < 3 && game.playtime_minutes > 0}
+        <div class="rank-badge">
+          <span class="rank-number">#{index + 1}</span>
+          {t("library.mostPlayedBadge", $language)}
+        </div>
+      {/if}
+
+      <div class="image-play">
+        <span>▶</span>
+      </div>
     </div>
-  </div>
 
+    <div class="info">
+      <div class="game-heading">
+        <h3 class="name">{game.name}</h3>
+      </div>
+
+      <div class="meta">
+        <div class="playtime">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+
+          <span>{formatPlaytime(game.playtime_minutes)}</span>
+        </div>
+
+        {#if game.last_played}
+          <span class="last">
+            {t("library.lastPlayed", $language)}
+            {new Date(game.last_played * 1000).toLocaleDateString(
+              $language === "ru" ? "ru-RU" : "en-US"
+            )}
+          </span>
+        {:else}
+          <span class="last never-played">
+            {t("library.neverPlayed", $language)}
+          </span>
+        {/if}
+      </div>
+
+      <button
+        class={{
+          "play-btn": true,
+          installed: game.installed
+        }}
+        disabled={isActionBusy(game.app_id)}
+        onclick={(e) => {
+          e.stopPropagation();
+          handleGameAction(game.app_id);
+        }}
+      >
+        <span class="play-btn-icon">
+          {isActionBusy(game.app_id) ? "…" : game.installed ? "▶" : "↓"}
+        </span>
+
+        {game.installed
+          ? t("library.play", $language)
+          : t("library.install", $language)}
+
+        <svg
+          class="play-arrow"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 12h14"></path>
+          <path d="m12 5 7 7-7 7"></path>
+        </svg>
+      </button>
+    </div>
+  </article>
+{/snippet}
+
+<div class="library">
+  <LiquidGlass
+    border={0.015}
+    radius={20}
+    aberration={5}
+    dim={0.06}
+    frost={0.025}
+    containerClass="header glass-surface"
+    class="library-glass-content"
+  >
+    <header class="header-inner">
+      {#if !loading && needsSteamId}
+        <div class="library-warning">
+          <div class="warning-icon">ⓘ</div>
+          <div class="warning-content">
+            <strong>
+              {t("library.fullLibraryUnavailable", $language)}
+            </strong>
+            <p>
+              {t("library.localOnlyDescription", $language)}
+            </p>
+          </div>
+          <button onclick={() => goto("/settings")}>
+            {t("nav.settings", $language)}
+          </button>
+        </div>
+      {/if}
+
+      <div class="heading">
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          {t("library.collection", $language)}
+        </div>
+
+        <h1>{t("library.title", $language)}</h1>
+        <p class="subtitle">{t("library.subtitle", $language)}</p>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-value">{filtered.length}</span>
+          <span class="stat-label">{t("library.games", $language)}</span>
+        </div>
+
+        <div class="stat-divider"></div>
+
+        <div class="stat">
+          <span class="stat-value">{installedCount}</span>
+          <span class="stat-label">{t("library.installed", $language)}</span>
+        </div>
+
+        <div class="stat-divider"></div>
+
+        <div class="stat">
+          <span class="stat-value">{formatPlaytime(totalPlaytime)}</span>
+          <span class="stat-label">{t("library.totalPlaytime", $language)}</span>
+        </div>
+      </div>
+    </header>
+  </LiquidGlass>
+
+  <LiquidGlass
+    radius={16}
+    aberration={4}
+    dim={0.045}
+    frost={0.02}
+    containerClass="toolbar glass-surface"
+    class="library-glass-content"
+  >
+    <div class="toolbar-inner">
+      <div class="filter-tabs">
+        <button
+          class={{ active: filterBy === "all" }}
+          onclick={() => (filterBy = "all")}
+        >
+          {t("library.filterAll", $language)}
+          <span>{games.length}</span>
+        </button>
+
+        <button
+          class={{ active: filterBy === "installed" }}
+          onclick={() => (filterBy = "installed")}
+        >
+          {t("library.filterInstalled", $language)}
+          <span>{installedCount}</span>
+        </button>
+
+        <button
+          class={{ active: filterBy === "favorites" }}
+          onclick={() => (filterBy = "favorites")}
+        >
+          <span class="filter-star">★</span>
+          {t("library.filterFavorites", $language)}
+          <span>{favoriteCount}</span>
+        </button>
+      </div>
+
+      <div class="search-wrap">
+        <svg
+          class="search-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-4-4"></path>
+        </svg>
+
+        <input
+          type="text"
+          placeholder={t("library.search", $language)}
+          bind:value={search}
+        />
+
+        {#if search}
+          <button
+            class="clear-search"
+            onclick={() => (search = "")}
+            aria-label={t("library.clearSearch", $language)}
+          >
+            ×
+          </button>
+        {/if}
+      </div>
+
+      <div class="sort-wrap">
+        <svg
+          class="sort-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 6h18"></path>
+          <path d="M6 12h12"></path>
+          <path d="M10 18h4"></path>
+        </svg>
+
+        <select bind:value={sortBy} aria-label={t("library.sort", $language)}>
+          <option value="playtime">{t("library.mostPlayed", $language)}</option>
+          <option value="recent">{t("library.recentlyPlayed", $language)}</option>
+          <option value="name">{t("library.nameAZ", $language)}</option>
+        </select>
+      </div>
+    </div>
+  </LiquidGlass>
 
   <div class="library-dlc-row">
     <button
@@ -374,7 +540,14 @@
   </div>
 
   {#if error}
-    <div class="error-box">
+    <LiquidGlass
+      radius={16}
+      aberration={4}
+      dim={0.05}
+      frost={0.025}
+      containerClass="error-box glass-surface"
+      class="library-glass-content"
+    >
       <div class="error-icon">!</div>
       <div>
         <p class="error-title">{error}</p>
@@ -382,14 +555,28 @@
           {t("library.errorHint", $language)}
         </p>
       </div>
-    </div>
+    </LiquidGlass>
   {:else if loading}
-    <div class="loading-state">
+    <LiquidGlass
+      radius={16}
+      aberration={4}
+      dim={0.05}
+      frost={0.025}
+      containerClass="loading-state glass-surface"
+      class="library-glass-content"
+    >
       <div class="loader"></div>
       <p>{t("library.loading", $language)}</p>
-    </div>
+    </LiquidGlass>
   {:else if filtered.length === 0}
-    <div class="empty-state">
+    <LiquidGlass
+      radius={16}
+      aberration={4}
+      dim={0.05}
+      frost={0.025}
+      containerClass="empty-state glass-surface"
+      class="library-glass-content"
+    >
       <div class="empty-icon">
         {filterBy === "favorites" ? "★" : "🎮"}
       </div>
@@ -427,155 +614,11 @@
           {t("library.filterAll", $language)}
         </button>
       {/if}
-    </div>
-  {:else}
+    </LiquidGlass>
+ {:else}
     <div class="grid">
       {#each filtered as game, i (game.app_id)}
-        <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
-        <article
-          class="game-card"
-          onclick={() => openGame(game.app_id)}
-          onkeydown={(e) => handleCardKeydown(e, game.app_id)}
-          role="button"
-          tabindex="0"
-          aria-label={`${t("library.openGame", $language)} ${game.name}`}
-        >
-          <div class="image-wrap">
-            {#if game.header_image}
-              <img
-                src={game.header_image}
-                alt={game.name}
-                loading="lazy"
-                onerror={hideImage}
-              />
-            {:else}
-              <div class="placeholder">
-                <span>🎮</span>
-              </div>
-            {/if}
-
-            <div class="image-gradient"></div>
-
-            <button
-              class={{
-                "favorite-button": true,
-                "is-favorite": favorites.includes(game.app_id)
-              }}
-              disabled={favoriteLoading.includes(game.app_id)}
-              aria-label={favorites.includes(game.app_id)
-                ? t("library.unfavorite", $language)
-                : t("library.favorite", $language)}
-              title={favorites.includes(game.app_id)
-                ? t("library.unfavorite", $language)
-                : t("library.favorite", $language)}
-              onclick={(e) => {
-                e.stopPropagation();
-                toggleFavorite(game.app_id);
-              }}
-              onkeydown={(e) => e.stopPropagation()}
-            >
-              {favorites.includes(game.app_id) ? "★" : "☆"}
-            </button>
-
-            {#if game.installed}
-              <div class="installed-badge">
-                <span class="installed-dot"></span>
-                {t("library.installed", $language)}
-              </div>
-            {/if}
-
-            {#if sortBy === "playtime"}
-              {#if i < 3 && game.playtime_minutes > 0}
-                <div class="rank-badge">
-                  <span class="rank-number">#{i + 1}</span>
-                  {t("library.mostPlayedBadge", $language)}
-                </div>
-              {/if}
-            {/if}
-
-            <div class="image-play">
-              <span>▶</span>
-            </div>
-          </div>
-
-          <div class="info">
-            <div class="game-heading">
-              <h3 class="name">{game.name}</h3>
-            </div>
-
-            <div class="meta">
-              <div class="playtime">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <circle cx="12" cy="12" r="9"></circle>
-                  <path d="M12 7v5l3 2"></path>
-                </svg>
-
-                <span>{formatPlaytime(game.playtime_minutes)}</span>
-              </div>
-
-              {#if game.last_played}
-                <span class="last">
-                  {t("library.lastPlayed", $language)}
-                  {new Date(game.last_played * 1000).toLocaleDateString(
-                    $language === "ru" ? "ru-RU" : "en-US"
-                  )}
-                </span>
-              {:else}
-                <span class="last never-played">
-                  {t("library.neverPlayed", $language)}
-                </span>
-              {/if}
-            </div>
-
-            <button
-              class={{
-                "play-btn": true,
-                installed: game.installed
-              }}
-              disabled={actionLoading.includes(game.app_id)}
-              onclick={(e) => {
-                e.stopPropagation();
-                handleGameAction(game.app_id);
-              }}
-            >
-              <span class="play-btn-icon">
-                {actionLoading.includes(game.app_id)
-                  ? "…"
-                  : game.installed ? "▶" : "↓"}
-              </span>
-
-              {#if actionLoading.includes(game.app_id)}
-                {game.installed
-                  ? t("library.play", $language)
-                  : t("library.install", $language)}
-              {:else}
-                {game.installed
-                  ? t("library.play", $language)
-                  : t("library.install", $language)}
-              {/if}
-
-              <svg
-                class="play-arrow"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M5 12h14"></path>
-                <path d="m12 5 7 7-7 7"></path>
-              </svg>
-            </button>
-          </div>
-        </article>
+          {@render gameCard(game, i)}
       {/each}
     </div>
   {/if}

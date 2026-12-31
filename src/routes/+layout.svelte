@@ -1,14 +1,16 @@
-
 <script lang="ts">
+  import PlasmaWave from "$lib/uix/PlasmaWave.svelte";
+  import LiquidGlass from "$lib/uix/LiquidGlass.svelte";
+
   import { onMount } from "svelte";
   import { page } from "$app/stores";
+  import { getVersion } from "@tauri-apps/api/app";
+
   import {
     getConfig,
     getWishlist,
     getActiveSession
   } from "$lib/api";
-
-  import { getVersion } from "@tauri-apps/api/app";
 
   import "$lib/styles/global.css";
   import "$lib/styles/themes.css";
@@ -25,7 +27,10 @@
     initAccent,
     initTheme,
     initMaterial,
-    language
+    language,
+    material,
+    interactiveBackground,
+    initInteractiveBackground
   } from "$lib/store";
 
   import {
@@ -45,6 +50,17 @@
   let activeSession = $state<Awaited<ReturnType<typeof getActiveSession>>>(null);
 
   let sessionCheckInterval: ReturnType<typeof setInterval>;
+
+  let plasmaColors = $state(["#7657ff", "#287bff"]);
+
+  function syncPlasmaColors() {
+    const styles = getComputedStyle(document.documentElement);
+
+    plasmaColors = [
+      styles.getPropertyValue("--blob-primary").trim() || "#7657ff",
+      styles.getPropertyValue("--blob-secondary").trim() || "#287bff"
+    ];
+  }
 
   function formatSessionTime(seconds: number): string {
     const hours = Math.floor(seconds / 3600);
@@ -76,6 +92,19 @@
     initTheme();
     initMaterial();
     initAccent();
+    initInteractiveBackground();
+    syncPlasmaColors();
+
+    const themeObserver = new MutationObserver(syncPlasmaColors);
+
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme", "style"]
+    });
+
+    const systemTheme = window.matchMedia("(prefers-color-scheme: light)");
+
+    systemTheme.addEventListener("change", syncPlasmaColors);
 
     async function loadVersion() {
       try {
@@ -92,6 +121,8 @@
 
     return () => {
       clearInterval(sessionCheckInterval);
+      themeObserver.disconnect();
+      systemTheme.removeEventListener("change", syncPlasmaColors);
     };
   });
 
@@ -122,84 +153,118 @@
 </script>
 
 <div class="app">
+  {#if $material === "liquid-glass"}
+   <div class="plasma-background">
+      <PlasmaWave
+        colors={plasmaColors}
+        speed={0.45}
+        brightness={0.1}
+        glow={0.8}
+        core={0.5}
+        quality={0.65}
+        mouseInteraction={$interactiveBackground}
+        thickness={0.3}
+        intro={true}
+      />
+    </div>
+  {/if}
+
   <aside class="sidebar">
-    <div class="logo">
-      <div class="logo-mark">
-        <span class="play-icon">▶</span>
+    {#if $material === "liquid-glass"}
+      <LiquidGlass
+        containerClass="sidebar-glass-layer"
+        radius={22}
+        border={0.055}
+        dim={0}
+        aberration={30}
+        frost={0.025}
+        blur={3}
+        scale={-95}
+        rOffset={-4}
+        gOffset={0}
+        bOffset={6}
+      />
+    {/if}
+
+    <div class="sidebar-content">
+      <div class="logo">
+        <div class="logo-mark">
+          <span class="play-icon">▶</span>
+        </div>
+
+        <div class="logo-info label">
+          <span class="logo-title">PLAYLE</span>
+          <span class="logo-subtitle">YOUR GAME COMPANION</span>
+        </div>
       </div>
 
-      <div class="logo-info label">
-        <span class="logo-title">PLAYLE</span>
-        <span class="logo-subtitle">YOUR GAME COMPANION</span>
+      <div class="nav-caption label">
+        {t("nav.menu", $language)}
       </div>
-    </div>
 
-    <div class="nav-caption label">
-      {t("nav.menu", $language)}
-    </div>
+      <nav>
+        {#each nav as item}
+          {#if item.href === "/settings" && activeSession}
+            <a
+              href="/session"
+              title={`${activeSession.gameName} · ${formatSessionTime(activeSession.elapsedSeconds)}`}
+              class={{
+                "nav-item": true,
+                "session-nav": true,
+                active: $page.url.pathname === "/session"
+              }}
+            >
+              <div class="session-game-cover">
+                <img
+                  src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${activeSession.appId}/header.jpg`}
+                  alt=""
+                  onerror={hideSessionImage}
+                />
 
-    <nav>
-      {#each nav as item}
-        {#if item.href === "/settings" && activeSession}
-        <a
-          href="/session"
-          title={`${activeSession.gameName} · ${formatSessionTime(activeSession.elapsedSeconds)}`}
-          class={{
-            "nav-item": true,
-            "session-nav": true,
-            active: $page.url.pathname === "/session"
-          }}
-        >
-            <div class="session-game-cover">
-              <img
-                src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${activeSession.appId}/header.jpg`}
-                alt=""
-                onerror={hideSessionImage}
-              />
+                <span class="session-cover-fallback">▶</span>
+              </div>
 
-              <span class="session-cover-fallback">▶</span>
-            </div>
-
-            <div class="session-game-info label">
-              <span class="session-game-name">
-                {activeSession.gameName}
-              </span>
-
-              <span class="session-game-meta">
-                <span class="session-live-dot"></span>
-                <span>LIVE</span>
-
-                <span class="session-time">
-                  {formatSessionTime(activeSession.elapsedSeconds)}
+              <div class="session-game-info label">
+                <span class="session-game-name">
+                  {activeSession.gameName}
                 </span>
-              </span>
-            </div>
+
+                <span class="session-game-meta">
+                  <span class="session-live-dot"></span>
+                  <span>LIVE</span>
+
+                  <span class="session-time">
+                    {formatSessionTime(activeSession.elapsedSeconds)}
+                  </span>
+                </span>
+              </div>
+            </a>
+          {/if}
+
+          <a
+            href={item.href}
+            title={t(item.key, $language)}
+            class={{
+              "nav-item": true,
+              active: $page.url.pathname === item.href,
+              bottom: item.href === "/settings"
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={item.icon} />
+            </svg>
+
+            <span class="label">
+              {t(item.key, $language)}
+            </span>
           </a>
-        {/if}
+        {/each}
+      </nav>
 
-       <a
-          href={item.href}
-          title={t(item.key, $language)}
-          class={{
-            "nav-item": true,
-            active: $page.url.pathname === item.href,
-            bottom: item.href === "/settings"
-          }}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d={item.icon} />
-          </svg>
-
-          <span class="label">
-            {t(item.key, $language)}
-          </span>
-        </a>
-      {/each}
-    </nav>
-
-    <div class="sidebar-footer">
-      <div class="version label">PLAYLE DESKTOP</div>
-      <div class="version-number label">{appVersion}</div>
+      <div class="sidebar-footer">
+        <div class="version label">PLAYLE DESKTOP</div>
+        <div class="version-number label">{appVersion}</div>
+      </div>
     </div>
   </aside>
 
@@ -226,7 +291,7 @@
     </div>
   {/if}
 
- {#if $steamBrowserOpen && $steamBrowserFrameBounds}
+  {#if $steamBrowserOpen && $steamBrowserFrameBounds}
     <div
       class="steam-browser-frame"
       style:left={`${$steamBrowserFrameBounds.x}px`}
@@ -235,10 +300,24 @@
       style:height={`${$steamBrowserFrameBounds.height}px`}
     ></div>
   {/if}
-  
+
   <main class="content">
     <div class="inner">
       {@render children()}
     </div>
   </main>
 </div>
+
+<style>
+  :global(.app .sidebar > .sidebar-glass-layer) {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  .sidebar-content {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+  }
+</style>

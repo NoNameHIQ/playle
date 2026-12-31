@@ -7,10 +7,11 @@
     getGameDetails,
     type WishlistEntry,
   } from "$lib/api";
-  import { setWishlistState, language } from "$lib/store";
+  import LiquidGlass from "$lib/uix/LiquidGlass.svelte";
+  import { setWishlistState, language, material } from "$lib/store";
   import { t } from "$lib/i18n";
   import "$lib/styles/wishlist.css";
-  
+
   type SortMode = "added" | "name" | "price" | "discount";
 
   let items = $state<WishlistEntry[]>([]);
@@ -23,27 +24,17 @@
   let search = $state("");
 
   let filteredItems = $derived.by(() => {
-    let result = items.filter((item) =>
-      item.name.toLowerCase().includes(search.toLowerCase())
-    );
+    const q = search.toLowerCase().trim();
+    let result = q
+      ? items.filter((item) => item.name.toLowerCase().includes(q))
+      : [...items];
 
     if (sortBy === "name") {
-      result = [...result].sort((a, b) =>
-        a.name.localeCompare(b.name)
-      );
-    }
-
-    if (sortBy === "discount") {
-      result = [...result].sort(
-        (a, b) =>
-          (b.discount_percent ?? 0) - (a.discount_percent ?? 0)
-      );
-    }
-
-    if (sortBy === "price") {
-      result = [...result].sort((a, b) => {
-        return getNumericPrice(a.price) - getNumericPrice(b.price);
-      });
+      result.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (sortBy === "discount") {
+      result.sort((a, b) => (b.discount_percent ?? 0) - (a.discount_percent ?? 0));
+    } else if (sortBy === "price") {
+      result.sort((a, b) => getNumericPrice(a.price) - getNumericPrice(b.price));
     }
 
     return result;
@@ -65,28 +56,54 @@
     return Number.isFinite(parsed) ? parsed : Infinity;
   }
 
-  onMount(async () => {
-    try {
-      items = await getWishlist();
-      setWishlistState(items);
+  function addToSet(set: Set<number>, id: number): Set<number> {
+    const next = new Set(set);
+    next.add(id);
+    return next;
+  }
 
-      for (const item of items) {
-        void refreshPrice(item.app_id);
+  function removeFromSet(set: Set<number>, id: number): Set<number> {
+    const next = new Set(set);
+    next.delete(id);
+    return next;
+  }
+
+  onMount(() => {
+    let active = true;
+
+    async function load() {
+      try {
+        const loaded = await getWishlist();
+        if (!active) return;
+
+        items = loaded;
+        setWishlistState(items);
+
+        for (const item of loaded) {
+          void refreshPrice(item.app_id, () => active);
+        }
+      } catch (e) {
+        if (!active) return;
+        console.error("Failed to load wishlist:", e);
+        loadError = true;
+      } finally {
+        if (active) loading = false;
       }
-    } catch (e) {
-      console.error("Failed to load wishlist:", e);
-      loadError = true;
-    } finally {
-      loading = false;
     }
+
+    void load();
+
+    return () => {
+      active = false;
+    };
   });
 
-  async function refreshPrice(appId: number) {
-    refreshing.add(appId);
-    refreshing = refreshing;
+  async function refreshPrice(appId: number, isActive: () => boolean = () => true) {
+    refreshing = addToSet(refreshing, appId);
 
     try {
       const details = await getGameDetails(appId);
+      if (!isActive()) return;
 
       items = items.map((item) =>
         item.app_id === appId
@@ -103,16 +120,14 @@
     } catch {
       // Keep cached wishlist data if Steam is unavailable.
     } finally {
-      refreshing.delete(appId);
-      refreshing = refreshing;
+      refreshing = removeFromSet(refreshing, appId);
     }
   }
 
   async function remove(appId: number) {
     if (removing.has(appId)) return;
 
-    removing.add(appId);
-    removing = removing;
+    removing = addToSet(removing, appId);
 
     try {
       items = await removeFromWishlist(appId);
@@ -120,8 +135,7 @@
     } catch (e) {
       console.error("Failed to remove wishlist item:", e);
     } finally {
-      removing.delete(appId);
-      removing = removing;
+      removing = removeFromSet(removing, appId);
     }
   }
 
@@ -130,7 +144,9 @@
   }
 
   function hideImage(e: Event) {
-    (e.currentTarget as HTMLImageElement).style.display = "none";
+    if (e.currentTarget instanceof HTMLImageElement) {
+      e.currentTarget.style.display = "none";
+    }
   }
 </script>
 
@@ -138,133 +154,273 @@
   <title>Wishlist — PLAYLE</title>
 </svelte:head>
 
-<div class="wishlist">
-  <header class="page-header">
-    <div class="heading">
-      <div class="eyebrow">
-        <span class="eyebrow-dot"></span>
-        {t("wishlist.eyebrow", $language)}
+{#snippet wishlistRow(item: WishlistEntry)}
+  <article class="game-row">
+    <button
+      class="game-main"
+      onclick={() => openGame(item.app_id)}
+      aria-label={`${t("wishlist.viewGame", $language)}: ${item.name}`}
+    >
+      <div class="thumb">
+        {#if item.header_image}
+          <img
+            src={item.header_image}
+            alt={item.name}
+            loading="lazy"
+            onerror={hideImage}
+          />
+        {:else}
+          <div class="placeholder">🎮</div>
+        {/if}
       </div>
 
-      <h1>{t("wishlist.title", $language)}</h1>
+      <div class="game-info">
+        <span class="game-name">{item.name}</span>
+        <span class="game-id">
+          {t("wishlist.appId", $language)} · {item.app_id}
+        </span>
+      </div>
+    </button>
 
-      <p class="subtitle">
-        {t("wishlist.subtitle", $language)}
-      </p>
+    <div class="price-info">
+      {#if refreshing.has(item.app_id)}
+        <span class="checking">
+          <span class="mini-loader"></span>
+          {t("wishlist.checking", $language)}
+        </span>
+
+      {:else if item.price}
+        <div class="price-line">
+          <span class="price">{item.price}</span>
+
+          {#if item.discount_percent && item.discount_percent > 0}
+            <span class="discount">
+              -{item.discount_percent}%
+            </span>
+          {/if}
+        </div>
+
+        {#if item.discount_percent && item.discount_percent > 0}
+          <span class="sale-label">
+            {t("wishlist.sale", $language)}
+          </span>
+        {:else}
+          <span class="price-label">
+            {t("wishlist.currentPrice", $language)}
+          </span>
+        {/if}
+
+      {:else}
+        <span class="unavailable">
+          {t("wishlist.priceUnavailable", $language)}
+        </span>
+      {/if}
     </div>
 
-    <div class="header-count">
-      <span class="count-number">{items.length}</span>
-      <span class="count-label">{t("wishlist.saved", $language)}</span>
+    <div class="actions">
+      <button
+        class="open-button"
+        onclick={() => openGame(item.app_id)}
+        title={t("wishlist.viewGame", $language)}
+        aria-label={t("wishlist.viewGame", $language)}
+      >
+        ↗
+      </button>
+
+      <button
+        class={{
+          "remove-button": true,
+          removing: removing.has(item.app_id)
+        }}
+        disabled={removing.has(item.app_id)}
+        onclick={() => remove(item.app_id)}
+        title={t("wishlist.remove", $language)}
+        aria-label={`${t("wishlist.remove", $language)} ${item.name}`}
+      >
+        {removing.has(item.app_id) ? "…" : "×"}
+      </button>
     </div>
-  </header>
+  </article>
+{/snippet}
+
+<div class="wishlist">
+  <LiquidGlass
+    border={0.015}
+    radius={20}
+    aberration={5}
+    dim={0.06}
+    frost={0.025}
+    containerClass="page-header glass-surface"
+    class="wishlist-glass-content"
+  >
+    <header class="page-header-inner">
+      <div class="heading">
+        <div class="eyebrow">
+          <span class="eyebrow-dot"></span>
+          {t("wishlist.eyebrow", $language)}
+        </div>
+
+        <h1>{t("wishlist.title", $language)}</h1>
+
+        <p class="subtitle">
+          {t("wishlist.subtitle", $language)}
+        </p>
+      </div>
+
+      <div class="header-count">
+        <span class="count-number">{items.length}</span>
+        <span class="count-label">{t("wishlist.saved", $language)}</span>
+      </div>
+    </header>
+  </LiquidGlass>
 
   {#if !loading && !loadError && items.length > 0}
-    <section class="overview">
-      <div class="overview-item">
-        <div class="overview-icon">♡</div>
-        <div class="overview-text">
-          <span class="overview-value">{items.length}</span>
-          <span class="overview-label">
-            {t("wishlist.inWishlist", $language)}
-          </span>
+    <LiquidGlass
+      radius={16}
+      aberration={4}
+      dim={0.045}
+      frost={0.02}
+      containerClass="overview glass-surface"
+      class="wishlist-glass-content"
+    >
+      <section class="overview-inner">
+        <div class="overview-item">
+          <div class="overview-icon">♡</div>
+          <div class="overview-text">
+            <span class="overview-value">{items.length}</span>
+            <span class="overview-label">
+              {t("wishlist.inWishlist", $language)}
+            </span>
+          </div>
         </div>
-      </div>
 
-      <div class="overview-divider"></div>
+        <div class="overview-divider"></div>
 
-      <div class="overview-item">
-        <div class="overview-icon sale">%</div>
-        <div class="overview-text">
-          <span class="overview-value">{discountedCount}</span>
-          <span class="overview-label">
-            {t("wishlist.onSale", $language)}
-          </span>
+        <div class="overview-item">
+          <div class="overview-icon sale">%</div>
+          <div class="overview-text">
+            <span class="overview-value">{discountedCount}</span>
+            <span class="overview-label">
+              {t("wishlist.onSale", $language)}
+            </span>
+          </div>
         </div>
-      </div>
 
-      <div class="overview-divider"></div>
+        <div class="overview-divider"></div>
 
-      <div class="overview-item">
-        <div class="overview-icon">↻</div>
-        <div class="overview-text">
-          <span class="overview-value">{refreshing.size}</span>
-          <span class="overview-label">
-            {t("wishlist.updating", $language)}
-          </span>
+        <div class="overview-item">
+          <div class="overview-icon">↻</div>
+          <div class="overview-text">
+            <span class="overview-value">{refreshing.size}</span>
+            <span class="overview-label">
+              {t("wishlist.updating", $language)}
+            </span>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </LiquidGlass>
   {/if}
 
   {#if loading}
-    <div class="loading-state">
+    <LiquidGlass
+      radius={16}
+      aberration={4}
+      dim={0.05}
+      frost={0.025}
+      containerClass="loading-state glass-surface"
+      class="wishlist-glass-content"
+    >
       <div class="loader"></div>
       <span>{t("wishlist.loading", $language)}</span>
-    </div>
+    </LiquidGlass>
 
   {:else if loadError}
-    <div class="empty-state">
+    <LiquidGlass
+      radius={16}
+      aberration={4}
+      dim={0.05}
+      frost={0.025}
+      containerClass="empty-state glass-surface"
+      class="wishlist-glass-content"
+    >
       <div class="empty-icon">!</div>
       <h2>{t("common.error", $language)}</h2>
       <button class="discover-button" onclick={() => goto("/")}>
         {t("common.back", $language)}
       </button>
-    </div>
+    </LiquidGlass>
 
   {:else if items.length === 0}
-    <section class="empty-state">
-      <div class="empty-icon">♡</div>
-      <h2>{t("wishlist.empty", $language)}</h2>
-      <p>{t("wishlist.emptyHint", $language)}</p>
+    <LiquidGlass
+      radius={16}
+      aberration={4}
+      dim={0.05}
+      frost={0.025}
+      containerClass="empty-state glass-surface"
+      class="wishlist-glass-content"
+    >
+      <section class="empty-state-inner">
+        <div class="empty-icon">♡</div>
+        <h2>{t("wishlist.empty", $language)}</h2>
+        <p>{t("wishlist.emptyHint", $language)}</p>
 
-      <a href="/" class="discover-button">
-        {t("wishlist.discover", $language)}
-        <span>↗</span>
-      </a>
-    </section>
+        <a href="/" class="discover-button">
+          {t("wishlist.discover", $language)}
+          <span>↗</span>
+        </a>
+      </section>
+    </LiquidGlass>
 
   {:else}
     <section class="wishlist-content">
-      <div class="toolbar">
-        <div class="search">
-          <span class="search-icon">⌕</span>
+      <LiquidGlass
+        radius={16}
+        aberration={4}
+        dim={0.045}
+        frost={0.02}
+        containerClass="toolbar glass-surface"
+        class="wishlist-glass-content"
+      >
+        <div class="toolbar-inner">
+          <div class="search">
+            <span class="search-icon">⌕</span>
 
-          <input
-            bind:value={search}
-            placeholder={t("wishlist.search", $language)}
-          />
+            <input
+              bind:value={search}
+              placeholder={t("wishlist.search", $language)}
+            />
 
-          {#if search}
-            <button
-              class="clear-search"
-              onclick={() => (search = "")}
-              title={t("wishlist.clearSearch", $language)}
-            >
-              ×
-            </button>
-          {/if}
+            {#if search}
+              <button
+                class="clear-search"
+                onclick={() => (search = "")}
+                title={t("wishlist.clearSearch", $language)}
+              >
+                ×
+              </button>
+            {/if}
+          </div>
+
+          <div class="sort-control">
+            <span>{t("wishlist.sortBy", $language)}</span>
+
+            <select bind:value={sortBy}>
+              <option value="added">
+                {t("wishlist.recentlyAdded", $language)}
+              </option>
+              <option value="name">
+                {t("wishlist.name", $language)}
+              </option>
+              <option value="price">
+                {t("wishlist.price", $language)}
+              </option>
+              <option value="discount">
+                {t("wishlist.discount", $language)}
+              </option>
+            </select>
+          </div>
         </div>
-
-        <div class="sort-control">
-          <span>{t("wishlist.sortBy", $language)}</span>
-
-          <select bind:value={sortBy}>
-            <option value="added">
-              {t("wishlist.recentlyAdded", $language)}
-            </option>
-            <option value="name">
-              {t("wishlist.name", $language)}
-            </option>
-            <option value="price">
-              {t("wishlist.price", $language)}
-            </option>
-            <option value="discount">
-              {t("wishlist.discount", $language)}
-            </option>
-          </select>
-        </div>
-      </div>
+      </LiquidGlass>
 
       <div class="list-header">
         <span>{t("wishlist.gameColumn", $language)}</span>
@@ -273,93 +429,22 @@
       </div>
 
       <div class="list">
-        {#each filteredItems as item (item.app_id)}
-          <article class="game-row">
-            <button
-              class="game-main"
-              onclick={() => openGame(item.app_id)}
-              aria-label={`${t("wishlist.viewGame", $language)}: ${item.name}`}
+        {#each filteredItems as item, i (item.app_id)}
+          {#if $material === "liquid-glass" && i<4}
+            <LiquidGlass
+              radius={14}
+              border={0.025}
+              aberration={4}
+              dim={0.04}
+              frost={0.02}
+              containerClass="game-row-glass"
+              class="game-row-glass-slot"
             >
-              <div class="thumb">
-                {#if item.header_image}
-                  <img
-                    src={item.header_image}
-                    alt={item.name}
-                    loading="lazy"
-                    onerror={hideImage}
-                  />
-                {:else}
-                  <div class="placeholder">🎮</div>
-                {/if}
-              </div>
-
-              <div class="game-info">
-                <span class="game-name">{item.name}</span>
-                <span class="game-id">
-                  {t("wishlist.appId", $language)} · {item.app_id}
-                </span>
-              </div>
-            </button>
-
-            <div class="price-info">
-              {#if refreshing.has(item.app_id)}
-                <span class="checking">
-                  <span class="mini-loader"></span>
-                  {t("wishlist.checking", $language)}
-                </span>
-
-              {:else if item.price}
-                <div class="price-line">
-                  <span class="price">{item.price}</span>
-
-                  {#if item.discount_percent && item.discount_percent > 0}
-                    <span class="discount">
-                      -{item.discount_percent}%
-                    </span>
-                  {/if}
-                </div>
-
-                {#if item.discount_percent && item.discount_percent > 0}
-                  <span class="sale-label">
-                    {t("wishlist.sale", $language)}
-                  </span>
-                {:else}
-                  <span class="price-label">
-                    {t("wishlist.currentPrice", $language)}
-                  </span>
-                {/if}
-
-              {:else}
-                <span class="unavailable">
-                  {t("wishlist.priceUnavailable", $language)}
-                </span>
-              {/if}
-            </div>
-
-            <div class="actions">
-              <button
-                class="open-button"
-                onclick={() => openGame(item.app_id)}
-                title={t("wishlist.viewGame", $language)}
-                aria-label={t("wishlist.viewGame", $language)}
-              >
-                ↗
-              </button>
-
-              <button
-                class={{
-                    "remove-button": true,
-                    removing: removing.has(item.app_id)
-                 }}
-                disabled={removing.has(item.app_id)}
-                onclick={() => remove(item.app_id)}
-                title={t("wishlist.remove", $language)}
-                aria-label={`${t("wishlist.remove", $language)} ${item.name}`}
-              >
-                {removing.has(item.app_id) ? "…" : "×"}
-              </button>
-            </div>
-          </article>
+              {@render wishlistRow(item)}
+            </LiquidGlass>
+          {:else}
+            {@render wishlistRow(item)}
+          {/if}
         {:else}
           <div class="no-results">
             <span>⌕</span>

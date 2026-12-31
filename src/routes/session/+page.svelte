@@ -7,7 +7,8 @@
     type GameSession
   } from "$lib/api";
 
-  import { language } from "$lib/store";
+  import LiquidGlass from "$lib/uix/LiquidGlass.svelte";
+  import { language, material } from "$lib/store";
   import { t } from "$lib/i18n";
   import "$lib/styles/session.css";
 
@@ -17,44 +18,62 @@
   let error = $state<string | null>(null);
   let now = $state(Date.now());
 
-  let refreshInterval: ReturnType<typeof setInterval>;
+  let alive = true;
+  let refreshSeq = 0;
+
+  const isLiquidGlass = $derived($material === "liquid-glass");
 
   onMount(() => {
-    refresh();
+    alive = true;
+    void refresh();
 
-    refreshInterval = setInterval(() => {
+    const refreshInterval = setInterval(() => {
+      if (!alive) return;
       now = Date.now();
 
       if (active) {
-        refreshActive();
+        void refreshActive();
       }
     }, 1000);
 
-    return () => clearInterval(refreshInterval);
+    return () => {
+      alive = false;
+      refreshSeq++;
+      clearInterval(refreshInterval);
+    };
   });
 
   async function refreshActive() {
+    const seq = refreshSeq;
     try {
-      active = await getActiveSession();
+      const current = await getActiveSession();
+      if (!alive || seq !== refreshSeq) return;
+      active = current;
     } catch (e) {
+      if (!alive || seq !== refreshSeq) return;
       console.error("Failed to refresh active session:", e);
     }
   }
 
   async function refresh() {
+    const seq = ++refreshSeq;
     try {
       const [current, sessions] = await Promise.all([
         getActiveSession(),
         getSessionHistory()
       ]);
+      if (!alive || seq !== refreshSeq) return;
 
       active = current;
       history = sessions;
       error = null;
     } catch (e) {
+      if (!alive || seq !== refreshSeq) return;
       error = e instanceof Error ? e.message : String(e);
     } finally {
-      loading = false;
+      if (alive && seq === refreshSeq) {
+        loading = false;
+      }
     }
   }
 
@@ -107,6 +126,47 @@
   <title>{t("session.title", $language)} — PLAYLE</title>
 </svelte:head>
 
+{#snippet activeCardBody(current: ActiveSession)}
+  <div class="game-cover">
+    <img
+      src={getCover(current.appId)}
+      alt={current.gameName}
+      onerror={(e) => {
+        (e.currentTarget as HTMLImageElement).style.display = "none";
+      }}
+    />
+    <div class="cover-overlay"></div>
+  </div>
+
+  <div class="active-info">
+    <div class="game-label">
+      {t("session.currentlyPlaying", $language)}
+    </div>
+
+    <h3>{current.gameName}</h3>
+
+    <div class="tracking-status">
+      <span class={{ detected: current.detected }}></span>
+      {current.detected
+        ? t("session.processDetected", $language)
+        : t("session.waitingForProcess", $language)}
+    </div>
+    <div class="timer">
+      {formatDuration(elapsed)}
+    </div>
+
+    <div class="timer-label">
+      {t("session.duration", $language)}
+    </div>
+
+    {#if current.startedAt}
+      <div class="started-at">
+        {t("session.startedAt", $language)}{formatDate(current.startedAt)}
+      </div>
+    {/if}
+  </div>
+{/snippet}
+
 <div class="session-page">
   <header class="page-header">
     <div>
@@ -121,7 +181,7 @@
       </p>
     </div>
 
-    <button class="refresh-button" onclick={refresh}>
+    <button class="refresh-button" onclick={() => void refresh()}>
       <span>↻</span>
       {t("session.refresh", $language)}
     </button>
@@ -160,50 +220,25 @@
       </div>
 
       {#if active}
-        <div class="active-card material-surface">
-          <div class="game-cover">
-            <img
-              src={getCover(active.appId)}
-              alt={active.gameName}
-              onerror={(e) => {
-                (e.currentTarget as HTMLImageElement).style.display = "none";
-              }}
-            />
-            <div class="cover-overlay"></div>
+        {#if isLiquidGlass}
+          <LiquidGlass
+            radius={18}
+            border={0.04}
+            aberration={4}
+            dim={0.04}
+            frost={0.02}
+            containerClass="active-card material-surface glass-surface"
+            class="session-glass-content"
+          >
+            <div class="session-card-inner">
+              {@render activeCardBody(active)}
+            </div>
+          </LiquidGlass>
+        {:else}
+          <div class="active-card material-surface">
+            {@render activeCardBody(active)}
           </div>
-
-          <div class="active-info">
-            <div class="game-label">
-              {t("session.currentlyPlaying", $language)}
-            </div>
-
-            <h3>{active.gameName}</h3>
-
-            <div class="tracking-status">
-              <span
-                class={{
-                  detected: active.detected
-                }}
-              ></span>
-              {active.detected
-                ? t("session.processDetected", $language)
-                : t("session.waitingForProcess", $language)}
-            </div>
-            <div class="timer">
-              {formatDuration(elapsed)}
-            </div>
-
-            <div class="timer-label">
-              {t("session.duration", $language)}
-            </div>
-
-            {#if active.startedAt}
-              <div class="started-at">
-                {t("session.startedAt", $language)}{formatDate(active.startedAt)}
-              </div>
-            {/if}
-          </div>
-        </div>
+        {/if}
       {:else}
         <div class="empty-active material-surface">
           <div class="empty-icon">◷</div>
@@ -234,7 +269,7 @@
         </div>
       {:else}
         <div class="history-list">
-          {#each history as session (session.startedAt + "-" + session.appId)}
+          {#each history as session, i (`${session.startedAt}-${session.appId}-${i}`)}
             <article class="history-item material-surface">
               <img
                 class="history-cover"

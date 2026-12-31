@@ -6,13 +6,50 @@
   color: var(--text);
 }
 
-.wishlist .page-header {
+/* =========================================
+   LIQUID GLASS WRAPPERS
+   ========================================= */
+
+.wishlist .wishlist-glass-content,
+.wishlist .wishlist-glass-content .liquid-glass-slot,
+.wishlist .game-row-glass,
+.wishlist .game-row-glass .game-row-glass-slot,
+.wishlist .game-row-glass .liquid-glass-slot {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.wishlist .glass-surface {
+  position: relative;
+  isolation: isolate;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.wishlist .page-header.glass-surface {
+  margin-bottom: 28px;
+}
+
+.wishlist .overview.glass-surface,
+.wishlist .toolbar.glass-surface {
+  margin-bottom: 20px;
+}
+
+/* =========================================
+   HEADER
+   ========================================= */
+
+.wishlist .page-header-inner {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 20px;
-  margin-bottom: 28px;
-  padding: 8px 2px;
+  padding: 20px 24px;
 }
 
 .wishlist .eyebrow {
@@ -72,15 +109,17 @@
   letter-spacing: 1.2px;
 }
 
-.wishlist .overview {
+/* =========================================
+   OVERVIEW
+   ========================================= */
+
+.wishlist .overview-inner {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 24px;
   padding: 17px 20px;
-  margin-bottom: 24px;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  background: var(--card-bg);
 }
 
 .wishlist .overview-item {
@@ -127,12 +166,18 @@
   background: var(--border);
 }
 
-.wishlist .toolbar {
+/* =========================================
+   TOOLBAR
+   ========================================= */
+
+.wishlist .toolbar-inner {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  margin-bottom: 14px;
+  padding: 12px;
 }
 
 .wishlist .search {
@@ -198,6 +243,10 @@
   cursor: pointer;
 }
 
+/* =========================================
+   LIST & ROWS
+   ========================================= */
+
 .wishlist .list-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 150px 76px;
@@ -210,6 +259,8 @@
 }
 
 .wishlist .list {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -232,6 +283,21 @@
   border-color: color-mix(in srgb, var(--accent), transparent 35%);
   background: var(--hover-bg);
   transform: translateX(2px);
+}
+
+.wishlist .game-row-glass .game-row {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transform: none;
+}
+
+.wishlist .game-row-glass:hover .game-row {
+  background: transparent;
 }
 
 .wishlist .game-main {
@@ -260,6 +326,11 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 250ms ease;
+}
+
+.wishlist .game-row:hover .thumb img {
+  transform: scale(1.035);
 }
 
 .wishlist .placeholder {
@@ -364,7 +435,9 @@
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .wishlist .actions {
@@ -413,23 +486,22 @@
   font-size: 9px;
 }
 
-.wishlist .loading-state,
-.wishlist .empty-state {
+/* =========================================
+   STATES
+   ========================================= */
+
+.wishlist .loading-state .liquid-glass-slot,
+.wishlist .empty-state .liquid-glass-slot,
+.wishlist .empty-state-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   min-height: 300px;
   gap: 14px;
+  padding: 40px 20px;
   color: var(--text-secondary);
   text-align: center;
-}
-
-.wishlist .empty-state {
-  padding: 40px 20px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--card-bg);
 }
 
 .wishlist .empty-icon {
@@ -463,7 +535,7 @@
   border: none;
   border-radius: 8px;
   background: var(--accent);
-  color: white;
+  color: #fff;
   font-size: 11px;
   font-weight: 800;
   text-decoration: none;
@@ -505,12 +577,17 @@
   cursor: pointer;
 }
 
+/* =========================================
+   RESPONSIVE
+   ========================================= */
+
 @media (max-width: 650px) {
-  .wishlist .page-header {
+  .wishlist .page-header-inner {
     align-items: flex-start;
+    padding: 16px 18px;
   }
 
-  .wishlist .overview {
+  .wishlist .overview-inner {
     justify-content: space-between;
     gap: 10px;
     padding: 13px;
@@ -530,7 +607,7 @@
     font-size: 8px;
   }
 
-  .wishlist .toolbar {
+  .wishlist .toolbar-inner {
     align-items: stretch;
     flex-direction: column;
   }
@@ -587,7 +664,7 @@
     display: none;
   }
 
-  .wishlist .overview {
+  .wishlist .overview-inner {
     gap: 5px;
   }
 
@@ -595,21 +672,20 @@
     font-size: 7px;
   }
 }
+
 /* =========================================
    WISHLIST — MATERIAL INTEGRATION
-========================================= */
+   ========================================= */
 
 /* LIQUID GLASS */
 
 :root[data-material="liquid-glass"] .wishlist .header-count,
-:root[data-material="liquid-glass"] .wishlist .overview,
-:root[data-material="liquid-glass"] .wishlist .game-row,
-:root[data-material="liquid-glass"] .wishlist .empty-state {
+:root[data-material="liquid-glass"] .wishlist .game-row {
   background: rgba(255, 255, 255, 0.035);
-  border-color: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.1);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.055),
-    0 6px 24px rgba(0, 0, 0, 0.10);
+    0 6px 24px rgba(0, 0, 0, 0.1);
   backdrop-filter: blur(24px) saturate(140%);
   -webkit-backdrop-filter: blur(24px) saturate(140%);
 }
@@ -635,9 +711,7 @@
 /* ACRYLIC */
 
 :root[data-material="acrylic"] .wishlist .header-count,
-:root[data-material="acrylic"] .wishlist .overview,
-:root[data-material="acrylic"] .wishlist .game-row,
-:root[data-material="acrylic"] .wishlist .empty-state {
+:root[data-material="acrylic"] .wishlist .game-row {
   background: color-mix(in srgb, var(--card-bg) 68%, transparent);
   border-color: color-mix(in srgb, var(--text) 9%, transparent);
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.08);
@@ -661,9 +735,7 @@
 /* SOLID */
 
 :root[data-material="solid"] .wishlist .header-count,
-:root[data-material="solid"] .wishlist .overview,
-:root[data-material="solid"] .wishlist .game-row,
-:root[data-material="solid"] .wishlist .empty-state {
+:root[data-material="solid"] .wishlist .game-row {
   background: var(--card-bg);
   border-color: var(--border);
   box-shadow: none;
@@ -686,9 +758,7 @@
 /* GLOW */
 
 :root[data-material="glow"] .wishlist .header-count,
-:root[data-material="glow"] .wishlist .overview,
-:root[data-material="glow"] .wishlist .game-row,
-:root[data-material="glow"] .wishlist .empty-state {
+:root[data-material="glow"] .wishlist .game-row {
   background: color-mix(in srgb, var(--card-bg) 72%, transparent);
   border-color: color-mix(in srgb, var(--accent) 16%, var(--border));
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent) 6%, transparent);
@@ -714,11 +784,10 @@
 /* SHARED */
 
 .wishlist .header-count,
-.wishlist .overview,
 .wishlist .game-row,
-.wishlist .empty-state,
 .wishlist .search,
-.wishlist .sort-control select {
+.wishlist .sort-control select,
+.wishlist .thumb img {
   transition:
     background 220ms ease,
     border-color 220ms ease,
@@ -726,19 +795,9 @@
     transform 180ms ease;
 }
 
-.wishlist .game-row:hover .thumb img {
-  transform: scale(1.035);
-}
-
-.wishlist .thumb img {
-  transition: transform 250ms ease;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .wishlist .header-count,
-  .wishlist .overview,
   .wishlist .game-row,
-  .wishlist .empty-state,
   .wishlist .search,
   .wishlist .sort-control select,
   .wishlist .thumb img {

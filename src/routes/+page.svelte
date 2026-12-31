@@ -9,6 +9,7 @@
   } from "$lib/api";
 
   import GameCard from "$lib/GameCard.svelte";
+  import LiquidGlass from "$lib/uix/LiquidGlass.svelte";
   import { language } from "$lib/store";
   import { t } from "$lib/i18n";
 
@@ -74,19 +75,38 @@
 </script>
 
 <div class="discover">
-  <div class="hero">
-    <span class="playle-eyebrow">
-      {t("discover.explore", $language)}
-    </span>
+  <!-- HERO -->
+  <LiquidGlass
+    border={0.002}
+    radius={20}
+    aberration={5}
+    dim={0.06}
+    frost={0.025}
+    containerClass="discover-hero glass-surface"
+    class="discover-glass-content"
+  >
+    <div class="hero">
+      <span class="playle-eyebrow">
+        {t("discover.explore", $language)}
+      </span>
 
-    <h1>{t("discover.title", $language)}</h1>
+      <h1>{t("discover.title", $language)}</h1>
 
-    <p class="subtitle">
-      {t("discover.subtitle", $language)}
-    </p>
-  </div>
-
-  <div class="playle-search">
+      <p class="subtitle">
+        {t("discover.subtitle", $language)}
+      </p>
+    </div>
+  </LiquidGlass>
+<!-- SEARCH -->
+<LiquidGlass
+  radius={14}
+  aberration={4}
+  dim={0.04}
+  frost={0.02}
+  containerClass="playle-search"
+  class="discover-glass-content"
+>
+  <div class="search-container">
     <input
       class="playle-input"
       type="text"
@@ -105,15 +125,31 @@
         : t("discover.search", $language)}
     </button>
   </div>
+</LiquidGlass>
 
   {#if searched}
     {#if loading}
-      <div class="playle-loading">
+      <LiquidGlass
+        radius={16}
+        aberration={4}
+        dim={0.05}
+        frost={0.025}
+        containerClass="playle-loading glass-surface"
+        class="discover-glass-content"
+      >
         <div class="playle-spinner"></div>
         <span>{t("discover.searchingSteam", $language)}</span>
-      </div>
+      </LiquidGlass>
+
     {:else if error}
-      <div class="playle-error">
+      <LiquidGlass
+        radius={16}
+        aberration={4}
+        dim={0.05}
+        frost={0.025}
+        containerClass="playle-error glass-surface"
+        class="discover-glass-content"
+      >
         <p class="playle-error-message">
           {t("discover.searchError", $language)}
         </p>
@@ -123,9 +159,17 @@
         <p class="playle-error-hint">
           {t("discover.connectionHint", $language)}
         </p>
-      </div>
+      </LiquidGlass>
+
     {:else if results.length === 0}
-      <div class="playle-empty">
+      <LiquidGlass
+        radius={16}
+        aberration={4}
+        dim={0.05}
+        frost={0.025}
+        containerClass="playle-empty glass-surface"
+        class="discover-glass-content"
+      >
         <div class="playle-empty-icon">⌕</div>
 
         <h3 class="playle-empty-title">
@@ -135,7 +179,8 @@
         <p class="playle-empty-description">
           {t("discover.tryDifferent", $language)}
         </p>
-      </div>
+      </LiquidGlass>
+
     {:else}
       <div class="playle-section-header">
         <div>
@@ -162,27 +207,52 @@
         {/each}
       </div>
     {/if}
+
   {:else if popularLoading}
-    <div class="playle-loading">
+    <LiquidGlass
+      radius={16}
+      aberration={4}
+      dim={0.05}
+      frost={0.025}
+      containerClass="playle-loading glass-surface"
+      class="discover-glass-content"
+    >
       <div class="playle-spinner"></div>
       <span>{t("discover.loadingGames", $language)}</span>
-    </div>
+    </LiquidGlass>
+
   {:else if popularError}
-    <div class="playle-error">
+    <LiquidGlass
+      radius={16}
+      aberration={4}
+      dim={0.05}
+      frost={0.025}
+      containerClass="playle-error glass-surface"
+      class="discover-glass-content"
+    >
       <p class="playle-error-message">
         {t("discover.popularError", $language)}
       </p>
 
       <p class="playle-error-details">{popularError}</p>
-    </div>
+    </LiquidGlass>
+
   {:else if popular.length === 0}
-    <div class="playle-empty">
+    <LiquidGlass
+      radius={16}
+      aberration={4}
+      dim={0.05}
+      frost={0.025}
+      containerClass="playle-empty glass-surface"
+      class="discover-glass-content"
+    >
       <div class="playle-empty-icon">◇</div>
 
       <h3 class="playle-empty-title">
         {t("discover.noFeatured", $language)}
       </h3>
-    </div>
+    </LiquidGlass>
+
   {:else}
     <div class="playle-section-header">
       <div>
@@ -211,3 +281,7 @@
     </div>
   {/if}
 </div>
+
+<style>
+ 
+</style>

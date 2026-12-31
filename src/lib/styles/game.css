@@ -62,6 +62,30 @@
 }
 
 /* =========================================
+   LIQUID GLASS WRAPPERS
+   ========================================= */
+
+.game-page .glass-surface {
+  position: relative;
+  isolation: isolate;
+  border-radius: 16px;
+}
+
+.game-page .game-glass-content,
+.game-page .game-glass-content .liquid-glass-slot {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.game-page .game-card-inner {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  padding: 18px;
+}
+
+/* =========================================
    HERO — FEATURED GLASS SURFACE
    ========================================= */
 
@@ -350,7 +374,7 @@
 .game-page .content {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 24px;
 }
 
 .game-page .section-heading {
@@ -786,7 +810,15 @@
    MATERIAL-SPECIFIC ADJUSTMENTS
    ========================================= */
 
-/* Liquid Glass */
+:root[data-material="liquid-glass"] .game-page .glass-surface,
+:root[data-material="liquid-glass"] .game-page .glass-surface > .liquid-glass-slot > .game-card-inner > section,
+:root[data-material="liquid-glass"] .game-page .glass-surface > .liquid-glass-slot > .game-card-inner > .bottom-store {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
 
 :root[data-material="liquid-glass"] .game-page .hero {
   border-color: rgba(255,255,255,0.24);
@@ -799,22 +831,18 @@
   opacity: 1;
 }
 
-/* Acrylic */
-
 :root[data-material="acrylic"] .game-page .achievement-overview,
-:root[data-material="acrylic"] .game-page .bottom-store {
+:root[data-material="acrylic"] .game-page .bottom-store,
+:root[data-material="acrylic"] .game-page .glass-surface {
   border-color: color-mix(in srgb, var(--text) 10%, transparent);
 }
 
-/* Solid */
-
 :root[data-material="solid"] .game-page .achievement-overview,
-:root[data-material="solid"] .game-page .bottom-store {
+:root[data-material="solid"] .game-page .bottom-store,
+:root[data-material="solid"] .game-page .glass-surface {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-
-/* Glow — restrained accent lighting */
 
 :root[data-material="glow"] .game-page .primary-btn:hover:not(:disabled) {
   box-shadow:
@@ -899,6 +927,10 @@
     width: 100%;
     justify-content: center;
   }
+
+  .game-page .game-card-inner {
+    padding: 14px;
+  }
 }
 
 /* =========================================
@@ -914,25 +946,30 @@
   }
 }
 
-
 /* =========================================
    GAME PAGE — REFINED MATERIAL SYSTEM
-========================================= */
+   ========================================= */
 
 /* LIQUID GLASS */
 
 :root[data-material="liquid-glass"] .game-page .detail-card,
-:root[data-material="liquid-glass"] .game-page .ach-item,
-:root[data-material="liquid-glass"] .game-page .achievement-overview,
-:root[data-material="liquid-glass"] .game-page .bottom-store {
+:root[data-material="liquid-glass"] .game-page .ach-item {
   background: rgba(255,255,255,0.035);
   border-color: rgba(255,255,255,0.10);
 
   backdrop-filter: blur(var(--material-blur));
   -webkit-backdrop-filter: blur(var(--material-blur));
 
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.07);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.07);
+}
+
+:root[data-material="liquid-glass"] .game-page .achievement-overview,
+:root[data-material="liquid-glass"] .game-page .bottom-store {
+  background: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
 }
 
 :root[data-material="liquid-glass"] .game-page .detail-card:hover,
@@ -946,17 +983,8 @@
 }
 
 :root[data-material="liquid-glass"] .game-page .ach-item.unlocked {
-  background: color-mix(
-    in srgb,
-    var(--accent) 12%,
-    transparent
-  );
-
-  border-color: color-mix(
-    in srgb,
-    var(--accent) 35%,
-    transparent
-  );
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 /* ACRYLIC */
@@ -965,17 +993,8 @@
 :root[data-material="acrylic"] .game-page .ach-item,
 :root[data-material="acrylic"] .game-page .achievement-overview,
 :root[data-material="acrylic"] .game-page .bottom-store {
-  background: color-mix(
-    in srgb,
-    var(--material-background) 55%,
-    transparent
-  );
-
-  border-color: color-mix(
-    in srgb,
-    var(--text) 9%,
-    transparent
-  );
+  background: color-mix(in srgb, var(--material-background) 55%, transparent);
+  border-color: color-mix(in srgb, var(--text) 9%, transparent);
 
   backdrop-filter: blur(var(--material-blur));
   -webkit-backdrop-filter: blur(var(--material-blur));
@@ -984,17 +1003,8 @@
 }
 
 :root[data-material="acrylic"] .game-page .ach-item.unlocked {
-  background: color-mix(
-    in srgb,
-    var(--accent) 13%,
-    transparent
-  );
-
-  border-color: color-mix(
-    in srgb,
-    var(--accent) 30%,
-    transparent
-  );
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 /* SOLID */
@@ -1018,17 +1028,8 @@
 :root[data-material="glow"] .game-page .ach-item,
 :root[data-material="glow"] .game-page .achievement-overview,
 :root[data-material="glow"] .game-page .bottom-store {
-  background: color-mix(
-    in srgb,
-    var(--material-background) 65%,
-    transparent
-  );
-
-  border-color: color-mix(
-    in srgb,
-    var(--accent) 16%,
-    transparent
-  );
+  background: color-mix(in srgb, var(--material-background) 65%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 16%, transparent);
 
   backdrop-filter: blur(var(--material-blur));
   -webkit-backdrop-filter: blur(var(--material-blur));
@@ -1039,9 +1040,7 @@
 :root[data-material="glow"] .game-page .detail-card:hover,
 :root[data-material="glow"] .game-page .ach-item:hover {
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-
-  box-shadow:
-    0 0 18px color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 :root[data-material="glow"] .game-page .ach-item.unlocked {

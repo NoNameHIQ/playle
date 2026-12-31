@@ -1,11 +1,15 @@
+
 <script lang="ts">
   import { onMount, onDestroy } from "svelte";
+  import LiquidGlass from "$lib/uix/LiquidGlass.svelte";
+
   import {
     getConfig,
     saveConfig,
     detectSteam,
     type PlayleConfig
   } from "$lib/api";
+
   import {
     setConfigState,
     language,
@@ -13,12 +17,16 @@
     type Language,
     currency,
     setCurrency,
-    type Currency
+    type Currency,
+    setInteractiveBackground,
+    material as materialStore
   } from "$lib/store";
+
   import { t } from "$lib/i18n";
   import { getVersion } from "@tauri-apps/api/app";
   import { check } from "@tauri-apps/plugin-updater";
   import { relaunch } from "@tauri-apps/plugin-process";
+
   import "$lib/styles/settings/layout.css";
   import "$lib/styles/settings/controls.css";
   import "$lib/styles/settings/appearance.css";
@@ -28,26 +36,10 @@
   const tr = (key: Parameters<typeof t>[0]) => t(key, $language);
 
   type Theme =
-    | "dark"
-    | "light"
-    | "system"
-    | "midnight"
-    | "oled"
-    | "cherry"
-    | "dracula"
-    | "nord"
-    | "tokyo-night"
-    | "catppuccin"
-    | "forest"
-    | "crimson"
-    | "sunset"
-    | "cyberpunk"
-    | "rose-pine"
-    | "gruvbox"
-    | "deep-ocean"
-    | "ember"
-    | "vaporwave"
-    | "solarized-dark"
+    | "dark" | "light" | "system" | "midnight" | "oled" | "cherry"
+    | "dracula" | "nord" | "tokyo-night" | "catppuccin" | "forest"
+    | "crimson" | "sunset" | "cyberpunk" | "rose-pine" | "gruvbox"
+    | "deep-ocean" | "ember" | "vaporwave" | "solarized-dark"
     | "material-dark";
 
   type Material = "liquid-glass" | "acrylic" | "solid" | "glow";
@@ -99,147 +91,33 @@
   };
 
   const themes: ThemeOption[] = [
-    {
-      id: "dark",
-      name: "Dark",
-      description: "theme.dark",
-      colors: ["#0f0f13", "#18181f", "#7c6cff"]
-    },
-    {
-      id: "light",
-      name: "Light",
-      description: "theme.light",
-      colors: ["#f5f5f8", "#ffffff", "#6b5cff"]
-    },
-    {
-      id: "cherry",
-      name: "Cherry Blossom",
-      description: "theme.cherry",
-      colors: ["#fff1f5", "#ffffff", "#e11d48"]
-    },
-    {
-      id: "system",
-      name: "System",
-      description: "theme.system",
-      colors: ["#30303a", "#eeeeee", "#7c6cff"]
-    },
-    {
-      id: "midnight",
-      name: "Midnight",
-      description: "theme.midnight",
-      colors: ["#080811", "#131326", "#8b5cf6"]
-    },
-    {
-      id: "oled",
-      name: "OLED Black",
-      description: "theme.oled",
-      colors: ["#000000", "#080808", "#3b82f6"]
-    },
-    {
-      id: "dracula",
-      name: "Dracula",
-      description: "theme.dracula",
-      colors: ["#282a36", "#343746", "#bd93f9"]
-    },
-    {
-      id: "nord",
-      name: "Nord",
-      description: "theme.nord",
-      colors: ["#2e3440", "#3b4252", "#88c0d0"]
-    },
-    {
-      id: "tokyo-night",
-      name: "Tokyo Night",
-      description: "theme.tokyoNight",
-      colors: ["#1a1b26", "#24283b", "#7aa2f7"]
-    },
-    {
-      id: "catppuccin",
-      name: "Catppuccin",
-      description: "theme.catppuccin",
-      colors: ["#1e1e2e", "#313244", "#cba6f7"]
-    },
-    {
-      id: "forest",
-      name: "Forest",
-      description: "theme.forest",
-      colors: ["#101914", "#19251d", "#4ade80"]
-    },
-    {
-      id: "crimson",
-      name: "Crimson",
-      description: "theme.crimson",
-      colors: ["#140c0e", "#251418", "#ef4444"]
-    },
-    {
-      id: "sunset",
-      name: "Sunset",
-      description: "theme.sunset",
-      colors: ["#1b1118", "#2d1b29", "#fb923c"]
-    },
-    {
-      id: "cyberpunk",
-      name: "Cyberpunk",
-      description: "theme.cyberpunk",
-      colors: ["#101827", "#182338", "#00e5ff"]
-    },
-    {
-      id: "rose-pine",
-      name: "Rose Pine",
-      description: "theme.rosePine",
-      colors: ["#191724", "#26233a", "#ebbcba"]
-    },
-    {
-      id: "gruvbox",
-      name: "Gruvbox",
-      description: "theme.gruvbox",
-      colors: ["#282828", "#3c3836", "#fe8019"]
-    },
-    {
-      id: "deep-ocean",
-      name: "Deep Ocean",
-      description: "theme.deepOcean",
-      colors: ["#0b1926", "#13283a", "#38bdf8"]
-    },
-    {
-      id: "ember",
-      name: "Ember",
-      description: "theme.ember",
-      colors: ["#1a1010", "#2b1717", "#ff4d4d"]
-    },
-    {
-      id: "vaporwave",
-      name: "Vaporwave",
-      description: "theme.vaporwave",
-      colors: ["#201329", "#2e1b3d", "#f472b6"]
-    },
-    {
-      id: "solarized-dark",
-      name: "Solarized Dark",
-      description: "theme.solarizedDark",
-      colors: ["#002b36", "#073642", "#2aa198"]
-    },
-    {
-      id: "material-dark",
-      name: "Material Dark",
-      description: "theme.materialDark",
-      colors: ["#121212", "#1e1e1e", "#bb86fc"]
-    }
+    { id: "dark", name: "Dark", description: "theme.dark", colors: ["#0f0f13", "#18181f", "#7c6cff"] },
+    { id: "light", name: "Light", description: "theme.light", colors: ["#f5f5f8", "#ffffff", "#6b5cff"] },
+    { id: "cherry", name: "Cherry Blossom", description: "theme.cherry", colors: ["#fff1f5", "#ffffff", "#e11d48"] },
+    { id: "system", name: "System", description: "theme.system", colors: ["#30303a", "#eeeeee", "#7c6cff"] },
+    { id: "midnight", name: "Midnight", description: "theme.midnight", colors: ["#080811", "#131326", "#8b5cf6"] },
+    { id: "oled", name: "OLED Black", description: "theme.oled", colors: ["#000000", "#080808", "#3b82f6"] },
+    { id: "dracula", name: "Dracula", description: "theme.dracula", colors: ["#282a36", "#343746", "#bd93f9"] },
+    { id: "nord", name: "Nord", description: "theme.nord", colors: ["#2e3440", "#3b4252", "#88c0d0"] },
+    { id: "tokyo-night", name: "Tokyo Night", description: "theme.tokyoNight", colors: ["#1a1b26", "#24283b", "#7aa2f7"] },
+    { id: "catppuccin", name: "Catppuccin", description: "theme.catppuccin", colors: ["#1e1e2e", "#313244", "#cba6f7"] },
+    { id: "forest", name: "Forest", description: "theme.forest", colors: ["#101914", "#19251d", "#4ade80"] },
+    { id: "crimson", name: "Crimson", description: "theme.crimson", colors: ["#140c0e", "#251418", "#ef4444"] },
+    { id: "sunset", name: "Sunset", description: "theme.sunset", colors: ["#1b1118", "#2d1b29", "#fb923c"] },
+    { id: "cyberpunk", name: "Cyberpunk", description: "theme.cyberpunk", colors: ["#101827", "#182338", "#00e5ff"] },
+    { id: "rose-pine", name: "Rose Pine", description: "theme.rosePine", colors: ["#191724", "#26233a", "#ebbcba"] },
+    { id: "gruvbox", name: "Gruvbox", description: "theme.gruvbox", colors: ["#282828", "#3c3836", "#fe8019"] },
+    { id: "deep-ocean", name: "Deep Ocean", description: "theme.deepOcean", colors: ["#0b1926", "#13283a", "#38bdf8"] },
+    { id: "ember", name: "Ember", description: "theme.ember", colors: ["#1a1010", "#2b1717", "#ff4d4d"] },
+    { id: "vaporwave", name: "Vaporwave", description: "theme.vaporwave", colors: ["#201329", "#2e1b3d", "#f472b6"] },
+    { id: "solarized-dark", name: "Solarized Dark", description: "theme.solarizedDark", colors: ["#002b36", "#073642", "#2aa198"] },
+    { id: "material-dark", name: "Material Dark", description: "theme.materialDark", colors: ["#121212", "#1e1e1e", "#bb86fc"] }
   ];
 
   const accentPresets = [
-    "#7c6cff",
-    "#3b82f6",
-    "#06b6d4",
-    "#14b8a6",
-    "#22c55e",
-    "#84cc16",
-    "#eab308",
-    "#f97316",
-    "#ef4444",
-    "#ec4899",
-    "#d946ef",
-    "#a855f7"
+    "#7c6cff", "#3b82f6", "#06b6d4", "#14b8a6",
+    "#22c55e", "#84cc16", "#eab308", "#f97316",
+    "#ef4444", "#ec4899", "#d946ef", "#a855f7"
   ];
 
   const currencies: { id: Currency; nameKey: string; symbol: string }[] = [
@@ -272,7 +150,6 @@
   let materialIntensity = $state(72);
   let uiScale = $state(100);
 
-  // Applied values are snapshots; UI controls edit the draft until Apply is pressed.
   let appliedTheme = $state<Theme>("dark");
   let appliedAccent = $state("#7c6cff");
   let appliedMaterial = $state<Material>("liquid-glass");
@@ -280,59 +157,28 @@
   let appliedUiScale = $state(100);
 
   let activeTab = $state("general");
+  let interactiveBackgroundEnabled = $state(true);
+  let appliedInteractiveBackground = $state(true);
 
-  // --- App updater ---
-
-  let currentVersion = $state("0.3.5");
+  let currentVersion = $state("0.4.0");
 
   let updateStatus = $state<
-    | "idle"
-    | "checking"
-    | "latest"
-    | "available"
-    | "downloading"
-    | "installed"
-    | "error"
+    "idle" | "checking" | "latest" | "available" |
+    "downloading" | "installed" | "error"
   >("idle");
 
   let availableUpdate = $state<Awaited<ReturnType<typeof check>>>(null);
-
   let updateError = $state("");
   let downloadProgress = $state(0);
   let downloadedBytes = $state(0);
   let totalBytes = $state(0);
 
   const sections = [
-    {
-      id: "general",
-      icon: "⚙",
-      title: "settings.navGeneral",
-      description: "settings.navGeneralDescription"
-    },
-    {
-      id: "steam",
-      icon: "🎮",
-      title: "settings.navSteam",
-      description: "settings.navSteamDescription"
-    },
-    {
-      id: "appearance",
-      icon: "✦",
-      title: "settings.navAppearance",
-      description: "settings.navAppearanceDescription"
-    },
-    {
-      id: "experimental",
-      icon: "⚗",
-      title: "settings.navExperimental",
-      description: "settings.navExperimentalDescription"
-    },
-    {
-      id: "about",
-      icon: "ⓘ",
-      title: "settings.navAbout",
-      description: "settings.navAboutDescription"
-    }
+    { id: "general", icon: "⚙", title: "settings.navGeneral", description: "settings.navGeneralDescription" },
+    { id: "steam", icon: "🎮", title: "settings.navSteam", description: "settings.navSteamDescription" },
+    { id: "appearance", icon: "✦", title: "settings.navAppearance", description: "settings.navAppearanceDescription" },
+    { id: "experimental", icon: "⚗", title: "settings.navExperimental", description: "settings.navExperimentalDescription" },
+    { id: "about", icon: "ⓘ", title: "settings.navAbout", description: "settings.navAboutDescription" }
   ] as const;
 
   const systemThemeQuery =
@@ -379,25 +225,33 @@
       savedIntensityRaw === null ? NaN : Number(savedIntensityRaw);
 
     materialIntensity =
-      Number.isFinite(savedIntensity) &&
-      savedIntensity >= 0 &&
-      savedIntensity <= 100
+      Number.isFinite(savedIntensity) && savedIntensity >= 0 && savedIntensity <= 100
         ? savedIntensity
         : materials.find((item) => item.id === material)!.opacity;
 
     const savedScaleRaw = localStorage.getItem("playle-ui-scale");
-    const savedScale = savedScaleRaw === null ? NaN : Number(savedScaleRaw);
+    const parsedScale = savedScaleRaw === null ? NaN : Number(savedScaleRaw);
 
     uiScale =
-      Number.isFinite(savedScale) && savedScale >= 80 && savedScale <= 120
-        ? savedScale
+      Number.isFinite(parsedScale) && parsedScale >= 80 && parsedScale <= 120
+        ? parsedScale
         : 100;
+
+    const savedInteractiveBackground = localStorage.getItem(
+      "playle-interactive-background"
+    );
+
+    interactiveBackgroundEnabled =
+      savedInteractiveBackground === null
+        ? true
+        : savedInteractiveBackground === "true";
 
     appliedTheme = theme;
     appliedAccent = accentColor;
     appliedMaterial = material;
     appliedMaterialIntensity = materialIntensity;
     appliedUiScale = uiScale;
+    appliedInteractiveBackground = interactiveBackgroundEnabled;
 
     applyTheme(theme);
 
@@ -408,7 +262,7 @@
     }
 
     applyMaterial();
-    applyUiScale();
+    setInteractiveBackground(interactiveBackgroundEnabled);
 
     try {
       const loaded = await getConfig();
@@ -439,7 +293,6 @@
 
   onDestroy(() => {
     systemThemeQuery?.removeEventListener("change", handleSystemThemeChange);
-
     if (saveTimeout) clearTimeout(saveTimeout);
   });
 
@@ -471,6 +324,7 @@
     const selected = materials.find((item) => item.id === material) ?? materials[0];
     const root = document.documentElement;
 
+    materialStore.set(material);
     root.dataset.material = material;
 
     root.style.setProperty(
@@ -492,15 +346,6 @@
     localStorage.setItem("playle-material-intensity", String(materialIntensity));
   }
 
-  function applyUiScale() {
-    document.documentElement.style.setProperty(
-      "--playle-ui-scale",
-      `${uiScale}%`
-    );
-
-    localStorage.setItem("playle-ui-scale", String(uiScale));
-  }
-
   function changeMaterial(value: Material) {
     material = value;
     materialIntensity = materials.find((item) => item.id === value)!.opacity;
@@ -508,7 +353,6 @@
 
   function lighten(hex: string, amount: number): string {
     const clean = hex.replace("#", "");
-
     const r = parseInt(clean.substring(0, 2), 16);
     const g = parseInt(clean.substring(2, 4), 16);
     const b = parseInt(clean.substring(4, 6), 16);
@@ -545,7 +389,6 @@
 
   function changeAccent(value: string) {
     if (!/^#[0-9a-fA-F]{6}$/.test(value)) return;
-
     accentColor = value;
   }
 
@@ -567,8 +410,18 @@
       accentColor.toLowerCase() !== appliedAccent.toLowerCase() ||
       material !== appliedMaterial ||
       materialIntensity !== appliedMaterialIntensity ||
-      uiScale !== appliedUiScale
+      uiScale !== appliedUiScale ||
+      interactiveBackgroundEnabled !== appliedInteractiveBackground
     );
+  }
+
+  function applyUiScale() {
+    document.documentElement.style.setProperty(
+      "--playle-ui-scale",
+      String(uiScale / 100)
+    );
+
+    localStorage.setItem("playle-ui-scale", String(uiScale));
   }
 
   function applyAppearance() {
@@ -577,7 +430,9 @@
     appliedMaterial = material;
     appliedMaterialIntensity = materialIntensity;
     appliedUiScale = uiScale;
+    appliedInteractiveBackground = interactiveBackgroundEnabled;
 
+    setInteractiveBackground(interactiveBackgroundEnabled);
     applyTheme(theme);
 
     if (
@@ -599,6 +454,7 @@
     material = appliedMaterial;
     materialIntensity = appliedMaterialIntensity;
     uiScale = appliedUiScale;
+    interactiveBackgroundEnabled = appliedInteractiveBackground;
   }
 
   function useDetected() {
@@ -629,7 +485,6 @@
       updateStatus = "available";
     } catch (error) {
       console.error("Update check failed:", error);
-
       updateError = String(error);
       updateStatus = "error";
     }
@@ -651,10 +506,8 @@
             totalBytes = event.data.contentLength ?? 0;
             downloadedBytes = 0;
             break;
-
           case "Progress":
             downloadedBytes += event.data.chunkLength;
-
             if (totalBytes > 0) {
               downloadProgress = Math.min(
                 100,
@@ -662,7 +515,6 @@
               );
             }
             break;
-
           case "Finished":
             downloadProgress = 100;
             break;
@@ -670,11 +522,9 @@
       });
 
       updateStatus = "installed";
-
       await relaunch();
     } catch (error) {
       console.error("Update installation failed:", error);
-
       updateError = String(error);
       updateStatus = "error";
     }
@@ -689,7 +539,6 @@
 
     try {
       await saveConfig(config);
-
       setConfigState(config);
       saved = true;
 
@@ -701,7 +550,6 @@
       }, 2200);
     } catch (error) {
       console.error("Failed to save settings:", error);
-
       errorMessage = tr("settings.saveError");
     } finally {
       saving = false;
@@ -714,6 +562,31 @@
   <meta name="description" content={tr("settings.subtitle")} />
 </svelte:head>
 
+{#snippet sidebarBody()}
+  <div class="sidebar-label">{tr("settings.preferences")}</div>
+
+  {#each sections as section}
+    <button
+      class={`nav-item ${activeTab === section.id ? "active" : ""}`}
+      onclick={() => (activeTab = section.id)}
+    >
+      <span class="nav-icon">{section.icon}</span>
+      <span class="nav-copy">
+        <strong>{tr(section.title)}</strong>
+        <small>{tr(section.description)}</small>
+      </span>
+      {#if activeTab === section.id}
+        <span class="nav-indicator"></span>
+      {/if}
+    </button>
+  {/each}
+
+  <div class="sidebar-footer">
+    <div class="sidebar-version">PLAYLE DESKTOP</div>
+    <span>{tr("settings.localSettings")}</span>
+  </div>
+{/snippet}
+
 <div class="settings-page">
   <header class="page-header">
     <div>
@@ -721,41 +594,30 @@
         <span class="eyebrow-dot"></span>
         {tr("settings.personalization")}
       </div>
-
       <h1>{tr("settings.title")}<span>.</span></h1>
       <p>{tr("settings.subtitle")}</p>
     </div>
-
     <div class="header-icon">⚙</div>
   </header>
 
   <div class="settings-layout">
-    <aside class="settings-sidebar">
-      <div class="sidebar-label">{tr("settings.preferences")}</div>
-
-      {#each sections as section}
-        <button
-          class={`nav-item ${activeTab === section.id ? "active" : ""}`}
-          onclick={() => (activeTab = section.id)}
-        >
-          <span class="nav-icon">{section.icon}</span>
-
-          <span class="nav-copy">
-            <strong>{tr(section.title)}</strong>
-            <small>{tr(section.description)}</small>
-          </span>
-
-          {#if activeTab === section.id}
-            <span class="nav-indicator"></span>
-          {/if}
-        </button>
-      {/each}
-
-      <div class="sidebar-footer">
-        <div class="sidebar-version">PLAYLE DESKTOP</div>
-        <span>{tr("settings.localSettings")}</span>
-      </div>
-    </aside>
+    {#if appliedMaterial === "liquid-glass"}
+      <LiquidGlass
+        border={0.055}
+        radius={16}
+        aberration={5}
+        dim={0.07}
+        frost={0.025}
+        containerClass="settings-sidebar glass-settings-surface"
+        class="settings-glass-content"
+      >
+        {@render sidebarBody()}
+      </LiquidGlass>
+    {:else}
+      <aside class="settings-sidebar glass-settings-surface">
+        {@render sidebarBody()}
+      </aside>
+    {/if}
 
     <main class="settings-content">
       {#if loading}
@@ -772,88 +634,55 @@
                 <h2>{tr("settings.generalTitle")}</h2>
                 <p>{tr("settings.generalDescription")}</p>
               </div>
-
               <span class="heading-icon">⚙</span>
             </div>
 
-            <div class="setting-card">
+            <div class="setting-card glass-setting-surface">
               <div class="setting-card-heading">
                 <div>
                   <h3>{tr("settings.languageTitle")}</h3>
                   <p>{tr("settings.languageDescription")}</p>
                 </div>
-
                 <span class="setting-symbol">文</span>
               </div>
 
               <div class="choice-grid three-columns">
-                <button
-                  class={`choice-card ${$language === "en" ? "selected" : ""}`}
-                  onclick={() => changeLanguage("en")}
-                >
+                <button class={`choice-card ${$language === "en" ? "selected" : ""}`} onclick={() => changeLanguage("en")}>
                   <span class="choice-flag">🇬🇧</span>
-                  <span>
-                    <strong>English</strong>
-                    <small>{tr("settings.englishDescription")}</small>
-                  </span>
-                  {#if $language === "en"}
-                    <span class="choice-check">✓</span>
-                  {/if}
+                  <span><strong>English</strong><small>{tr("settings.englishDescription")}</small></span>
+                  {#if $language === "en"}<span class="choice-check">✓</span>{/if}
                 </button>
 
-                <button
-                  class={`choice-card ${$language === "ru" ? "selected" : ""}`}
-                  onclick={() => changeLanguage("ru")}
-                >
+                <button class={`choice-card ${$language === "ru" ? "selected" : ""}`} onclick={() => changeLanguage("ru")}>
                   <span class="choice-flag">🇷🇺</span>
-                  <span>
-                    <strong>Русский</strong>
-                    <small>{tr("settings.russianDescription")}</small>
-                  </span>
-                  {#if $language === "ru"}
-                    <span class="choice-check">✓</span>
-                  {/if}
+                  <span><strong>Русский</strong><small>{tr("settings.russianDescription")}</small></span>
+                  {#if $language === "ru"}<span class="choice-check">✓</span>{/if}
                 </button>
 
-                <button
-                  class={`choice-card ${$language === "pl" ? "selected" : ""}`}
-                  onclick={() => changeLanguage("pl")}
-                >
+                <button class={`choice-card ${$language === "pl" ? "selected" : ""}`} onclick={() => changeLanguage("pl")}>
                   <span class="choice-flag">🇵🇱</span>
-                  <span>
-                    <strong>Polski</strong>
-                    <small>{tr("settings.polishDescription")}</small>
-                  </span>
-                  {#if $language === "pl"}
-                    <span class="choice-check">✓</span>
-                  {/if}
+                  <span><strong>Polski</strong><small>{tr("settings.polishDescription")}</small></span>
+                  {#if $language === "pl"}<span class="choice-check">✓</span>{/if}
                 </button>
               </div>
             </div>
 
-            <div class="setting-card">
+            <div class="setting-card glass-setting-surface">
               <div class="setting-card-heading">
                 <div>
                   <h3>{tr("settings.currencyTitle")}</h3>
                   <p>{tr("settings.currencyDescription")}</p>
                 </div>
-
                 <span class="setting-symbol">¤</span>
               </div>
 
               <div class="currency-grid">
                 {#each currencies as item}
-                  <button
-                    class={`currency-option ${$currency === item.id ? "selected" : ""}`}
-                    onclick={() => changeCurrency(item.id)}
-                  >
+                  <button class={`currency-option ${$currency === item.id ? "selected" : ""}`} onclick={() => changeCurrency(item.id)}>
                     <strong>{item.id}</strong>
                     <span>{tr(item.nameKey as Parameters<typeof t>[0])}</span>
                     <small>{item.symbol}</small>
-
-                    {#if $currency === item.id}
-                      <span class="currency-check">✓</span>
-                    {/if}
+                    {#if $currency === item.id}<span class="currency-check">✓</span>{/if}
                   </button>
                 {/each}
               </div>
@@ -861,6 +690,7 @@
               <p class="inline-hint">{tr("settings.currencyHint")}</p>
             </div>
           </section>
+
         {:else if activeTab === "steam"}
           <section class="content-section">
             <div class="section-heading">
@@ -869,123 +699,62 @@
                 <h2>{tr("settings.steamTitle")}</h2>
                 <p>{tr("settings.steamDescription")}</p>
               </div>
-
               <span class="heading-icon">🎮</span>
             </div>
 
             <div class={`connection-status ${config.steam_id64 ? "connected" : ""}`}>
               <span class="connection-indicator"></span>
-
               <div>
-                <strong>
-                  {config.steam_id64
-                    ? tr("settings.steamConnected")
-                    : tr("settings.steamNotConnected")}
-                </strong>
-
-                <p>
-                  {config.steam_id64
-                    ? tr("settings.steamConnectedDescription")
-                    : tr("settings.steamNotConnectedDescription")}
-                </p>
+                <strong>{config.steam_id64 ? tr("settings.steamConnected") : tr("settings.steamNotConnected")}</strong>
+                <p>{config.steam_id64 ? tr("settings.steamConnectedDescription") : tr("settings.steamNotConnectedDescription")}</p>
               </div>
-
-              <span class="connection-tag">
-                {config.steam_id64
-                  ? tr("settings.connected")
-                  : tr("settings.setup")}
-              </span>
+              <span class="connection-tag">{config.steam_id64 ? tr("settings.connected") : tr("settings.setup")}</span>
             </div>
 
-            <div class="setting-card">
+            <div class="setting-card glass-setting-surface">
               <div class="setting-card-heading">
                 <div>
                   <h3>{tr("settings.accountConfiguration")}</h3>
                   <p>{tr("settings.connectSteam")}</p>
                 </div>
-
                 <span class="setting-symbol">◎</span>
               </div>
 
               <div class="field">
-                <label for="api-key">
-                  {tr("settings.apiKey")}
-                  <span>{tr("settings.optional")}</span>
-                </label>
-
-                <input
-                  id="api-key"
-                  type="password"
-                  placeholder={tr("settings.apiKeyPlaceholder")}
-                  bind:value={config.steam_api_key}
-                />
-
+                <label for="api-key">{tr("settings.apiKey")}<span>{tr("settings.optional")}</span></label>
+                <input id="api-key" type="password" placeholder={tr("settings.apiKeyPlaceholder")} bind:value={config.steam_api_key} />
                 <p class="field-hint">
                   {tr("settings.apiKeyHint")}
-
-                  <a
-                    href="https://steamcommunity.com/dev/apikey"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Steam Developer Portal ↗
-                  </a>
+                  <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer">Steam Developer Portal ↗</a>
                 </p>
               </div>
 
               <div class="field">
                 <label for="steam-id">{tr("settings.steamId")}</label>
-
-                <input
-                  id="steam-id"
-                  type="text"
-                  placeholder="76561198XXXXXXXXX"
-                  bind:value={config.steam_id64}
-                />
-
+                <input id="steam-id" type="text" placeholder="76561198XXXXXXXXX" bind:value={config.steam_id64} />
                 <p class="field-hint">
                   {tr("settings.findSteamId")}
-
-                  <a
-                    href="https://steamid.io"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    steamid.io ↗
-                  </a>
+                  <a href="https://steamid.io" target="_blank" rel="noopener noreferrer">steamid.io ↗</a>
                 </p>
               </div>
 
               <div class="field last-field">
                 <label for="steam-path">{tr("settings.installPath")}</label>
-
                 <div class="path-control">
-                  <input
-                    id="steam-path"
-                    type="text"
-                    placeholder={tr("settings.selectSteamFolder")}
-                    bind:value={config.steam_install_path}
-                  />
-
+                  <input id="steam-path" type="text" placeholder={tr("settings.selectSteamFolder")} bind:value={config.steam_install_path} />
                   {#if detected}
-                    <button class="secondary-button" onclick={useDetected}>
-                      {tr("settings.useDetected")}
-                    </button>
+                    <button class="secondary-button" onclick={useDetected}>{tr("settings.useDetected")}</button>
                   {/if}
                 </div>
-
                 {#if detected}
-                  <p class="detected-path">
-                    <span></span>
-                    {tr("settings.autoDetected")}
-                    <strong>{detected}</strong>
-                  </p>
+                  <p class="detected-path"><span></span>{tr("settings.autoDetected")}<strong>{detected}</strong></p>
                 {:else}
                   <p class="field-hint">{tr("settings.notDetected")}</p>
                 {/if}
               </div>
             </div>
           </section>
+
         {:else if activeTab === "appearance"}
           <section class="content-section">
             <div class="section-heading">
@@ -994,113 +763,101 @@
                 <h2>{tr("settings.appearanceTitle")}</h2>
                 <p>{tr("settings.appearanceDescription")}</p>
               </div>
-
               <span class="heading-icon">✦</span>
             </div>
 
-            <div class="setting-card">
+            {#snippet themeCard()}
               <div class="setting-card-heading">
                 <div>
                   <h3>{tr("settings.interfaceTheme")}</h3>
                   <p>{tr("settings.themeDescription")}</p>
                 </div>
-
-                <span class="current-value">
-                  {themes.find((item) => item.id === theme)?.name}
-                </span>
+                <span class="current-value">{themes.find((item) => item.id === theme)?.name}</span>
               </div>
 
               <div class="theme-grid">
                 {#each themes as item}
-                  <button
-                    class={`theme-option ${theme === item.id ? "selected" : ""}`}
-                    onclick={() => changeTheme(item.id)}
-                    aria-pressed={theme === item.id}
-                  >
-                    <div
-                      class="theme-preview"
-                      style={`--preview-bg:${item.colors[0]};--preview-card:${item.colors[1]};--preview-accent:${item.colors[2]}`}
-                    >
+                  <button class={`theme-option ${theme === item.id ? "selected" : ""}`} onclick={() => changeTheme(item.id)} aria-pressed={theme === item.id}>
+                    <div class="theme-preview" style={`--preview-bg:${item.colors[0]};--preview-card:${item.colors[1]};--preview-accent:${item.colors[2]}`}>
                       <div class="preview-sidebar">
                         <div class="preview-logo"></div>
                         <div class="preview-line active"></div>
                         <div class="preview-line"></div>
                         <div class="preview-line"></div>
                       </div>
-
                       <div class="preview-content">
                         <div class="preview-topbar"></div>
-
-                        <div class="preview-cards">
-                          <i></i>
-                          <i></i>
-                          <i></i>
-                        </div>
-
+                        <div class="preview-cards"><i></i><i></i><i></i></div>
                         <div class="preview-button"></div>
                       </div>
-
-                      {#if theme === item.id}
-                        <span class="preview-check">✓</span>
-                      {/if}
+                      {#if theme === item.id}<span class="preview-check">✓</span>{/if}
                     </div>
-
                     <span class="theme-name">{item.name}</span>
-
-                    <span class="theme-description">
-                      {tr(item.description as Parameters<typeof t>[0])}
-                    </span>
+                    <span class="theme-description">{tr(item.description as Parameters<typeof t>[0])}</span>
                   </button>
                 {/each}
               </div>
-            </div>
+            {/snippet}
 
-            <div class="setting-card material-card">
+            {#if appliedMaterial === "liquid-glass"}
+              <LiquidGlass border={0.055} radius={14} aberration={5} dim={0.06} frost={0.025} containerClass="setting-card glass-setting-surface" class="settings-glass-content">
+                {@render themeCard()}
+              </LiquidGlass>
+            {:else}
+              <div class="setting-card glass-setting-surface">{@render themeCard()}</div>
+            {/if}
+
+            {#snippet materialCard()}
               <div class="setting-card-heading">
                 <div>
                   <h3>{tr("settings.surfaceMaterial")}</h3>
                   <p>{tr("settings.surfaceMaterialDescription")}</p>
                 </div>
-
                 <span class="current-value">
-                  {tr(
-                    materials.find((item) => item.id === material)?.nameKey as Parameters<typeof t>[0]
-                  )}
+                  {tr(materials.find((item) => item.id === material)?.nameKey as Parameters<typeof t>[0])}
                 </span>
               </div>
 
               <div class="material-grid">
                 {#each materials as item}
-                  <button
-                    class={`material-option ${material === item.id ? "selected" : ""}`}
-                    aria-pressed={material === item.id}
-                    onclick={() => changeMaterial(item.id)}
-                  >
+                  <button class={`material-option ${material === item.id ? "selected" : ""}`} aria-pressed={material === item.id} onclick={() => changeMaterial(item.id)}>
                     <div class={`material-preview ${item.id}`}>
                       <div class="material-preview-top"></div>
-
-                      <div class="material-preview-lines">
-                        <i></i>
-                        <i></i>
-                        <i></i>
-                      </div>
-
+                      <div class="material-preview-lines"><i></i><i></i><i></i></div>
                       <span class="material-preview-pill"></span>
                     </div>
-
                     <strong>{tr(item.nameKey as Parameters<typeof t>[0])}</strong>
-
-                    <small>
-                      {tr(item.descriptionKey as Parameters<typeof t>[0])}
-                    </small>
-
-                    {#if material === item.id}
-                      <span class="material-selected">
-                        ✓ {tr("settings.materialSelected")}
-                      </span>
-                    {/if}
+                    <small>{tr(item.descriptionKey as Parameters<typeof t>[0])}</small>
+                    {#if material === item.id}<span class="material-selected">✓ {tr("settings.materialSelected")}</span>{/if}
                   </button>
                 {/each}
+              </div>
+
+              <div class="card-divider"></div>
+
+              <div class="toggle-setting">
+                <div class="toggle-icon">✦</div>
+                <div class="toggle-copy">
+                  <h3>
+                    {#if $language === "ru"}Интерактивный фон
+                    {:else if $language === "pl"}Interaktywne tło
+                    {:else}Interactive Background{/if}
+                  </h3>
+                  <p>
+                    {#if $language === "ru"}Реакция PlasmaWave на движение курсора.
+                    {:else if $language === "pl"}Reakcja PlasmaWave na ruch kursora.
+                    {:else}Make PlasmaWave react to your cursor movement.{/if}
+                  </p>
+                  <span class="toggle-detail">
+                    {#if $language === "ru"}Работает только с материалом Liquid Glass.
+                    {:else if $language === "pl"}Działa tylko z materiałem Liquid Glass.
+                    {:else}Only works with the Liquid Glass material.{/if}
+                  </span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" bind:checked={interactiveBackgroundEnabled} aria-label="Interactive Background" />
+                  <span class="switch-track"></span>
+                </label>
               </div>
 
               <div class="range-setting">
@@ -1108,153 +865,57 @@
                   <strong>{tr("settings.materialIntensity")}</strong>
                   <span>{materialIntensity}%</span>
                 </div>
-
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="1"
-                  bind:value={materialIntensity}
-                  disabled={material === "solid"}
-                  aria-label={tr("settings.materialIntensity")}
-                />
-
+                <input type="range" min="0" max="100" step="1" bind:value={materialIntensity} disabled={material === "solid"} aria-label={tr("settings.materialIntensity")} />
                 <div class="range-ends">
                   <span>{tr("settings.materialSubtle")}</span>
                   <span>{tr("settings.materialStrong")}</span>
                 </div>
               </div>
-            </div>
+            {/snippet}
 
-            <div class="setting-card scale-card">
-              <div class="setting-card-heading">
-                <div>
-                  <h3>{tr("settings.interfaceScale")}</h3>
-                  <p>{tr("settings.interfaceScaleDescription")}</p>
-                </div>
+            {#if appliedMaterial === "liquid-glass"}
+              <LiquidGlass border={0.055} radius={14} aberration={5} dim={0.06} frost={0.025} containerClass="setting-card material-card glass-setting-surface" class="settings-glass-content">
+                {@render materialCard()}
+              </LiquidGlass>
+            {:else}
+              <div class="setting-card material-card glass-setting-surface">{@render materialCard()}</div>
+            {/if}
 
-                <span class="current-value">{uiScale}%</span>
-              </div>
-
-              <div class="scale-controls">
-                <button
-                  class="scale-step"
-                  onclick={() => {
-                    uiScale = Math.max(80, uiScale - 5);
-                  }}
-                  disabled={uiScale <= 80}
-                  aria-label={tr("settings.decreaseScale")}
-                >
-                  −
-                </button>
-
-                <input
-                  type="range"
-                  min="80"
-                  max="120"
-                  step="5"
-                  bind:value={uiScale}
-                  aria-label={tr("settings.interfaceScale")}
-                />
-
-                <button
-                  class="scale-step"
-                  onclick={() => {
-                    uiScale = Math.min(120, uiScale + 5);
-                  }}
-                  disabled={uiScale >= 120}
-                  aria-label={tr("settings.increaseScale")}
-                >
-                  +
-                </button>
-
-                <button class="text-button" onclick={() => (uiScale = 100)}>
-                  {tr("settings.scaleReset")}
-                </button>
-              </div>
-
-              <p class="inline-hint">
-                {tr("settings.scaleHint")}
-                <code>--playle-ui-scale</code>
-              </p>
-            </div>
-
-            <div class="setting-card">
+            <div class="setting-card glass-setting-surface">
               <div class="setting-card-heading">
                 <div>
                   <h3>{tr("settings.accentTitle")}</h3>
                   <p>{tr("settings.accentDescription")}</p>
                 </div>
-
-                <button class="text-button" onclick={resetAccent}>
-                  ↺ {tr("settings.reset")}
-                </button>
+                <button class="text-button" onclick={resetAccent}>↺ {tr("settings.reset")}</button>
               </div>
 
               <div class="accent-current">
-                <span
-                  class="accent-current-dot"
-                  style={`background:${accentColor}`}
-                ></span>
-
-                <div>
-                  <strong>{tr("settings.currentAccent")}</strong>
-                  <small>{accentColor.toUpperCase()}</small>
-                </div>
-
-                <div class="accent-sample">
-                  <span></span>
-                  <span></span>
-                  <span></span>
-                </div>
+                <span class="accent-current-dot" style={`background:${accentColor}`}></span>
+                <div><strong>{tr("settings.currentAccent")}</strong><small>{accentColor.toUpperCase()}</small></div>
+                <div class="accent-sample"><span></span><span></span><span></span></div>
               </div>
 
               <div class="color-grid">
                 {#each accentPresets as color}
-                  <button
-                    class={`color-swatch ${accentColor.toLowerCase() === color.toLowerCase() ? "selected" : ""}`}
-                    style={`--swatch:${color}`}
-                    title={color}
-                    aria-label={`${tr("settings.setAccent")} ${color}`}
-                    onclick={() => changeAccent(color)}
-                  >
-                    {#if accentColor.toLowerCase() === color.toLowerCase()}
-                      ✓
-                    {/if}
+                  <button class={`color-swatch ${accentColor.toLowerCase() === color.toLowerCase() ? "selected" : ""}`} style={`--swatch:${color}`} title={color} aria-label={`${tr("settings.setAccent")} ${color}`} onclick={() => changeAccent(color)}>
+                    {#if accentColor.toLowerCase() === color.toLowerCase()}✓{/if}
                   </button>
                 {/each}
               </div>
 
               <div class="custom-color-row">
-                <div>
-                  <strong>{tr("settings.customColor")}</strong>
-                  <small>{tr("settings.hexHint")}</small>
-                </div>
-
+                <div><strong>{tr("settings.customColor")}</strong><small>{tr("settings.hexHint")}</small></div>
                 <div class="custom-color-controls">
-                  <input
-                    class="color-picker"
-                    type="color"
-                    bind:value={accentColor}
-                    oninput={() => changeAccent(accentColor)}
-                    aria-label={tr("settings.customColor")}
-                  />
-
-                  <input
-                    class="hex-input"
-                    type="text"
-                    maxlength="7"
-                    bind:value={accentColor}
-                    onchange={() => {
-                      if (/^#[0-9a-fA-F]{6}$/.test(accentColor)) {
-                        changeAccent(accentColor);
-                      }
-                    }}
-                  />
+                  <input class="color-picker" type="color" bind:value={accentColor} oninput={() => changeAccent(accentColor)} aria-label={tr("settings.customColor")} />
+                  <input class="hex-input" type="text" maxlength="7" bind:value={accentColor} onchange={() => {
+                    if (/^#[0-9a-fA-F]{6}$/.test(accentColor)) changeAccent(accentColor);
+                  }} />
                 </div>
               </div>
             </div>
           </section>
+
         {:else if activeTab === "experimental"}
           <section class="content-section">
             <div class="section-heading">
@@ -1263,7 +924,6 @@
                 <h2>{tr("settings.experimentalTitle")}</h2>
                 <p>{tr("settings.experimentalDescription")}</p>
               </div>
-
               <span class="heading-icon">⚗</span>
             </div>
 
@@ -1272,18 +932,14 @@
               <p>{tr("settings.experimentalNotice")}</p>
             </div>
 
-            <div class="setting-card">
+            <div class="setting-card glass-setting-surface">
               <div class="toggle-setting">
                 <div class="toggle-icon">▣</div>
-
                 <div class="toggle-copy">
                   <h3>{tr("settings.systemTray")}</h3>
                   <p>{tr("settings.systemTrayDescription")}</p>
-                  <span class="toggle-detail">
-                    {tr("settings.systemTrayDetail")}
-                  </span>
+                  <span class="toggle-detail">{tr("settings.systemTrayDetail")}</span>
                 </div>
-
                 <label class="switch">
                   <input type="checkbox" bind:checked={config.experimental_tray} />
                   <span class="switch-track"></span>
@@ -1294,20 +950,13 @@
 
               <div class="toggle-setting">
                 <div class="toggle-icon">◷</div>
-
                 <div class="toggle-copy">
                   <h3>{tr("settings.sessionTracking")}</h3>
                   <p>{tr("settings.sessionTrackingDescription")}</p>
-                  <span class="toggle-detail">
-                    {tr("settings.sessionTrackingDetail")}
-                  </span>
+                  <span class="toggle-detail">{tr("settings.sessionTrackingDetail")}</span>
                 </div>
-
                 <label class="switch">
-                  <input
-                    type="checkbox"
-                    bind:checked={config.experimental_session_tracking}
-                  />
+                  <input type="checkbox" bind:checked={config.experimental_session_tracking} />
                   <span class="switch-track"></span>
                 </label>
               </div>
@@ -1318,6 +967,7 @@
               <p>{tr("settings.experimentalLocalNote")}</p>
             </div>
           </section>
+
         {:else if activeTab === "about"}
           <section class="content-section">
             <div class="section-heading">
@@ -1326,51 +976,37 @@
                 <h2>{tr("settings.aboutTitle")}</h2>
                 <p>{tr("settings.aboutDescription")}</p>
               </div>
-
               <span class="heading-icon">ⓘ</span>
             </div>
 
-            <div class="about-hero">
+            <div class="about-hero glass-setting-surface">
               <div class="about-logo">P</div>
-
               <div class="about-brand">
                 <h3>PLAYLE<span>DESKTOP</span></h3>
                 <p>{tr("settings.tagline")}</p>
                 <span class="about-creator">by nonamehiq</span>
               </div>
-
               <div class="about-version">v{currentVersion}</div>
             </div>
 
-            <div class="setting-card update-card">
+            {#snippet updateBody()}
               <div class="setting-card-heading">
                 <div>
                   <h3>{tr("settings.updatesTitle")}</h3>
                   <p>{tr("settings.updatesDescription")}</p>
                 </div>
-
                 <span class="setting-symbol">↻</span>
               </div>
 
               <div class="update-version-row">
                 <div>
-                  <span class="update-label">
-                    {tr("settings.installedVersion")}
-                  </span>
-
+                  <span class="update-label">{tr("settings.installedVersion")}</span>
                   <strong>v{currentVersion}</strong>
                 </div>
-
                 {#if updateStatus === "available" && availableUpdate}
-                  <div class="update-available">
-                    <span></span>
-                    {tr("settings.newVersionAvailable")}
-                  </div>
+                  <div class="update-available"><span></span>{tr("settings.newVersionAvailable")}</div>
                 {:else if updateStatus === "latest"}
-                  <div class="update-current">
-                    <span>✓</span>
-                    {tr("settings.upToDate")}
-                  </div>
+                  <div class="update-current"><span>✓</span>{tr("settings.upToDate")}</div>
                 {/if}
               </div>
 
@@ -1385,32 +1021,19 @@
                 <div class="update-progress">
                   <div class="update-progress-info">
                     <span>{tr("settings.downloadingUpdate")}</span>
-
-                    {#if totalBytes > 0}
-                      <strong>{downloadProgress}%</strong>
-                    {/if}
+                    {#if totalBytes > 0}<strong>{downloadProgress}%</strong>{/if}
                   </div>
-
                   <div class="update-progress-track">
-                    <div
-                      class="update-progress-fill"
-                      style={`width:${downloadProgress}%`}
-                    ></div>
+                    <div class="update-progress-fill" style={`width:${downloadProgress}%`}></div>
                   </div>
-
                   {#if totalBytes > 0}
-                    <small>
-                      {(downloadedBytes / 1048576).toFixed(1)} MB /
-                      {(totalBytes / 1048576).toFixed(1)} MB
-                    </small>
+                    <small>{(downloadedBytes / 1048576).toFixed(1)} MB / {(totalBytes / 1048576).toFixed(1)} MB</small>
                   {/if}
                 </div>
               {/if}
 
               {#if updateStatus === "installed"}
-                <p class="update-success">
-                  ✓ {tr("settings.updateInstalledRestarting")}
-                </p>
+                <p class="update-success">✓ {tr("settings.updateInstalledRestarting")}</p>
               {/if}
 
               {#if updateStatus === "error"}
@@ -1422,59 +1045,41 @@
 
               <div class="update-actions">
                 {#if updateStatus === "available"}
-                  <button
-                    class="update-install-button"
-                    onclick={installUpdate}
-                  >
-                    {tr("settings.installUpdate")}
-                    <span>→</span>
+                  <button class="update-install-button" onclick={installUpdate}>
+                    {tr("settings.installUpdate")}<span>→</span>
                   </button>
                 {:else}
-                  <button
-                    class="update-check-button"
-                    onclick={checkForUpdates}
-                    disabled={
-                      updateStatus === "checking" ||
-                      updateStatus === "downloading"
-                    }
-                  >
+                  <button class="update-check-button" onclick={checkForUpdates} disabled={updateStatus === "checking" || updateStatus === "downloading"}>
                     {#if updateStatus === "checking"}
-                      <span class="button-spinner"></span>
-                      {tr("settings.checkingUpdates")}
+                      <span class="button-spinner"></span>{tr("settings.checkingUpdates")}
                     {:else if updateStatus === "downloading"}
-                      <span class="button-spinner"></span>
-                      {tr("settings.downloading")}
+                      <span class="button-spinner"></span>{tr("settings.downloading")}
                     {:else}
                       ↻ {tr("settings.checkUpdates")}
                     {/if}
                   </button>
                 {/if}
               </div>
-            </div>
+            {/snippet}
 
-            <div class="setting-card">
-              <div class="about-row">
-                <span>{tr("settings.application")}</span>
-                <strong>PLAYLE Desktop</strong>
-              </div>
+            {#if appliedMaterial === "liquid-glass"}
+              <LiquidGlass border={0.055} radius={14} aberration={5} dim={0.06} frost={0.025} containerClass="setting-card update-card glass-setting-surface" class="settings-glass-content">
+                {@render updateBody()}
+              </LiquidGlass>
+            {:else}
+              <div class="setting-card update-card glass-setting-surface">{@render updateBody()}</div>
+            {/if}
 
-              <div class="about-row">
-                <span>{tr("settings.platform")}</span>
-                <strong>Windows / Tauri 2</strong>
-              </div>
-
-              <div class="about-row">
-                <span>{tr("settings.dataStorage")}</span>
-                <strong>{tr("settings.localConfig")}</strong>
-              </div>
+            <div class="setting-card glass-setting-surface">
+              <div class="about-row"><span>{tr("settings.application")}</span><strong>PLAYLE Desktop</strong></div>
+              <div class="about-row"><span>{tr("settings.platform")}</span><strong>Windows / Tauri 2</strong></div>
+              <div class="about-row"><span>{tr("settings.dataStorage")}</span><strong>{tr("settings.localConfig")}</strong></div>
             </div>
 
             <div class="privacy-card">
               <span>🔒</span>
-
               <div>
                 <strong>{tr("settings.privacyTitle")}</strong>
-
                 <p>
                   {tr("settings.privacyDescription")}
                   <code>%APPDATA%/playle/config.json</code>.
@@ -1486,10 +1091,7 @@
         {/if}
 
         {#if errorMessage}
-          <div class="error-message">
-            <span>!</span>
-            {errorMessage}
-          </div>
+          <div class="error-message"><span>!</span>{errorMessage}</div>
         {/if}
       {/if}
     </main>
@@ -1503,38 +1105,21 @@
 
     <div class="footer-actions">
       {#if activeTab === "appearance"}
-        <button
-          class="reset-button"
-          onclick={resetAppearanceDraft}
-          disabled={!appearanceDirty()}
-        >
+        <button class="reset-button" onclick={resetAppearanceDraft} disabled={!appearanceDirty()}>
           {tr("settings.discard")}
         </button>
-
-        <button
-          class="apply-button"
-          onclick={applyAppearance}
-          disabled={!appearanceDirty()}
-        >
-          {tr("settings.applyChanges")}
-          <span>✓</span>
+        <button class="apply-button" onclick={applyAppearance} disabled={!appearanceDirty()}>
+          {tr("settings.applyChanges")}<span>✓</span>
         </button>
       {/if}
 
-      <button
-        class="save-button"
-        onclick={save}
-        disabled={saving || loading || !configLoaded}
-      >
+      <button class="save-button" onclick={save} disabled={saving || loading || !configLoaded}>
         {#if saving}
-          <span class="button-spinner"></span>
-          {tr("settings.saving")}
+          <span class="button-spinner"></span>{tr("settings.saving")}
         {:else if saved}
-          <span>✓</span>
-          {tr("settings.saved")}
+          <span>✓</span>{tr("settings.saved")}
         {:else}
-          {tr("settings.saveChanges")}
-          <span>→</span>
+          {tr("settings.saveChanges")}<span>→</span>
         {/if}
       </button>
     </div>

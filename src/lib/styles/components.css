@@ -113,8 +113,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
+  gap: 20px;
+  margin: 28px 0 20px;
+}
+
+.playle-section-header > div {
+  min-width: 0;
 }
 
 .playle-section-title {
@@ -132,11 +136,11 @@
 }
 
 .playle-count {
-  color: var(--text-secondary);
+  color: var(--accent-text);
   font-size: 12px;
   font-weight: 600;
 
-  background: var(--card-bg);
+  background: var(--hover-bg);
   border: 1px solid var(--border);
   border-radius: 8px;
 
@@ -183,6 +187,8 @@
    ========================================= */
 
 .playle-grid {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
@@ -271,8 +277,8 @@
    ========================================= */
 
 .playle-error {
-  background: rgba(244, 67, 54, 0.06);
-  border: 1px solid rgba(244, 67, 54, 0.25);
+  background: color-mix(in srgb, #ef4444 6%, var(--card-bg));
+  border: 1px solid color-mix(in srgb, #ef4444 25%, var(--border));
   border-radius: 12px;
   padding: 24px;
   text-align: center;
@@ -389,39 +395,9 @@
     box-shadow 220ms ease;
 }
 
-/* Count badge — compact solid */
-
-.discover .playle-count {
-  background: var(--hover-bg);
-  color: var(--accent-text);
-  border-color: var(--border);
-}
-
-/* Loading */
-
-.discover .playle-spinner {
-  border-color: var(--border);
-  border-top-color: var(--accent);
-}
-
-/* Empty state */
-
-.discover .playle-empty-icon {
-  color: var(--accent-text);
-}
-
-/* Error */
-
-.discover .playle-error {
-  background: color-mix(in srgb, #ef4444 6%, var(--card-bg));
-  border-color: color-mix(in srgb, #ef4444 25%, var(--border));
-}
-
 /* =========================================
    GLOW MATERIAL — DISCOVER ACCENTS
    ========================================= */
-
-/* Glow belongs to interaction, not every surface */
 
 :root[data-material="glow"] .discover .playle-button:hover:not(:disabled) {
   box-shadow:
@@ -447,39 +423,8 @@
 }
 
 /* =========================================
-   RESPONSIVE
-   ========================================= */
-
-@media (max-width: 600px) {
-  .playle-search {
-    flex-direction: column;
-  }
-
-  .playle-search .playle-button {
-    width: 100%;
-  }
-
-  .playle-section-header {
-    align-items: flex-start;
-  }
-
-  .playle-grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 12px;
-  }
-
-  .discover .playle-search--surface {
-    padding: 8px;
-  }
-
-  .discover .playle-section-header--surface {
-    padding: 14px;
-  }
-}
-
-/* =========================================
    DISCOVER — MATERIAL SURFACES
-========================================= */
+   ========================================= */
 
 /* LIQUID GLASS */
 
@@ -564,13 +509,6 @@
   border-color: color-mix(in srgb, var(--accent) 35%, var(--material-border));
 }
 
-.discover .playle-section-header--surface {
-  transition:
-    background 220ms ease,
-    border-color 220ms ease,
-    box-shadow 220ms ease;
-}
-
 .discover .playle-input,
 .discover .playle-button {
   transition:
@@ -578,6 +516,187 @@
     border-color 180ms ease,
     box-shadow 180ms ease,
     transform 180ms ease;
+}
+
+/* =========================================
+   DISCOVER — LIQUID GLASS
+   ========================================= */
+
+.discover .discover-glass-content,
+.discover .discover-glass-content .liquid-glass-slot {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+.discover .glass-surface {
+  position: relative;
+  isolation: isolate;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+:root[data-material="liquid-glass"] .discover .glass-surface {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.035),
+    0 8px 32px rgba(0, 0, 0, 0.12);
+}
+
+:root[data-material="liquid-glass"] .discover .glass-surface:hover {
+  border-color: rgba(255, 255, 255, 0.19);
+}
+
+:root:not([data-material="liquid-glass"]) .discover .glass-surface {
+  background: color-mix(
+    in srgb,
+    var(--card-bg) var(--playle-material-opacity, 100%),
+    transparent
+  );
+  backdrop-filter: blur(var(--playle-material-blur, 0px));
+  -webkit-backdrop-filter: blur(var(--playle-material-blur, 0px));
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+/* Hero */
+
+.discover .discover-hero {
+  padding: 28px 30px;
+  margin-bottom: 22px;
+}
+
+.discover .discover-hero .hero {
+  position: relative;
+  z-index: 1;
+}
+
+/* Search */
+
+.discover .playle-search.glass-surface {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  margin-bottom: 32px;
+}
+
+.discover .playle-search .playle-input {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+.discover .playle-search .playle-button {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+}
+
+/* Loading / error / empty states */
+
+.discover .playle-loading.glass-surface,
+.discover .playle-error.glass-surface,
+.discover .playle-empty.glass-surface {
+  padding: 32px;
+  margin: 20px 0;
+}
+
+.discover .playle-loading.glass-surface {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.discover .playle-error.glass-surface,
+.discover .playle-empty.glass-surface {
+  text-align: center;
+}
+
+.discover .playle-loading > *,
+.discover .playle-error > *,
+.discover .playle-empty > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Search layout */
+
+.discover .search-container {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+}
+
+.discover .search-container input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.discover .search-container button {
+  flex-shrink: 0;
+}
+
+/* =========================================
+   RESPONSIVE
+   ========================================= */
+
+@media (max-width: 600px) {
+  .playle-search {
+    flex-direction: column;
+  }
+
+  .playle-search .playle-button {
+    width: 100%;
+  }
+
+  .playle-section-header {
+    align-items: flex-start;
+  }
+
+  .playle-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+
+  .discover .playle-search--surface {
+    padding: 8px;
+  }
+
+  .discover .playle-section-header--surface {
+    padding: 14px;
+  }
+
+  .discover .discover-hero {
+    padding: 22px 18px;
+  }
+
+  .discover .playle-search.glass-surface {
+    flex-wrap: wrap;
+  }
+
+  .discover .playle-search .playle-input {
+    flex-basis: 100%;
+  }
+
+  .discover .playle-search .playle-button {
+    width: 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

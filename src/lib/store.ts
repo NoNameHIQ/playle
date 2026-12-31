@@ -85,6 +85,7 @@ const DEFAULT_MATERIAL: Material = "default";
 export const theme = writable<Theme>(DEFAULT_THEME);
 export const material = writable<Material>(DEFAULT_MATERIAL);
 
+
 const validThemes: Theme[] = [
   "dark",
   "light",
@@ -184,6 +185,30 @@ export function setMaterial(value: Material) {
 
   if (typeof document !== "undefined") {
     document.documentElement.dataset.material = value;
+  }
+}
+
+const DEFAULT_INTERACTIVE_BACKGROUND = true;
+
+export const interactiveBackground = writable<boolean>(
+  DEFAULT_INTERACTIVE_BACKGROUND
+);
+
+export function initInteractiveBackground() {
+  if (typeof localStorage === "undefined") return;
+
+  const saved = localStorage.getItem("playle-interactive-background");
+
+  interactiveBackground.set(
+    saved === null ? DEFAULT_INTERACTIVE_BACKGROUND : saved === "true"
+  );
+}
+
+export function setInteractiveBackground(value: boolean) {
+  interactiveBackground.set(value);
+
+  if (typeof localStorage !== "undefined") {
+    localStorage.setItem("playle-interactive-background", String(value));
   }
 }
 

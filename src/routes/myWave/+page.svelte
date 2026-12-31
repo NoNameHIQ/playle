@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, onDestroy, tick } from "svelte";
+  import { onMount, onDestroy } from "svelte";
   import { fade } from "svelte/transition";
   import { goto } from "$app/navigation";
   import {
@@ -11,8 +11,8 @@
     type GameDetails,
     type OwnedGame
   } from "$lib/api";
-
-  import { language } from "$lib/store";
+  import LiquidGlass from "$lib/uix/LiquidGlass.svelte";
+  import { language, material } from "$lib/store";
   import { t } from "$lib/i18n";
   import "$lib/styles/wave.css";
 
@@ -52,6 +52,13 @@
     );
   }
 
+  function stripHtml(html: string | null | undefined): string {
+    if (!html) return "";
+    return new DOMParser()
+      .parseFromString(html, "text/html")
+      .body.textContent?.trim() || "";
+  }
+
   let cardPhase = $state<CardPhase>("idle");
   let picks = $state<Pick[]>([]);
   let index = $state(0);
@@ -64,6 +71,8 @@
 
   let current = $derived(picks[index]);
   let loadingTimer: ReturnType<typeof setInterval> | undefined;
+  let active = true;
+  let waveRequestId = 0;
 
   const loadingMessages = $derived(
     $language === "ru"
@@ -95,8 +104,28 @@
   const details = (id: number) =>
     getGameDetails(id).catch(() => null);
 
-  const wait = (ms: number) =>
-    new Promise<void>((resolve) => setTimeout(resolve, ms));
+  async function mapWithConcurrency<T, R>(
+    items: T[],
+    limit: number,
+    worker: (item: T) => Promise<R>
+  ): Promise<R[]> {
+    const results: R[] = new Array(items.length);
+    let cursor = 0;
+
+    async function runWorker() {
+      while (cursor < items.length) {
+        const currentIdx = cursor++;
+        results[currentIdx] = await worker(items[currentIdx]);
+      }
+    }
+
+    const workers = Array.from(
+      { length: Math.min(limit, items.length) },
+      runWorker
+    );
+    await Promise.all(workers);
+    return results;
+  }
 
   function startLoadingAnimation() {
     loadingMessageIndex = 0;
@@ -133,6 +162,8 @@
   }
 
   async function load() {
+    const requestId = ++waveRequestId;
+
     loading = true;
     cardPhase = "idle";
     startLoadingAnimation();
@@ -144,12 +175,14 @@
 
     try {
       await checkCredentials();
+      if (!active || requestId !== waveRequestId) return;
 
       if (mode === "overall" && !hasCredentials) {
         mode = "installed";
       }
 
       const library = (await getLibrary(false)).filter(isActualGame);
+      if (!active || requestId !== waveRequestId) return;
 
       const source =
         mode === "installed"
@@ -161,7 +194,6 @@
           mode === "installed"
             ? t("wave.noInstalled", $language)
             : t("wave.noLibrary", $language);
-
         return;
       }
 
@@ -169,39 +201,41 @@
 
       const favourites = source
         .filter((game) => game.playtime_minutes > 0)
-        .sort(
-          (a, b) =>
-            b.playtime_minutes - a.playtime_minutes
-        )
+        .sort((a, b) => b.playtime_minutes - a.playtime_minutes)
         .slice(0, 5);
 
-      for (const favourite of favourites) {
-        const gameDetails = await details(favourite.app_id);
+      const favouriteDetails = await mapWithConcurrency(
+        favourites,
+        4,
+        (fav) => details(fav.app_id)
+      );
+      if (!active || requestId !== waveRequestId) return;
 
-        for (const genre of gameDetails?.genres ?? []) {
+      favourites.forEach((favourite, i) => {
+        for (const genre of favouriteDetails[i]?.genres ?? []) {
           weights.set(
             genre,
-            (weights.get(genre) ?? 0) +
-              favourite.playtime_minutes
+            (weights.get(genre) ?? 0) + favourite.playtime_minutes
           );
         }
-      }
+      });
 
       const candidates = shuffle(source).slice(0, 30);
+      const candidateDetails = await mapWithConcurrency(
+        candidates,
+        6,
+        (candidate) => details(candidate.app_id)
+      );
+      if (!active || requestId !== waveRequestId) return;
+
       const found: Pick[] = [];
+      candidates.forEach((candidate, i) => {
+        const game = candidateDetails[i];
+        if (!game) return;
 
-      for (const candidate of candidates) {
-        const game = await details(candidate.app_id);
-
-        if (!game) continue;
-
-        const matches = game.genres.filter((genre) =>
-          weights.has(genre)
-        );
-
+        const matches = game.genres.filter((genre) => weights.has(genre));
         const score = matches.reduce(
-          (sum, genre) =>
-            sum + (weights.get(genre) ?? 0),
+          (sum, genre) => sum + (weights.get(genre) ?? 0),
           0
         );
 
@@ -211,26 +245,26 @@
           matches,
           score
         });
-      }
+      });
 
-      picks = shuffle(found)
+      const ranked = shuffle(found)
         .map((pick) => {
           const playtime = pick.owned.playtime_minutes;
-
-          const discoveryBonus =
-            1 / Math.sqrt(1 + playtime / 60);
-
+          const discoveryBonus = 1 / Math.sqrt(1 + playtime / 60);
           const genreScore = Math.log1p(pick.score);
-
           const priority =
             genreScore * 0.65 +
             discoveryBonus * 0.35 +
             Math.random() * 0.5;
 
-          return { ...pick, priority };
+          return { pick, priority };
         })
         .sort((a, b) => b.priority - a.priority)
-        .map(({ priority, ...pick }) => pick);
+        .map(({ pick }) => pick);
+
+      if (!active || requestId !== waveRequestId) return;
+
+      picks = ranked;
 
       if (picks.length === 0) {
         message = t("wave.empty", $language);
@@ -239,11 +273,14 @@
 
       shownIds = [picks[0].game.app_id];
     } catch (error) {
+      if (!active || requestId !== waveRequestId) return;
       picks = [];
       message = String(error);
     } finally {
-      stopLoadingAnimation();
-      loading = false;
+      if (requestId === waveRequestId) {
+        stopLoadingAnimation();
+        loading = false;
+      }
     }
   }
 
@@ -277,10 +314,13 @@
   }
 
   onMount(async () => {
+    active = true;
     await load();
   });
 
   onDestroy(() => {
+    active = false;
+    waveRequestId++;
     stopLoadingAnimation();
   });
 </script>
@@ -323,200 +363,245 @@
   </div>
 
   {#if !hasCredentials}
-    <div class="notice glass-surface">
-      <span class="notice-icon">🔒</span>
-      <div>
-        <strong>{t("wave.lockedTitle", $language)}</strong>
-        <p>{t("wave.lockedDescription", $language)}</p>
+    {#if $material === "liquid-glass"}
+      <LiquidGlass
+        radius={16}
+        border={0.025}
+        aberration={4}
+        dim={0}
+        frost={0.02}
+        containerClass="notice glass-surface"
+        class="wave-glass-content"
+      >
+        <div class="notice-inner">
+          <span class="notice-icon">🔒</span>
+          <div>
+            <strong>{t("wave.lockedTitle", $language)}</strong>
+            <p>{t("wave.lockedDescription", $language)}</p>
+          </div>
+        </div>
+      </LiquidGlass>
+    {:else}
+      <div class="notice glass-surface">
+        <span class="notice-icon">🔒</span>
+        <div>
+          <strong>{t("wave.lockedTitle", $language)}</strong>
+          <p>{t("wave.lockedDescription", $language)}</p>
+        </div>
       </div>
-    </div>
+    {/if}
   {/if}
 
   {#if loading}
-    <article class="loading-card glass-surface">
-      <div class="loading-image">
-        <div class="loading-image-glow"></div>
-        <div class="loading-image-orb"></div>
+    <LiquidGlass
+      radius={22}
+      border={0.02}
+      aberration={20}
+      dim={0}
+      frost={0.025}
+      containerClass="loading-card glass-surface"
+      class="wave-glass-content"
+    >
+      <article class="loading-card-inner">
+        <div class="loading-image">
+          <div class="loading-image-glow"></div>
+          <div class="loading-image-orb"></div>
 
-        <div class="loading-image-content">
-          <div class="loading-wave-icon">
-            <span></span><span></span><span></span>
-            <span></span><span></span>
+          <div class="loading-image-content">
+            <div class="loading-wave-icon">
+              <span></span><span></span><span></span>
+              <span></span><span></span>
+            </div>
+            <span class="loading-image-label">PLAYLE / WAVE</span>
           </div>
-          <span class="loading-image-label">PLAYLE / WAVE</span>
+
+          <div class="loading-image-bottom">
+            <span class="glass-pill">DISCOVER</span>
+            <span class="glass-pill">YOUR NEXT GAME</span>
+          </div>
         </div>
 
-        <div class="loading-image-bottom">
-          <span class="glass-pill">DISCOVER</span>
-          <span class="glass-pill">YOUR NEXT GAME</span>
-        </div>
-      </div>
+        <div class="loading-body">
+          <div class="loading-heading">
+            <div class="skeleton skeleton-eyebrow"></div>
+            <div class="skeleton skeleton-title"></div>
+          </div>
 
-      <div class="loading-body">
-        <div class="loading-heading">
-          <div class="skeleton skeleton-eyebrow"></div>
-          <div class="skeleton skeleton-title"></div>
-        </div>
+          <div class="loading-status">
+            <span class="loading-indicator"></span>
+            <p>{loadingMessages[loadingMessageIndex]}</p>
+          </div>
 
-        <div class="loading-status">
-          <span class="loading-indicator"></span>
-          <p>{loadingMessages[loadingMessageIndex]}</p>
-        </div>
+          <div class="loading-description">
+            <div class="skeleton skeleton-description"></div>
+            <div class="skeleton skeleton-description"></div>
+            <div class="skeleton skeleton-description short"></div>
+          </div>
 
-        <div class="loading-description">
-          <div class="skeleton skeleton-description"></div>
-          <div class="skeleton skeleton-description"></div>
-          <div class="skeleton skeleton-description short"></div>
+          <div class="loading-footer">
+            <div class="skeleton skeleton-button primary"></div>
+            <div class="skeleton skeleton-button"></div>
+            <div class="skeleton skeleton-button"></div>
+          </div>
         </div>
-
-        <div class="loading-footer">
-          <div class="skeleton skeleton-button primary"></div>
-          <div class="skeleton skeleton-button"></div>
-          <div class="skeleton skeleton-button"></div>
-        </div>
-      </div>
-    </article>
+      </article>
+    </LiquidGlass>
 
   {:else if !current}
-    <div class="empty-state glass-surface" in:fade={{ duration: 300 }}>
-      <div class="empty-icon">✦</div>
-      <p class="muted">{message || t("wave.empty", $language)}</p>
-      <button onclick={load}>{t("wave.tryAgain", $language)}</button>
-    </div>
+    <LiquidGlass
+      radius={18}
+      border={0.025}
+      aberration={22}
+      dim={0.05}
+      frost={0.025}
+      containerClass="empty-state glass-surface"
+      class="wave-glass-content"
+    >
+      <div class="empty-state-inner" in:fade={{ duration: 300 }}>
+        <div class="empty-icon">✦</div>
+        <p class="muted">{message || t("wave.empty", $language)}</p>
+        <button onclick={load}>{t("wave.tryAgain", $language)}</button>
+      </div>
+    </LiquidGlass>
 
   {:else}
-    <article
-      class={[
-        "game-card glass-surface",
-        {
-          "phase-exit": cardPhase === "exit",
-          "phase-enter": cardPhase === "enter"
-        }
-      ]}
+    <LiquidGlass
+      radius={22}
+      border={0.02}
+      aberration={6}
+      dim={0.04}
+      frost={0.02}
+      containerClass="game-card-shell"
+      class="wave-glass-content"
     >
-      <div class="image-wrap">
-        {#if current.game.header_image}
-          <img
-            src={current.game.header_image}
-            alt={current.game.name}
-            class="game-image"
-          />
-        {:else}
-          <div class="image-placeholder">🎮</div>
-        {/if}
-
-        <div class="image-overlay"></div>
-
-        <div class="image-top">
-          <span class="wave-label glass-pill">
-            <span class="wave-label-dot"></span>
-            PLAYLE WAVE
-          </span>
-
-          {#if current.owned.installed}
-            <span class="installed-badge glass-pill">
-              <span class="installed-dot"></span>
-              {t("wave.installedBadge", $language)}
-            </span>
+      <article
+        class={[
+          "game-card glass-surface",
+          {
+            "phase-exit": cardPhase === "exit",
+            "phase-enter": cardPhase === "enter"
+          }
+        ]}
+      >
+        <div class="image-wrap">
+          {#if current.game.header_image}
+            <img
+              src={current.game.header_image}
+              alt={current.game.name}
+              class="game-image"
+            />
+          {:else}
+            <div class="image-placeholder">🎮</div>
           {/if}
-        </div>
 
-        <div class="image-bottom">
-          <span class="image-caption">
-            {t("wave.title", $language)}
-          </span>
+          <div class="image-overlay"></div>
 
-          <span class="image-index glass-pill">
-            {String(index + 1).padStart(2, "0")}
-            <span>/</span>
-            {String(picks.length).padStart(2, "0")}
-          </span>
-        </div>
-      </div>
-
-      <div class="body">
-        <div class="game-info">
-          <div class="game-heading">
-            <span class="eyebrow">
-              {#if current.matches.length}
-                {t("wave.youPlay", $language)}
-              {:else}
-                {t("wave.played", $language)}
-              {/if}
+          <div class="image-top">
+            <span class="wave-label glass-pill">
+              <span class="wave-label-dot"></span>
+              PLAYLE WAVE
             </span>
 
-            <h2 title={current.game.name}>{current.game.name}</h2>
-          </div>
-
-          <div class="game-meta">
-            <span class="meta-item glass-chip">
-              <span class="meta-icon">◷</span>
-              {formatPlaytime(current.owned.playtime_minutes)}
-            </span>
-
-            {#each current.matches.slice(0, 3) as genre}
-              <span class="genre-tag glass-chip">{genre}</span>
-            {/each}
-          </div>
-
-          <p class="description muted">
-            {new DOMParser()
-              .parseFromString(
-                current.game.short_description ?? "",
-                "text/html"
-              )
-              .body.textContent?.trim() || ""}
-          </p>
-        </div>
-
-        <div class="card-footer">
-          <div class="actions">
-            <button
-              class="play-button"
-              onclick={() =>
-                run(
-                  () => launchGame(current.game.app_id),
-                  t("wave.launching", $language)
-                )
-              }
-              disabled={cardPhase !== "idle"}
-            >
-              <span class="play-icon">▶</span>
-              {t("wave.play", $language)}
-            </button>
-
-            <button
-              class="secondary"
-              onclick={() => goto(`/game/${current.game.app_id}`)}
-              disabled={cardPhase !== "idle"}
-            >
-              {t("wave.details", $language)}
-            </button>
-
-            <button
-              class="next-button"
-              onclick={next}
-              disabled={
-                shownIds.length >= picks.length ||
-                cardPhase !== "idle"
-              }
-            >
-              <span>{t("wave.next", $language)}</span>
-              <span class="next-arrow">→</span>
-            </button>
-          </div>
-
-          {#if message}
-            <p class="message muted">{message}</p>
-
-            {#if shownIds.length >= picks.length}
-              <button class="try-again" onclick={load}>
-                {t("wave.tryAgain", $language)}
-              </button>
+            {#if current.owned.installed}
+              <span class="installed-badge glass-pill">
+                <span class="installed-dot"></span>
+                {t("wave.installedBadge", $language)}
+              </span>
             {/if}
-          {/if}
+          </div>
+
+          <div class="image-bottom">
+            <span class="image-caption">
+              {t("wave.title", $language)}
+            </span>
+
+            <span class="image-index glass-pill">
+              {String(index + 1).padStart(2, "0")}
+              <span>/</span>
+              {String(picks.length).padStart(2, "0")}
+            </span>
+          </div>
         </div>
-      </div>
-    </article>
+
+        <div class="body">
+          <div class="game-info">
+            <div class="game-heading">
+              <span class="eyebrow">
+                {#if current.matches.length}
+                  {t("wave.youPlay", $language)}
+                {:else}
+                  {t("wave.played", $language)}
+                {/if}
+              </span>
+
+              <h2 title={current.game.name}>{current.game.name}</h2>
+            </div>
+
+            <div class="game-meta">
+              <span class="meta-item glass-chip">
+                <span class="meta-icon">◷</span>
+                {formatPlaytime(current.owned.playtime_minutes)}
+              </span>
+
+              {#each current.matches.slice(0, 3) as genre}
+                <span class="genre-tag glass-chip">{genre}</span>
+              {/each}
+            </div>
+
+            <p class="description muted">
+              {stripHtml(current.game.short_description)}
+            </p>
+          </div>
+
+          <div class="card-footer">
+            <div class="actions">
+              <button
+                class="play-button"
+                onclick={() =>
+                  run(
+                    () => launchGame(current.game.app_id),
+                    t("wave.launching", $language)
+                  )
+                }
+                disabled={cardPhase !== "idle"}
+              >
+                <span class="play-icon">▶</span>
+                {t("wave.play", $language)}
+              </button>
+
+              <button
+                class="secondary"
+                onclick={() => goto(`/game/${current.game.app_id}`)}
+                disabled={cardPhase !== "idle"}
+              >
+                {t("wave.details", $language)}
+              </button>
+
+              <button
+                class="next-button"
+                onclick={next}
+                disabled={
+                  shownIds.length >= picks.length ||
+                  cardPhase !== "idle"
+                }
+              >
+                <span>{t("wave.next", $language)}</span>
+                <span class="next-arrow">→</span>
+              </button>
+            </div>
+
+            {#if message}
+              <p class="message muted">{message}</p>
+
+              {#if shownIds.length >= picks.length}
+                <button class="try-again" onclick={load}>
+                  {t("wave.tryAgain", $language)}
+                </button>
+              {/if}
+            {/if}
+          </div>
+        </div>
+      </article>
+    </LiquidGlass>
   {/if}
 </div>
