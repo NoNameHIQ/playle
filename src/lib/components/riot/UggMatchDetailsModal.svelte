@@ -532,13 +532,20 @@
     position: fixed;
     inset: 0;
     z-index: 1000;
+    isolation: isolate;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 18px;
-    background: rgba(5, 8, 15, 0.66);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background:
+      radial-gradient(
+        circle at 50% 35%,
+        color-mix(in srgb, var(--accent) 12%, transparent) 0%,
+        transparent 65%
+      ),
+      rgba(4, 7, 13, 0.84);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
     animation: fade-in 0.16s ease;
   }
 
@@ -565,7 +572,15 @@
   }
 
   .match-modal::backdrop {
-    background: transparent;
+    background:
+      radial-gradient(
+        circle at 50% 35%,
+        color-mix(in srgb, var(--accent) 14%, transparent) 0%,
+        transparent 68%
+      ),
+      rgba(3, 6, 12, 0.82);
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
   }
 
   .modal-header {
@@ -1052,5 +1067,113 @@
     .teams {
       grid-template-columns: 1fr;
     }
+  }
+
+  .match-modal::backdrop {
+    background:
+      radial-gradient(
+        circle at 50% 35%,
+        color-mix(in srgb, var(--accent) 14%, transparent) 0%,
+        transparent 68%
+      ),
+      rgba(3, 6, 12, 0.82);
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+  }
+
+  /* Dark */
+  :global(:root[data-theme="dark"]),
+  :global(:root.dark) {
+    --modal-backdrop-bg: rgba(4, 7, 13, 0.84);
+    --modal-dialog-backdrop-bg: rgba(3, 6, 12, 0.82);
+  }
+
+  :global(:root[data-theme="dark"]) .modal-backdrop,
+  :global(:root.dark) .modal-backdrop {
+    background:
+      radial-gradient(
+        circle at 50% 35%,
+        color-mix(in srgb, var(--accent) 14%, transparent) 0%,
+        transparent 65%
+      ),
+      var(--modal-backdrop-bg, rgba(4, 7, 13, 0.84));
+  }
+
+  :global(:root[data-theme="dark"]) .match-modal::backdrop,
+  :global(:root.dark) .match-modal::backdrop {
+    background:
+      radial-gradient(
+        circle at 50% 35%,
+        color-mix(in srgb, var(--accent) 16%, transparent) 0%,
+        transparent 68%
+      ),
+      var(--modal-dialog-backdrop-bg, rgba(3, 6, 12, 0.82));
+  }
+
+  /* Light */
+  :global(:root[data-theme="light"]) .modal-backdrop,
+  :global(:root.light) .modal-backdrop {
+    background:
+      radial-gradient(
+        circle at 50% 35%,
+        color-mix(in srgb, var(--accent) 10%, transparent) 0%,
+        transparent 65%
+      ),
+      rgba(226, 232, 240, 0.72);
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+  }
+
+  :global(:root[data-theme="light"]) .match-modal::backdrop,
+  :global(:root.light) .match-modal::backdrop {
+    background:
+      radial-gradient(
+        circle at 50% 35%,
+        color-mix(in srgb, var(--accent) 12%, transparent) 0%,
+        transparent 68%
+      ),
+      rgba(203, 213, 225, 0.68);
+  }
+
+  :global(:root[data-theme="light"]) .match-modal,
+  :global(:root.light) .match-modal {
+    border-color: color-mix(in srgb, var(--border) 75%, #0f172a 25%);
+    background: color-mix(in srgb, var(--surface) 88%, #ffffff 12%);
+    box-shadow:
+      0 24px 64px rgba(15, 23, 42, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  }
+
+  /* Системный fallback, если data-theme не задан */
+  @media (prefers-color-scheme: light) {
+    :global(:root:not([data-theme])) .modal-backdrop {
+      background:
+        radial-gradient(
+          circle at 50% 35%,
+          color-mix(in srgb, var(--accent) 10%, transparent) 0%,
+          transparent 65%
+        ),
+        rgba(226, 232, 240, 0.72);
+    }
+
+    :global(:root:not([data-theme])) .match-modal::backdrop {
+      background: rgba(203, 213, 225, 0.68);
+    }
+  }
+
+  /* Сочетание light + solid */
+  :global(:root[data-theme="light"][data-material="solid"]) .modal-backdrop,
+  :global(:root[data-theme="light"][data-material="solid"]) .match-modal::backdrop {
+    background: rgba(203, 213, 225, 0.9);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* Сочетание dark + solid */
+  :global(:root[data-theme="dark"][data-material="solid"]) .modal-backdrop,
+  :global(:root[data-theme="dark"][data-material="solid"]) .match-modal::backdrop {
+    background: rgba(4, 6, 11, 0.92);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 </style>
