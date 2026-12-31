@@ -9,7 +9,9 @@
   import {
     getConfig,
     getWishlist,
-    getActiveSession
+    getActiveSession,
+    type ActiveSession,
+    type GameSession
   } from "$lib/api";
 
   import "$lib/styles/global.css";
@@ -160,6 +162,21 @@
     { href: "/wheel", key: "nav.wheel", icon: icons.wheel },
     { href: "/settings", key: "nav.settings", icon: icons.settings }
   ] as const;
+
+  function getCover(session: ActiveSession | GameSession): string {
+  if (session.platform === "riot") {
+    switch (session.gameId) {
+      case "riot-league-of-legends":
+        return "https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/565197caf987af4e4da307df6e2b235a28714736-837x469.jpg";
+      case "riot-valorant":
+        return "https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/d0db663bf28844dcbd744935cdd8c71083e0031c-5600x3150.jpg";
+      default:
+        return "";
+    }
+  }
+
+  return `https://cdn.cloudflare.steamstatic.com/steam/apps/${session.appId}/header.jpg`;
+}
 </script>
 
 <div class="app">
@@ -168,8 +185,8 @@
       <PlasmaWave
         colors={plasmaColors}
         speed={0.8}
-        brightness={isLightTheme ? 0.56 : 0.15}
-        glow={isLightTheme ? 0.80 : 0.3}
+        brightness={isLightTheme ? 0.56 : 0.3}
+        glow={isLightTheme ? 0.80 : 0.5}
         core={0.22}
         opacity={isLightTheme ? 0.8 : 0.42}
         quality={0.65}
@@ -228,7 +245,7 @@
             >
               <div class="session-game-cover">
                 <img
-                  src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${activeSession.appId}/header.jpg`}
+                  src={getCover(activeSession)}
                   alt=""
                   onerror={hideSessionImage}
                 />

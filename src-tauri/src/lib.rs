@@ -5,6 +5,7 @@ mod steam_api;
 mod wishlist;
 mod session_timer;
 mod platform;
+mod integrations;
 
 use session_timer::{GameSession, SessionManager};
 use local_data::{
@@ -552,6 +553,83 @@ fn steam_browser_reload(app: tauri::AppHandle) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+fn detect_riot_games() -> Vec<ExternalGame> {
+    #[cfg(target_os = "windows")]
+    {
+        platform::detect_riot_games()
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        Vec::new()
+    }
+}
+
+#[tauri::command]
+fn launch_riot_game(
+    game_id: String,
+    sessions: State<'_, SessionManager>,
+) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        let cfg = load_config();
+
+        let tracking = match game_id.as_str() {
+            "riot-league-of-legends" => Some((
+                "League of Legends",
+                vec![
+                    "LeagueClient.exe",
+                    "League of Legends.exe",
+                ],
+            )),
+            "riot-valorant" => Some((
+                "VALORANT",
+                vec![
+                    "VALORANT-Win64-Shipping.exe",
+                ],
+            )),
+            _ => None,
+        };
+
+        let Some((game_name, process_names)) = tracking else {
+            return platform::launch_riot_game(&game_id);
+        };
+
+        let should_track = cfg.experimental_session_tracking;
+
+        // Если игра уже запущена вручную, не присваиваем ей PLAYLE-сессию.
+        let already_running = should_track
+            && sessions.riot_processes_running(&process_names);
+
+        if should_track && !already_running {
+            if sessions.get_active()?.is_some() {
+                return Err("A game session is already active".into());
+            }
+        }
+
+        platform::launch_riot_game(&game_id)?;
+
+        if should_track && !already_running {
+            sessions.start_riot(
+                game_id,
+                game_name.to_string(),
+                process_names
+                    .iter()
+                    .map(|name| name.to_string())
+                    .collect(),
+            )?;
+        }
+
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (game_id, sessions);
+        Err("Riot games are currently supported only on Windows".to_string())
+    }
+}
 // --- App entry point ---
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -688,6 +766,12 @@ pub fn run() {
             is_favorite,
             get_active_session,
             get_session_history,
+            detect_riot_games,
+            launch_riot_game,
+            integrations::ugg::ugg_open_profile,
+            integrations::ugg::ugg_get_rank_snapshots,
+            integrations::ugg::ugg_live_game_exists,
+            integrations::ugg::ugg_get_match_history,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

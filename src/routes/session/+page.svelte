@@ -117,8 +117,19 @@
     return `${minutes}${t("session.minutesShort", $language)}`;
   }
 
-  function getCover(appId: number) {
-    return `https://cdn.cloudflare.steamstatic.com/steam/apps/${appId}/header.jpg`;
+  function getCover(session: ActiveSession | GameSession): string {
+    if (session.platform === "riot") {
+      switch (session.gameId) {
+        case "riot-league-of-legends":
+          return "https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/565197caf987af4e4da307df6e2b235a28714736-837x469.jpg";
+        case "riot-valorant":
+          return "https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/d0db663bf28844dcbd744935cdd8c71083e0031c-5600x3150.jpg";
+        default:
+          return "";
+      }
+    }
+
+    return `https://cdn.cloudflare.steamstatic.com/steam/apps/${session.appId}/library_hero.jpg`;
   }
 </script>
 
@@ -129,12 +140,12 @@
 {#snippet activeCardBody(current: ActiveSession)}
   <div class="game-cover">
     <img
-      src={getCover(current.appId)}
-      alt={current.gameName}
-      onerror={(e) => {
-        (e.currentTarget as HTMLImageElement).style.display = "none";
-      }}
-    />
+        src={getCover(current)}
+        alt={current.gameName}
+        onerror={(e) => {
+          (e.currentTarget as HTMLImageElement).style.display = "none";
+        }}
+      />
     <div class="cover-overlay"></div>
   </div>
 
@@ -273,7 +284,7 @@
             <article class="history-item material-surface">
               <img
                 class="history-cover"
-                src={getCover(session.appId)}
+                src={getCover(session)}
                 alt={session.gameName}
                 onerror={(e) => {
                   (e.currentTarget as HTMLImageElement).style.display = "none";

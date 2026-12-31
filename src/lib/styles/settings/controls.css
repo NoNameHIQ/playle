@@ -631,3 +631,163 @@
     height: 31px;
   }
 }
+
+/* Riot / League of Legends settings */
+
+.connection-status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  margin-bottom: 24px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  transition:
+    background 180ms ease,
+    border-color 180ms ease;
+}
+
+.connection-status.connected {
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.connection-indicator {
+  flex: 0 0 9px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f59e0b;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+}
+
+.connection-status.connected .connection-indicator {
+  background: #22c55e;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.4);
+}
+
+.connection-status > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.connection-status strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.connection-status p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.connection-tag {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+}
+
+.connection-status.connected .connection-tag {
+  background: rgba(34, 197, 94, 0.1);
+  color: #22c55e;
+}
+
+/* Riot form fields */
+
+.setting-card .field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 20px;
+}
+
+.setting-card .field.last-field {
+  margin-bottom: 0;
+}
+
+.setting-card .field label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.setting-card .field input,
+.setting-card .field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.09));
+  border-radius: 9px;
+  outline: none;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  transition:
+    border-color 180ms ease,
+    background 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.setting-card .field input::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.55;
+}
+
+.setting-card .field input:hover,
+.setting-card .field select:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.setting-card .field input:focus,
+.setting-card .field select:focus {
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 13%, transparent);
+}
+
+.setting-card .field select {
+  cursor: pointer;
+}
+
+.setting-card .field select option {
+  background: #18181f;
+  color: #fff;
+}
+
+.setting-card .field-hint {
+  margin: -2px 0 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.5;
+  opacity: 0.8;
+}
+
+/* Small screens */
+
+@media (max-width: 600px) {
+  .connection-status {
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .connection-tag {
+    font-size: 9px;
+    padding: 4px 7px;
+  }
+}

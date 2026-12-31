@@ -7,6 +7,9 @@ mod windows;
 #[cfg(target_os = "linux")]
 mod linux;
 
+#[cfg(target_os = "windows")]
+mod riot;
+
 /// Detects the Steam installation directory.
 pub fn detect_steam_path() -> Option<PathBuf> {
     #[cfg(target_os = "windows")]
@@ -42,4 +45,14 @@ pub fn launch_game(app_id: u32) -> Result<(), String> {
         let _ = app_id;
         Err("Game launching is not supported on this platform yet.".to_string())
     }
+}
+
+#[cfg(target_os = "windows")]
+pub fn detect_riot_games() -> Vec<crate::models::ExternalGame> {
+    riot::detect_riot_games()
+}
+
+#[cfg(target_os = "windows")]
+pub fn launch_riot_game(game_id: &str) -> Result<(), String> {
+    riot::launch_riot_game(game_id)
 }

@@ -1,4 +1,3 @@
-
 <script lang="ts">
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
@@ -8,7 +7,7 @@
     type GameSummary
   } from "$lib/api";
 
-  import GameCard from "$lib/GameCard.svelte";
+  import GameCard from "$lib/components/GameCard.svelte";
   import LiquidGlass from "$lib/uix/LiquidGlass.svelte";
   import { language } from "$lib/store";
   import { t } from "$lib/i18n";

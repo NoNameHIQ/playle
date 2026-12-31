@@ -1,4 +1,3 @@
-
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
@@ -7,13 +6,24 @@ use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use sysinfo::{ProcessesToUpdate, System};
 
-const CHECK_INTERVAL: Duration = Duration::from_secs(2);
-const LAUNCH_TIMEOUT: Duration = Duration::from_secs(20);
+const CHECK_INTERVAL: Duration = Duration::from_secs(1);
+const STEAM_LAUNCH_TIMEOUT: Duration = Duration::from_secs(15);
+const RIOT_LAUNCH_TIMEOUT: Duration = Duration::from_secs(35);
+
+const RIOT_PLATFORM: &str = "riot";
+const STEAM_PLATFORM: &str = "steam";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameSession {
     pub app_id: u32,
+
+    #[serde(default)]
+    pub game_id: String,
+
+    #[serde(default = "default_steam_platform")]
+    pub platform: String,
+
     pub game_name: String,
     pub started_at: u64,
     pub ended_at: Option<u64>,
@@ -24,6 +34,13 @@ pub struct GameSession {
 #[serde(rename_all = "camelCase")]
 pub struct ActiveSession {
     pub app_id: u32,
+
+    #[serde(default)]
+    pub game_id: String,
+
+    #[serde(default = "default_steam_platform")]
+    pub platform: String,
+
     pub game_name: String,
     pub started_at: Option<u64>,
     pub detected: bool,
@@ -45,6 +62,10 @@ pub struct SessionManager {
     history_path: PathBuf,
 }
 
+fn default_steam_platform() -> String {
+    STEAM_PLATFORM.to_string()
+}
+
 fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -60,6 +81,16 @@ fn save_history(state: &SessionState, path: &PathBuf) {
     if let Ok(json) = serde_json::to_string_pretty(&state.history) {
         let _ = fs::write(path, json);
     }
+}
+
+fn process_name_matches(system: &System, names: &[String]) -> bool {
+    system.processes().values().any(|process| {
+        let process_name = process.name().to_string_lossy();
+
+        names
+            .iter()
+            .any(|name| process_name.eq_ignore_ascii_case(name))
+    })
 }
 
 impl SessionManager {
@@ -94,12 +125,13 @@ impl SessionManager {
 
         if !enabled {
             if let Some(active) = state.active.take() {
-                // Save only sessions whose game process was actually detected.
                 if let Some(started_at) = active.started_at {
                     let ended_at = now();
 
                     let session = GameSession {
                         app_id: active.app_id,
+                        game_id: active.game_id,
+                        platform: active.platform,
                         game_name: active.game_name,
                         started_at,
                         ended_at: Some(ended_at),
@@ -117,6 +149,8 @@ impl SessionManager {
         Ok(())
     }
 
+    // Steam session tracking
+
     pub fn start(
         &self,
         app_id: u32,
@@ -131,12 +165,11 @@ impl SessionManager {
             return Err("Game installation directory does not exist".into());
         }
 
-        let started_at = now();
+        let launch_requested_at = now();
 
         {
             let mut state = self.state.lock().map_err(|e| e.to_string())?;
 
-            // Tracking may have been disabled while the game was launching.
             if !state.enabled {
                 return Ok(());
             }
@@ -147,11 +180,13 @@ impl SessionManager {
 
             state.active = Some(ActiveSession {
                 app_id,
+                game_id: app_id.to_string(),
+                platform: STEAM_PLATFORM.to_string(),
                 game_name,
                 started_at: None,
                 detected: false,
                 elapsed_seconds: 0,
-                launch_requested_at: started_at,
+                launch_requested_at,
             });
         }
 
@@ -159,12 +194,77 @@ impl SessionManager {
         let history_path = self.history_path.clone();
 
         thread::spawn(move || {
-            monitor_session(
+            monitor_steam_session(
                 state,
                 history_path,
                 app_id,
-                started_at,
+                launch_requested_at,
                 game_dir,
+            );
+        });
+
+        Ok(())
+    }
+
+    // Riot session tracking
+
+    pub fn riot_processes_running(&self, process_names: &[&str]) -> bool {
+        let mut system = System::new();
+        system.refresh_processes(ProcessesToUpdate::All, true);
+
+        let names = process_names
+            .iter()
+            .map(|name| name.to_string())
+            .collect::<Vec<_>>();
+
+        process_name_matches(&system, &names)
+    }
+
+    pub fn start_riot(
+        &self,
+        game_id: String,
+        game_name: String,
+        process_names: Vec<String>,
+    ) -> Result<(), String> {
+        if process_names.is_empty() {
+            return Err("No process names were provided for Riot session tracking".into());
+        }
+
+        let launch_requested_at = now();
+
+        {
+            let mut state = self.state.lock().map_err(|e| e.to_string())?;
+
+            if !state.enabled {
+                return Ok(());
+            }
+
+            if state.active.is_some() {
+                return Err("A game session is already active".into());
+            }
+
+            state.active = Some(ActiveSession {
+                app_id: 0,
+                game_id: game_id.clone(),
+                platform: RIOT_PLATFORM.to_string(),
+                game_name,
+                started_at: None,
+                detected: false,
+                elapsed_seconds: 0,
+                launch_requested_at,
+            });
+        }
+
+        let state = Arc::clone(&self.state);
+        let history_path = self.history_path.clone();
+
+        thread::spawn(move || {
+            monitor_riot_session(
+                state,
+                history_path,
+                game_id,
+                launch_requested_at,
+                process_names,
             );
         });
 
@@ -193,7 +293,7 @@ impl SessionManager {
     }
 }
 
-fn monitor_session(
+fn monitor_steam_session(
     state: Arc<Mutex<SessionState>>,
     history_path: PathBuf,
     app_id: u32,
@@ -201,20 +301,20 @@ fn monitor_session(
     game_dir: PathBuf,
 ) {
     let mut system = System::new();
-    let launch_deadline = std::time::Instant::now() + LAUNCH_TIMEOUT;
+    let launch_deadline = std::time::Instant::now() + STEAM_LAUNCH_TIMEOUT;
     let mut detected_at: Option<u64> = None;
 
     loop {
-        // Stop immediately after the active session is cleared or tracking disabled.
         {
             let Ok(state) = state.lock() else {
                 return;
             };
 
             if !state.enabled
-                || !state.active.as_ref().is_some_and(|s| {
-                    s.app_id == app_id
-                        && s.launch_requested_at == launch_requested_at
+                || !state.active.as_ref().is_some_and(|session| {
+                    session.platform == STEAM_PLATFORM
+                        && session.app_id == app_id
+                        && session.launch_requested_at == launch_requested_at
                 })
             {
                 return;
@@ -242,15 +342,12 @@ fn monitor_session(
         if detected_at.is_none()
             && std::time::Instant::now() >= launch_deadline
         {
-            if let Ok(mut state) = state.lock() {
-                if state.active.as_ref().is_some_and(|s| {
-                    s.app_id == app_id
-                        && s.launch_requested_at == launch_requested_at
-                }) {
-                    state.active = None;
-                }
-            }
-
+            clear_pending_session(
+                &state,
+                STEAM_PLATFORM,
+                &app_id.to_string(),
+                launch_requested_at,
+            );
             return;
         }
 
@@ -259,7 +356,8 @@ fn monitor_session(
                 finish_session(
                     &state,
                     &history_path,
-                    app_id,
+                    STEAM_PLATFORM,
+                    &app_id.to_string(),
                     launch_requested_at,
                     actual_start,
                 );
@@ -267,28 +365,13 @@ fn monitor_session(
             }
         }
 
-        if let Ok(mut state) = state.lock() {
-            if !state.enabled {
-                return;
-            }
-
-            if let Some(active) = state.active.as_mut() {
-                if active.app_id != app_id
-                    || active.launch_requested_at != launch_requested_at
-                {
-                    return;
-                }
-
-                if let Some(actual_start) = detected_at {
-                    active.detected = true;
-                    active.started_at = Some(actual_start);
-                    active.elapsed_seconds =
-                        now().saturating_sub(actual_start);
-                }
-            } else {
-                return;
-            }
-        } else {
+        if !update_active_session(
+            &state,
+            STEAM_PLATFORM,
+            &app_id.to_string(),
+            launch_requested_at,
+            detected_at,
+        ) {
             return;
         }
 
@@ -296,10 +379,139 @@ fn monitor_session(
     }
 }
 
+fn monitor_riot_session(
+    state: Arc<Mutex<SessionState>>,
+    history_path: PathBuf,
+    game_id: String,
+    launch_requested_at: u64,
+    process_names: Vec<String>,
+) {
+    let mut system = System::new();
+    let launch_deadline = std::time::Instant::now() + RIOT_LAUNCH_TIMEOUT;
+    let mut detected_at: Option<u64> = None;
+
+    loop {
+        {
+            let Ok(state) = state.lock() else {
+                return;
+            };
+
+            if !state.enabled
+                || !state.active.as_ref().is_some_and(|session| {
+                    session.platform == RIOT_PLATFORM
+                        && session.game_id == game_id
+                        && session.launch_requested_at == launch_requested_at
+                })
+            {
+                return;
+            }
+        }
+
+        system.refresh_processes(ProcessesToUpdate::All, true);
+
+        let game_running = process_name_matches(&system, &process_names);
+
+        if game_running && detected_at.is_none() {
+            detected_at = Some(now());
+        }
+
+        if detected_at.is_none()
+            && std::time::Instant::now() >= launch_deadline
+        {
+            clear_pending_session(
+                &state,
+                RIOT_PLATFORM,
+                &game_id,
+                launch_requested_at,
+            );
+            return;
+        }
+
+        if let Some(actual_start) = detected_at {
+            if !game_running {
+                finish_session(
+                    &state,
+                    &history_path,
+                    RIOT_PLATFORM,
+                    &game_id,
+                    launch_requested_at,
+                    actual_start,
+                );
+                return;
+            }
+        }
+
+        if !update_active_session(
+            &state,
+            RIOT_PLATFORM,
+            &game_id,
+            launch_requested_at,
+            detected_at,
+        ) {
+            return;
+        }
+
+        thread::sleep(CHECK_INTERVAL);
+    }
+}
+
+fn update_active_session(
+    state: &Arc<Mutex<SessionState>>,
+    platform: &str,
+    game_id: &str,
+    launch_requested_at: u64,
+    detected_at: Option<u64>,
+) -> bool {
+    let Ok(mut state) = state.lock() else {
+        return false;
+    };
+
+    if !state.enabled {
+        return false;
+    }
+
+    let Some(active) = state.active.as_mut() else {
+        return false;
+    };
+
+    if active.platform != platform
+        || active.game_id != game_id
+        || active.launch_requested_at != launch_requested_at
+    {
+        return false;
+    }
+
+    if let Some(actual_start) = detected_at {
+        active.detected = true;
+        active.started_at = Some(actual_start);
+        active.elapsed_seconds = now().saturating_sub(actual_start);
+    }
+
+    true
+}
+
+fn clear_pending_session(
+    state: &Arc<Mutex<SessionState>>,
+    platform: &str,
+    game_id: &str,
+    launch_requested_at: u64,
+) {
+    if let Ok(mut state) = state.lock() {
+        if state.active.as_ref().is_some_and(|active| {
+            active.platform == platform
+                && active.game_id == game_id
+                && active.launch_requested_at == launch_requested_at
+        }) {
+            state.active = None;
+        }
+    }
+}
+
 fn finish_session(
     state: &Arc<Mutex<SessionState>>,
     history_path: &PathBuf,
-    app_id: u32,
+    platform: &str,
+    game_id: &str,
     launch_requested_at: u64,
     actual_start: u64,
 ) {
@@ -311,7 +523,8 @@ fn finish_session(
         return;
     };
 
-    if active.app_id != app_id
+    if active.platform != platform
+        || active.game_id != game_id
         || active.launch_requested_at != launch_requested_at
     {
         return;
@@ -320,7 +533,9 @@ fn finish_session(
     let ended_at = now();
 
     let session = GameSession {
-        app_id,
+        app_id: active.app_id,
+        game_id: active.game_id.clone(),
+        platform: active.platform.clone(),
         game_name: active.game_name.clone(),
         started_at: actual_start,
         ended_at: Some(ended_at),

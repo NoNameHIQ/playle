@@ -65,3 +65,17 @@ pub struct AchievementStats {
     pub percentage: f64,
     pub achievements: Vec<Achievement>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExternalGame {
+    pub id: String,
+    pub name: String,
+    pub platform: String,
+    pub install_path: String,
+    pub executable_path: String,
+    pub installed: bool,
+    pub banner: Option<String>,
+    pub logo: Option<String>,
+    pub background: Option<String>,
+}

@@ -38,6 +38,7 @@ const en = {
     "game.locked": "Locked",
     "game.appId": "APP ID",
     "game.infolabel": "Game Information",
+    "game.playRiot": "Play on Riot",
 
   // Discover
     "discover.explore": "EXPLORE STEAM",
@@ -530,6 +531,7 @@ const ru: Record<keyof typeof en, string> = {
     "game.locked": "Не получено",
     "game.appId": "APP ID",
     "game.infolabel": "Информация",
+    "game.playRiot": "Играть через Riot",
 
   // Обзор
     "discover.explore": "ОТКРОЙ STEAM",
@@ -1023,6 +1025,7 @@ const pl: Record<keyof typeof en, string> = {
   "game.locked": "Zablokowane",
   "game.appId": "APP ID",
   "game.infolabel": "Informacje o grze",
+  "game.playRiot": "Graj przez Riot",
 
   // Odkrywaj
   "discover.explore": "ODKRYWAJ STEAM",

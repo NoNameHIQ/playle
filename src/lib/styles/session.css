@@ -84,6 +84,10 @@
   font-size: 18px;
 }
 
+.session-page .session-card-inner{
+  width: 100%;
+}
+
 /* =========================================
    SECTIONS
 ========================================= */
@@ -175,9 +179,9 @@
 
 .session-page .active-card {
   display: grid;
-  grid-template-columns: minmax(240px, 38%) 1fr;
   overflow: hidden;
   min-height: 250px;
+  width: 100%;
   border-radius: var(--material-radius);
 }
 
@@ -185,16 +189,16 @@
 
 .session-page .game-cover {
   position: relative;
-  min-height: 250px;
+  width:100%;
+  aspect-ratio: 1920 / 620;
+  height: auto;
   overflow: hidden;
-  background: var(--hover-bg);
 }
 
 .session-page .game-cover img {
   width: 100%;
   height: 100%;
-  position: absolute;
-  inset: 0;
+  display: block;
   object-fit: cover;
 }
 
@@ -514,4 +518,32 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+.game-cover {
+  width: 311px;
+  height: 250px;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.game-cover img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+.game-cover .cover-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 50%,
+    rgba(0, 0, 0, 0.35) 100%
+  );
+  pointer-events: none;
 }

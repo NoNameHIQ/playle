@@ -1,6 +1,6 @@
-/* =========================================
+/* ==========================================================================
    PLAYLE — LIBRARY
-   ========================================= */
+   ========================================================================== */
 
 .library {
   width: 100%;
@@ -9,9 +9,9 @@
   padding-bottom: 32px;
 }
 
-/* =========================================
+/* ==========================================================================
    LIQUID GLASS WRAPPERS
-   ========================================= */
+   ========================================================================== */
 
 .library .library-glass-content,
 .library .library-glass-content .liquid-glass-slot {
@@ -39,13 +39,17 @@
   margin-bottom: 24px;
 }
 
+.library .platform-bar.glass-surface {
+  margin-bottom: 28px;
+}
+
 .library .error-box.glass-surface {
   margin-top: 20px;
 }
 
-/* =========================================
+/* ==========================================================================
    HEADER
-   ========================================= */
+   ========================================================================== */
 
 .library .header-inner {
   position: relative;
@@ -95,9 +99,9 @@
   margin: 8px 0 0;
 }
 
-/* =========================================
+/* ==========================================================================
    STATS
-   ========================================= */
+   ========================================================================== */
 
 .library .stats {
   display: flex;
@@ -144,9 +148,9 @@
   background: var(--border);
 }
 
-/* =========================================
-   TOOLBAR
-   ========================================= */
+/* ==========================================================================
+   TOOLBAR (Row 1: Install / Not installed / Favorites + Search + Sort)
+   ========================================================================== */
 
 .library .toolbar-inner {
   position: relative;
@@ -157,8 +161,6 @@
   padding: 12px;
   flex-wrap: wrap;
 }
-
-/* Filter tabs */
 
 .library .filter-tabs {
   display: flex;
@@ -215,9 +217,9 @@
   color: #eab308;
 }
 
-/* =========================================
+/* ==========================================================================
    SEARCH & SORT
-   ========================================= */
+   ========================================================================== */
 
 .library .search-wrap,
 .library .sort-wrap {
@@ -301,16 +303,97 @@
   color: var(--text);
 }
 
-/* =========================================
-   DLC TOGGLE
-   ========================================= */
+/* ==========================================================================
+   PLATFORM BAR (Row 2: Platform filter + DLC toggle)
+   ========================================================================== */
 
-.library .library-dlc-row {
+.library .platform-bar-inner {
+  position: relative;
+  z-index: 1;
   display: flex;
-  justify-content: flex-end;
-  width: 100%;
-  margin-top: 0;
-  margin-bottom: 28px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  flex-wrap: wrap;
+}
+
+.library .platform-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 42px;
+  padding: 4px;
+  border: 1px solid var(--material-border);
+  border-radius: 12px;
+  background: color-mix(
+    in srgb,
+    var(--material-background) var(--material-opacity),
+    transparent
+  );
+  backdrop-filter: blur(var(--material-blur));
+  -webkit-backdrop-filter: blur(var(--material-blur));
+  box-shadow: var(--material-shadow);
+}
+
+.library .platform-filter button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 100%;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.library .platform-filter button svg {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.library .platform-filter button:hover {
+  color: var(--text);
+  background: var(--hover-bg);
+}
+
+.library .platform-filter button.active {
+  color: var(--text);
+  background: var(--hover-bg);
+  border-color: var(--border);
+}
+
+.library .platform-filter button[data-platform="steam"].active {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.library .platform-filter button[data-platform="riot"].active {
+  border-color: rgba(224, 72, 86, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(224, 72, 86, 0.22);
+}
+
+.library .platform-filter button span:last-child {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.library .platform-filter button.active span:last-child {
+  color: var(--text);
 }
 
 .library .dlc-toggle {
@@ -377,22 +460,9 @@
   transform: translateX(15px);
 }
 
-/* Results count */
-
-.library .results-count {
-  color: var(--text-muted);
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.library .results-count span {
-  color: var(--text);
-  font-weight: 800;
-}
-
-/* =========================================
+/* ==========================================================================
    GAME GRID
-   ========================================= */
+   ========================================================================== */
 
 .library .grid {
   position: relative;
@@ -402,9 +472,9 @@
   gap: 18px;
 }
 
-/* =========================================
+/* ==========================================================================
    GAME CARD
-   ========================================= */
+   ========================================================================== */
 
 .library .game-card {
   min-width: 0;
@@ -432,9 +502,17 @@
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-/* =========================================
-   GAME IMAGE
-   ========================================= */
+.library .riot-game-card {
+  border-color: color-mix(in srgb, #e04856 32%, var(--border));
+}
+
+.library .riot-game-card:hover {
+  border-color: rgba(224, 72, 86, 0.65);
+}
+
+/* ==========================================================================
+   GAME IMAGE & OVERLAYS
+   ========================================================================== */
 
 .library .image-wrap {
   position: relative;
@@ -456,7 +534,8 @@
   transform: scale(1.06);
 }
 
-.library .placeholder {
+.library .placeholder,
+.library .riot-placeholder {
   width: 100%;
   height: 100%;
   display: flex;
@@ -477,10 +556,6 @@
     rgba(0, 0, 0, 0.3) 100%
   );
 }
-
-/* =========================================
-   IMAGE OVERLAYS
-   ========================================= */
 
 .library .favorite-button {
   position: absolute;
@@ -582,6 +657,23 @@
   font-weight: 900;
 }
 
+.library .riot-platform-badge {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 2;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: rgba(15, 15, 20, 0.78);
+  border: 1px solid rgba(224, 72, 86, 0.38);
+  color: #ff9aa3;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
 .library .image-play {
   position: absolute;
   inset: 0;
@@ -617,9 +709,9 @@
   transform: scale(1);
 }
 
-/* =========================================
-   GAME INFO
-   ========================================= */
+/* ==========================================================================
+   GAME INFO & PLAY BUTTON
+   ========================================================================== */
 
 .library .info {
   padding: 13px;
@@ -680,10 +772,6 @@
   opacity: 0.7;
 }
 
-/* =========================================
-   PLAY BUTTON
-   ========================================= */
-
 .library .play-btn {
   width: 100%;
   display: flex;
@@ -740,9 +828,9 @@
   transform: translateX(0);
 }
 
-/* =========================================
-   LOADING, EMPTY & ERROR STATES
-   ========================================= */
+/* ==========================================================================
+   LOADING, EMPTY, ERROR & WARNING STATES
+   ========================================================================== */
 
 .library .loading-state .liquid-glass-slot,
 .library .empty-state .liquid-glass-slot {
@@ -854,10 +942,6 @@
   line-height: 1.5;
 }
 
-/* =========================================
-   LIBRARY WARNING
-   ========================================= */
-
 .library .library-warning {
   width: 100%;
   display: flex;
@@ -914,9 +998,9 @@
   border-color: var(--accent);
 }
 
-/* =========================================
+/* ==========================================================================
    MATERIALS — LIQUID GLASS
-   ========================================= */
+   ========================================================================== */
 
 :root[data-material="liquid-glass"] .library .game-card {
   position: relative;
@@ -965,14 +1049,29 @@
     0 0 24px color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
-/* =========================================
+:root[data-material="liquid-glass"] .library .platform-bar-inner .platform-filter,
+:root[data-material="liquid-glass"] .library .platform-bar-inner .dlc-toggle {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+/* ==========================================================================
    MATERIALS — ACRYLIC
-   ========================================= */
+   ========================================================================== */
 
 :root[data-material="acrylic"] .library .stats,
-:root[data-material="acrylic"] .library .filter-tabs {
+:root[data-material="acrylic"] .library .filter-tabs,
+:root[data-material="acrylic"] .library .platform-filter {
   border-color: color-mix(in srgb, var(--text) 10%, transparent);
   background: color-mix(in srgb, var(--material-background) 65%, transparent);
+}
+
+:root[data-material="acrylic"] .library .dlc-toggle {
+  border-color: color-mix(in srgb, var(--text) 10%, transparent);
+  background: color-mix(in srgb, var(--material-background) 65%, transparent);
+  backdrop-filter: blur(var(--material-blur));
+  -webkit-backdrop-filter: blur(var(--material-blur));
 }
 
 :root[data-material="acrylic"] .library .game-card {
@@ -987,14 +1086,21 @@
   border-color: color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
-/* =========================================
+/* ==========================================================================
    MATERIALS — SOLID
-   ========================================= */
+   ========================================================================== */
 
 :root[data-material="solid"] .library .stats,
-:root[data-material="solid"] .library .filter-tabs {
+:root[data-material="solid"] .library .filter-tabs,
+:root[data-material="solid"] .library .platform-filter {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+:root[data-material="solid"] .library .dlc-toggle {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--card-bg);
 }
 
 :root[data-material="solid"] .library .game-card {
@@ -1005,9 +1111,9 @@
   box-shadow: none;
 }
 
-/* =========================================
+/* ==========================================================================
    MATERIALS — GLOW
-   ========================================= */
+   ========================================================================== */
 
 :root[data-material="glow"] .library .play-btn:hover {
   box-shadow:
@@ -1021,6 +1127,18 @@
 
 :root[data-material="glow"] .library .favorite-button.is-favorite {
   box-shadow: 0 0 12px rgba(251, 191, 36, 0.22);
+}
+
+:root[data-material="glow"] .library .platform-filter button.active {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent),
+    0 0 14px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+:root[data-material="glow"] .library .dlc-toggle.active {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent),
+    0 0 14px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 :root[data-material="glow"] .library .game-card {
@@ -1038,18 +1156,14 @@
     inset 0 1px 0 color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
-/* =========================================
-   FOCUS
-   ========================================= */
+/* ==========================================================================
+   FOCUS & RESPONSIVE
+   ========================================================================== */
 
 .library button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-
-/* =========================================
-   RESPONSIVE
-   ========================================= */
 
 @media (max-width: 900px) {
   .library .header-inner {
@@ -1078,8 +1192,23 @@
     row-gap: 12px;
   }
 
-  .library .library-dlc-row {
+  .library .platform-bar.glass-surface {
     margin-bottom: 22px;
+  }
+
+  .library .platform-bar-inner {
+    align-items: stretch;
+  }
+
+  .library .platform-filter {
+    width: 100%;
+  }
+
+  .library .platform-filter button {
+    flex: 1;
+    justify-content: center;
+    padding: 0 8px;
+    font-size: 10px;
   }
 
   .library .filter-tabs {
@@ -1106,8 +1235,8 @@
   }
 
   .library .dlc-toggle {
-    flex: 0 0 auto;
-    justify-content: center;
+    flex: 1 1 auto;
+    justify-content: space-between;
   }
 
   .library .stats {
@@ -1160,9 +1289,9 @@
   }
 }
 
-/* =========================================
+/* ==========================================================================
    REDUCED MOTION
-   ========================================= */
+   ========================================================================== */
 
 @media (prefers-reduced-motion: reduce) {
   .library *,

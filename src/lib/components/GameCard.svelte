@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { GameSummary } from "./api";
-  import { language } from "./store";
+  import type { GameSummary } from "../api";
+  import { language } from "../store";
 
   let { game, onclick }: {
     game: GameSummary & { installed?: boolean };

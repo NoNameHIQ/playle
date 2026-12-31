@@ -138,6 +138,11 @@
     steam_api_key: null,
     steam_id64: null,
     steam_install_path: null,
+
+    riot_user_name: null,
+    riot_tag_line: null,
+    riot_region: "eun1",
+
     experimental_tray: true,
     experimental_session_tracking: true
   });
@@ -154,13 +159,11 @@
   let accentColor = $state("#7c6cff");
   let material = $state<Material>("liquid-glass");
   let materialIntensity = $state(72);
-  let uiScale = $state(100);
 
   let appliedTheme = $state<Theme>("dark");
   let appliedAccent = $state("#7c6cff");
   let appliedMaterial = $state<Material>("liquid-glass");
   let appliedMaterialIntensity = $state(72);
-  let appliedUiScale = $state(100);
 
   let activeTab = $state("general");
   let interactiveBackgroundEnabled = $state(true);
@@ -169,6 +172,20 @@
   let scrollTimeout: ReturnType<typeof setTimeout> | null = null;
 
   let currentVersion = $state("0.4.0");
+
+  const riotRegions = [
+    { id: "eun1", name: "Europe Nordic & East (EUNE)" },
+    { id: "euw1", name: "Europe West (EUW)" },
+    { id: "na1", name: "North America (NA)" },
+    { id: "kr", name: "Korea (KR)" },
+    { id: "br1", name: "Brazil (BR)" },
+    { id: "jp1", name: "Japan (JP)" },
+    { id: "la1", name: "Latin America North (LAN)" },
+    { id: "la2", name: "Latin America South (LAS)" },
+    { id: "oc1", name: "Oceania (OCE)" },
+    { id: "tr1", name: "Turkey (TR)" },
+    { id: "ru", name: "Russia (RU)" }
+  ];
 
   let updateStatus = $state<
     "idle" | "checking" | "latest" | "available" |
@@ -211,6 +228,8 @@
     systemThemeQuery?.addEventListener("change", handleSystemThemeChange);
     window.addEventListener("scroll", handleScroll, { passive: true, capture: true });
 
+
+
     try {
       currentVersion = await getVersion();
     } catch (error) {
@@ -243,13 +262,6 @@
         ? savedIntensity
         : materials.find((item) => item.id === material)!.opacity;
 
-    const savedScaleRaw = localStorage.getItem("playle-ui-scale");
-    const parsedScale = savedScaleRaw === null ? NaN : Number(savedScaleRaw);
-    uiScale =
-      Number.isFinite(parsedScale) && parsedScale >= 80 && parsedScale <= 120
-        ? parsedScale
-        : 100;
-
     const savedInteractiveBackground = localStorage.getItem(
       "playle-interactive-background"
     );
@@ -262,7 +274,6 @@
     appliedAccent = accentColor;
     appliedMaterial = material;
     appliedMaterialIntensity = materialIntensity;
-    appliedUiScale = uiScale;
     appliedInteractiveBackground = interactiveBackgroundEnabled;
 
     applyTheme(theme);
@@ -420,17 +431,8 @@
       accentColor.toLowerCase() !== appliedAccent.toLowerCase() ||
       material !== appliedMaterial ||
       materialIntensity !== appliedMaterialIntensity ||
-      uiScale !== appliedUiScale ||
       interactiveBackgroundEnabled !== appliedInteractiveBackground
     );
-  }
-
-  function applyUiScale() {
-    document.documentElement.style.setProperty(
-      "--playle-ui-scale",
-      String(uiScale / 100)
-    );
-    localStorage.setItem("playle-ui-scale", String(uiScale));
   }
 
   function applyAppearance() {
@@ -438,7 +440,6 @@
     appliedAccent = accentColor;
     appliedMaterial = material;
     appliedMaterialIntensity = materialIntensity;
-    appliedUiScale = uiScale;
     appliedInteractiveBackground = interactiveBackgroundEnabled;
 
     setInteractiveBackground(interactiveBackgroundEnabled);
@@ -454,7 +455,6 @@
     }
 
     applyMaterial();
-    applyUiScale();
   }
 
   function resetAppearanceDraft() {
@@ -462,7 +462,6 @@
     accentColor = appliedAccent;
     material = appliedMaterial;
     materialIntensity = appliedMaterialIntensity;
-    uiScale = appliedUiScale;
     interactiveBackgroundEnabled = appliedInteractiveBackground;
   }
 
@@ -953,10 +952,93 @@
               </div>
             </div>
 
+            <div class="card-divider"></div>
+
+            <div class="setting-card glass-setting-surface">
+              <div class="setting-card-heading">
+                <div>
+                  <h3>League of Legends</h3>
+                  <p>Connect your Riot account to enable ranked statistics and match history.</p>
+                </div>
+                <span class="setting-symbol">⚔</span>
+              </div>
+
+              <div class={`connection-status ${
+                config.riot_user_name?.trim() && config.riot_tag_line?.trim()
+                  ? "connected"
+                  : ""
+              }`}>
+                <span class="connection-indicator"></span>
+                <div>
+                  <strong>
+                    {config.riot_user_name?.trim() && config.riot_tag_line?.trim()
+                      ? "Riot account configured"
+                      : "Riot account not configured"}
+                  </strong>
+                  <p>
+                    {config.riot_user_name?.trim() && config.riot_tag_line?.trim()
+                      ? `${config.riot_user_name}#${config.riot_tag_line}`
+                      : "Enter your Riot ID to configure League of Legends integration."}
+                  </p>
+                </div>
+                <span class="connection-tag">
+                  {config.riot_user_name?.trim() && config.riot_tag_line?.trim()
+                    ? "READY"
+                    : "SETUP"}
+                </span>
+              </div>
+
+              <div class="field">
+                <label for="riot-username">Riot ID</label>
+                <input
+                  id="riot-username"
+                  type="text"
+                  placeholder="Username"
+                  bind:value={config.riot_user_name}
+                  maxlength="64"
+                />
+                <p class="field-hint">
+                  Your Riot account name, without the #tag.
+                </p>
+              </div>
+
+              <div class="field">
+                <label for="riot-tagline">Tagline</label>
+                <input
+                  id="riot-tagline"
+                  type="text"
+                  placeholder="EUW"
+                  bind:value={config.riot_tag_line}
+                  maxlength="16"
+                />
+                <p class="field-hint">
+                  The identifier after # in your Riot ID.
+                </p>
+              </div>
+
+              <div class="field last-field">
+                <label for="riot-region">Server Region</label>
+                <select
+                  id="riot-region"
+                  bind:value={config.riot_region}
+                >
+                  {#each riotRegions as region}
+                    <option value={region.id}>{region.name}</option>
+                  {/each}
+                </select>
+                <p class="field-hint">
+                  Select the server where your League of Legends account is registered.
+                </p>
+              </div>
+            </div>
+
+            <div class="card-divider"></div>
+
             <div class="experimental-footnote">
               <span>ⓘ</span>
               <p>{tr("settings.experimentalLocalNote")}</p>
             </div>
+
           </section>
 
         {:else if activeTab === "about"}

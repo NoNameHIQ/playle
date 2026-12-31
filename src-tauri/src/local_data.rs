@@ -15,11 +15,24 @@ fn default_true() -> bool {
     true
 }
 
+fn default_riot_region() -> String {
+    "eun1".to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PlayleConfig {
     pub steam_api_key: Option<String>,
     pub steam_id64: Option<String>,
     pub steam_install_path: Option<String>,
+
+    #[serde(default)]
+    pub riot_user_name: Option<String>,
+
+    #[serde(default)]
+    pub riot_tag_line: Option<String>,
+
+    #[serde(default = "default_riot_region")]
+    pub riot_region: String,
 
     #[serde(default = "default_true")]
     pub experimental_tray: bool,
@@ -34,6 +47,11 @@ impl Default for PlayleConfig {
             steam_api_key: None,
             steam_id64: None,
             steam_install_path: None,
+
+            riot_user_name: None,
+            riot_tag_line: None,
+            riot_region: default_riot_region(),
+
             experimental_tray: true,
             experimental_session_tracking: true,
         }
