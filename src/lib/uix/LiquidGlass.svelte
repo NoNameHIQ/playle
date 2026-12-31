@@ -285,4 +285,19 @@
 		height: 100%;
 		pointer-events: none;
 	}
+
+	:root[data-material="liquid-glass"] .glass-setting-surface{
+  background: color-mix(
+    in srgb,
+    var(--card-bg) calc(52% + var(--playle-material-intensity, 0.72) * 26%),
+    transparent
+  );
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 8px 32px rgba(0, 0, 0, 0.22);
+}
 </style>

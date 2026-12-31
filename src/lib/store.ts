@@ -1,4 +1,3 @@
-
 import { writable } from "svelte/store";
 import type { PlayleConfig, WishlistEntry } from "./api";
 
@@ -70,6 +69,12 @@ export type Theme =
   | "vaporwave"
   | "solarized-dark"
   | "material-dark"
+  | "slate-aurora"
+  | "velvet-plum"
+  | "arctic-frost"
+  | "copper-dusk"
+  | "jade-noir"
+  | "cobalt-sand"
   | "system";
 
 export type Material =
@@ -84,7 +89,6 @@ const DEFAULT_MATERIAL: Material = "default";
 
 export const theme = writable<Theme>(DEFAULT_THEME);
 export const material = writable<Material>(DEFAULT_MATERIAL);
-
 
 const validThemes: Theme[] = [
   "dark",
@@ -107,6 +111,12 @@ const validThemes: Theme[] = [
   "vaporwave",
   "solarized-dark",
   "material-dark",
+  "slate-aurora",
+  "velvet-plum",
+  "arctic-frost",
+  "copper-dusk",
+  "jade-noir",
+  "cobalt-sand",
   "system",
 ];
 

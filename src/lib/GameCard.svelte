@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { GameSummary } from "./api";
+  import { language } from "./store";
 
   let { game, onclick }: {
     game: GameSummary & { installed?: boolean };
@@ -16,6 +17,23 @@
     if (n >= 50) return "score yellow";
     return "score red";
   }
+
+  function formatRegionPrice(rawPrice: string): string {
+    const trimmed = rawPrice.trim();
+    if (!trimmed) return "";
+
+    if (/^(free|free to play|бесплатно|darmowe|za darmo)$/i.test(trimmed)) {
+      if ($language === "ru") return "Бесплатно";
+      if ($language === "pl") return "Za darmo";
+      return "Free";
+    }
+
+    return trimmed;
+  }
+
+  const displayPrice = $derived(
+    game.price ? formatRegionPrice(game.price) : null
+  );
 </script>
 
 <div
@@ -45,8 +63,8 @@
     <div class="name">{game.name}</div>
 
     <div class="meta">
-      {#if game.price}
-        <span class="price">{game.price}</span>
+      {#if displayPrice}
+        <span class="price">{displayPrice}</span>
       {/if}
 
       {#if game.metacritic_score}

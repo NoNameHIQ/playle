@@ -452,6 +452,12 @@ const en = {
       "theme.solarizedDark": "Balanced teal dark palette",
       "theme.materialDark": "Minimal Material-inspired dark UI",
       "theme.cherry": "Soft cherry pink surfaces with vibrant red accents",
+      "theme.slateAurora": "Cool slate blue with aurora cyan accents",
+      "theme.velvetPlum": "Deep plum surfaces with soft violet glow",
+      "theme.arcticFrost": "Crisp frost-white theme with glacier blue",
+      "theme.copperDusk": "Warm espresso tones with muted copper highlights",
+      "theme.jadeNoir": "Dark obsidian green with jade-teal accents",
+      "theme.cobaltSand": "Charcoal slate with warm sand-toned neutrals",
     // Live Session
   "session.title": "Live Session",
   "session.tracking": "PLAYLE TRACKING",
@@ -936,7 +942,12 @@ const ru: Record<keyof typeof en, string> = {
     "theme.solarizedDark": "Сбалансированная тёмная бирюзовая палитра",
     "theme.materialDark": "Минималистичный Material Dark",
     "theme.cherry": "Нежно-розовая тема с вишнёвыми акцентами",
-    
+    "theme.slateAurora": "Холодный сланец с северным сиянием",
+    "theme.velvetPlum": "Бархатная слива с мягким фиолетовым акцентом",
+    "theme.arcticFrost": "Светлый арктический иней с ледниковым синим",
+    "theme.copperDusk": "Тёплые сумерки с приглушённой медью",
+    "theme.jadeNoir": "Тёмный нефрит с глубоким бирюзовым оттенком",
+    "theme.cobaltSand": "Графитовый кобальт с песочными нейтралями",
 
 
 
@@ -1429,6 +1440,12 @@ const pl: Record<keyof typeof en, string> = {
   "theme.solarizedDark": "Zrównoważona ciemna paleta turkusowa",
   "theme.materialDark": "Minimalistyczny interfejs inspirowany Material",
   "theme.cherry": "Delikatnie różowe powierzchnie z intensywnymi wiśniowymi akcentami",
+  "theme.slateAurora": "Chłodny łupek z akcentami zorzy polarnej",
+  "theme.velvetPlum": "Aksamitny fiolet z miękką poświatą",
+  "theme.arcticFrost": "Mroźna biel z lodowcowym błękitem",
+  "theme.copperDusk": "Ciepły zmierzch z przygaszoną miedzią",
+  "theme.jadeNoir": "Ciemny jadeit z głęboką morską nutą",
+  "theme.cobaltSand": "Grafitowy kobalt z piaskowymi tonami",
 
   // Sesja na żywo
   "session.title": "Sesja gry",

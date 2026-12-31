@@ -195,7 +195,7 @@
   }
 
   /* CRIMSON */
- :root[data-theme="crimson"] {
+  :root[data-theme="crimson"] {
     --bg: #140c0e;
     --sidebar-bg: #1a0e11;
     --card-bg: #251418;
@@ -242,7 +242,7 @@
   }
 
   @media (prefers-color-scheme: light) {
-    :global(:root[data-theme="system"]) {
+    :root[data-theme="system"] {
       color-scheme: light;
 
       --bg: #f5f5f8;
@@ -264,7 +264,6 @@
       --accent-text: #5948ed;
     }
   }
-
 
   /* CYBERPUNK */
   :root[data-theme="cyberpunk"] {
@@ -434,8 +433,8 @@
     --accent-text: #d0aaff;
   }
 
-/* CHERRY BLOSSOM — LIGHT */
-    :root[data-theme="cherry"] {
+  /* CHERRY BLOSSOM — LIGHT */
+  :root[data-theme="cherry"] {
     color-scheme: light;
 
     --bg: #fff1f5;
@@ -447,191 +446,221 @@
     --border: #f3c4d2;
     --border-subtle: #f8d8e2;
 
-    /* Readable dark text */
     --text: #3b1724;
     --text-secondary: #713347;
     --text-muted: #986779;
 
-    /* Cherry accent */
     --accent: #e11d48;
     --accent-hover: #be123c;
     --accent-soft: #e11d4820;
     --accent-text: #be123c;
 
     --radius: 12px;
-    }
+  }
+
+  /* 1. SLATE AURORA */
+  :root[data-theme="slate-aurora"] {
+    --bg: #0c1218;
+    --sidebar-bg: #090e13;
+    --card-bg: #131c26;
+    --input-bg: #0b1016;
+    --hover-bg: #1d2a38;
+
+    --border: #28394c;
+    --border-subtle: #1b2735;
+
+    --text: #e4edf5;
+    --text-secondary: #9fb3c8;
+    --text-muted: #657b91;
+
+    --accent: #38bdf8;
+    --accent-hover: #7dd3fc;
+    --accent-soft: #38bdf824;
+    --accent-text: #7dd3fc;
+  }
+
+  /* 2. VELVET PLUM */
+  :root[data-theme="velvet-plum"] {
+    --bg: #140f1d;
+    --sidebar-bg: #0f0b16;
+    --card-bg: #1f172d;
+    --input-bg: #120d1a;
+    --hover-bg: #2e2242;
+
+    --border: #41315c;
+    --border-subtle: #2d2142;
+
+    --text: #f3ecff;
+    --text-secondary: #bfb0d9;
+    --text-muted: #8270a3;
+
+    --accent: #c084fc;
+    --accent-hover: #d8b4fe;
+    --accent-soft: #c084fc24;
+    --accent-text: #e9d5ff;
+  }
+
+  /* 3. ARCTIC FROST — LIGHT */
+  :root[data-theme="arctic-frost"] {
+    color-scheme: light;
+
+    --bg: #eef4f8;
+    --sidebar-bg: #f8fbfe;
+    --card-bg: #ffffff;
+    --input-bg: #eef4f8;
+    --hover-bg: #e1ecf3;
+
+    --border: #cad9e4;
+    --border-subtle: #dce7ef;
+
+    --text: #162633;
+    --text-secondary: #4e697d;
+    --text-muted: #7690a3;
+
+    --accent: #0284c7;
+    --accent-hover: #0369a1;
+    --accent-soft: #0284c71a;
+    --accent-text: #0369a1;
+  }
+
+  /* 4. COPPER DUSK */
+  :root[data-theme="copper-dusk"] {
+    --bg: #181210;
+    --sidebar-bg: #120d0c;
+    --card-bg: #251c19;
+    --input-bg: #15100e;
+    --hover-bg: #362925;
+
+    --border: #4c3a34;
+    --border-subtle: #352824;
+
+    --text: #f6ebe6;
+    --text-secondary: #cbb4aa;
+    --text-muted: #8d756b;
+
+    --accent: #e07a5f;
+    --accent-hover: #eb947d;
+    --accent-soft: #e07a5f24;
+    --accent-text: #f2b5a4;
+  }
+
+  /* 5. JADE NOIR */
+  :root[data-theme="jade-noir"] {
+    --bg: #0b1412;
+    --sidebar-bg: #080f0e;
+    --card-bg: #12201d;
+    --input-bg: #0a1210;
+    --hover-bg: #1c312c;
+
+    --border: #26423c;
+    --border-subtle: #192d29;
+
+    --text: #e2f2ee;
+    --text-secondary: #98bdb4;
+    --text-muted: #5e8279;
+
+    --accent: #2dd4bf;
+    --accent-hover: #5eead4;
+    --accent-soft: #2dd4bf24;
+    --accent-text: #99f6e4;
+  }
+
+  /* 6. COBALT SAND */
+  :root[data-theme="cobalt-sand"] {
+    --bg: #14161f;
+    --sidebar-bg: #0f1118;
+    --card-bg: #1e212e;
+    --input-bg: #12141c;
+    --hover-bg: #2b3042;
+
+    --border: #3c4259;
+    --border-subtle: #292e40;
+
+    --text: #f2efe9;
+    --text-secondary: #c2beb4;
+    --text-muted: #868278;
+
+    --accent: #60a5fa;
+    --accent-hover: #93c5fd;
+    --accent-soft: #60a5fa24;
+    --accent-text: #bfdbfe;
+  }
 
 
 /* =========================================
-   PLAYLE — AMBIENT BLOB PALETTES
+   PLAYLE — AMBIENT BLOB PALETTES (ULTRA-LOW CONFLICT)
 ========================================= */
 
-/* DEFAULT DARK */
-
 :root {
-  --blob-primary: #7657ff;
-  --blob-secondary: #287bff;
-  --blob-tertiary: #bd54ff;
+  --blob-primary: #4c3fb8;
+  --blob-secondary: #1e4b8a;
+  --blob-tertiary: #6d358c;
 }
-
-/* LIGHT */
-
-:root[data-theme="light"] {
-  --blob-primary: #9b8cff;
-  --blob-secondary: #65b5ff;
-  --blob-tertiary: #ed91c2;
-}
-
-/* MIDNIGHT */
-
-:root[data-theme="midnight"] {
-  --blob-primary: #793bff;
-  --blob-secondary: #345bff;
-  --blob-tertiary: #b34dff;
-}
-
-/* OLED */
-
-:root[data-theme="oled"] {
-  --blob-primary: #155dff;
-  --blob-secondary: #00a9e8;
-  --blob-tertiary: #7145ff;
-}
-
-/* DRACULA */
-
-:root[data-theme="dracula"] {
-  --blob-primary: #bd75ff;
-  --blob-secondary: #ff65bd;
-  --blob-tertiary: #627cff;
-}
-
-/* NORD */
 
 :root[data-theme="nord"] {
-  --blob-primary: #5e9fb9;
-  --blob-secondary: #81b9d1;
-  --blob-tertiary: #8c9fc4;
+  --blob-primary: #486b7d;
+  --blob-secondary: #3b556e;
+  --blob-tertiary: #52617d;
 }
-
-/* TOKYO NIGHT */
 
 :root[data-theme="tokyo-night"] {
-  --blob-primary: #526dff;
-  --blob-secondary: #a45bff;
-  --blob-tertiary: #e05baf;
+  --blob-primary: #3b4ea8;
+  --blob-secondary: #683ba8;
+  --blob-tertiary: #7d386b;
 }
-
-/* CATPPUCCIN */
 
 :root[data-theme="catppuccin"] {
-  --blob-primary: #cba6f7;
-  --blob-secondary: #89b4fa;
-  --blob-tertiary: #f5a9cf;
+  --blob-primary: #7c629c;
+  --blob-secondary: #4e6b9c;
+  --blob-tertiary: #8f5c7a;
 }
 
-/* FOREST */
-
-:root[data-theme="forest"] {
-  --blob-primary: #24a866;
-  --blob-secondary: #3caaa0;
-  --blob-tertiary: #a3bd55;
+:root[data-theme="light"] {
+  --blob-primary: #8f82e6;
+  --blob-secondary: #619ad4;
+  --blob-tertiary: #c982ab;
 }
-
-/* CRIMSON */
-
-:root[data-theme="crimson"] {
-  --blob-primary: #e52d50;
-  --blob-secondary: #9e315f;
-  --blob-tertiary: #f06c82;
-}
-
-/* SUNSET */
-
-:root[data-theme="sunset"] {
-  --blob-primary: #ff713d;
-  --blob-secondary: #ed55a6;
-  --blob-tertiary: #ffb34d;
-}
-
-/* CYBERPUNK */
-
-:root[data-theme="cyberpunk"] {
-  --blob-primary: #00d9ff;
-  --blob-secondary: #436dff;
-  --blob-tertiary: #e64cff;
-}
-
-/* ROSE PINE */
-
-:root[data-theme="rose-pine"] {
-  --blob-primary: #ebbcba;
-  --blob-secondary: #c4a7e7;
-  --blob-tertiary: #9ccfd8;
-}
-
-/* GRUVBOX */
-
-:root[data-theme="gruvbox"] {
-  --blob-primary: #fe8019;
-  --blob-secondary: #fabd2f;
-  --blob-tertiary: #d65d0e;
-}
-
-/* DEEP OCEAN */
-
-:root[data-theme="deep-ocean"] {
-  --blob-primary: #087fcb;
-  --blob-secondary: #16b8c9;
-  --blob-tertiary: #4658d9;
-}
-
-/* EMBER */
-
-:root[data-theme="ember"] {
-  --blob-primary: #ff493c;
-  --blob-secondary: #e77b32;
-  --blob-tertiary: #a92c46;
-}
-
-/* VAPORWAVE */
-
-:root[data-theme="vaporwave"] {
-  --blob-primary: #ed5bce;
-  --blob-secondary: #805cff;
-  --blob-tertiary: #42c8ee;
-}
-
-/* SOLARIZED DARK */
-
-:root[data-theme="solarized-dark"] {
-  --blob-primary: #2aa198;
-  --blob-secondary: #268bd2;
-  --blob-tertiary: #b58900;
-}
-
-/* MATERIAL DARK */
-
-:root[data-theme="material-dark"] {
-  --blob-primary: #bb86fc;
-  --blob-secondary: #03a9f4;
-  --blob-tertiary: #e879f9;
-}
-
-/* CHERRY BLOSSOM */
 
 :root[data-theme="cherry"] {
-  --blob-primary: #fb7185;
-  --blob-secondary: #e879b9;
-  --blob-tertiary: #a78bfa;
+  --blob-primary: #d96b84;
+  --blob-secondary: #c272a8;
+  --blob-tertiary: #9678c9;
 }
 
-/* SYSTEM — DARK DEFAULT */
+:root[data-theme="slate-aurora"] {
+  --blob-primary: #275a78;
+  --blob-secondary: #224269;
+  --blob-tertiary: #3b537a;
+}
 
-:root[data-theme="system"] {
-  --blob-primary: #7657ff;
-  --blob-secondary: #287bff;
-  --blob-tertiary: #bd54ff;
+:root[data-theme="velvet-plum"] {
+  --blob-primary: #5b3b7d;
+  --blob-secondary: #3d2c66;
+  --blob-tertiary: #6e3d6b;
+}
+
+:root[data-theme="arctic-frost"] {
+  --blob-primary: #7cb6d9;
+  --blob-secondary: #98b8d6;
+  --blob-tertiary: #b3c4e0;
+}
+
+:root[data-theme="copper-dusk"] {
+  --blob-primary: #73483b;
+  --blob-secondary: #5c3b47;
+  --blob-tertiary: #7a5c3d;
+}
+
+:root[data-theme="jade-noir"] {
+  --blob-primary: #23635b;
+  --blob-secondary: #204c63;
+  --blob-tertiary: #3e614e;
+}
+
+:root[data-theme="cobalt-sand"] {
+  --blob-primary: #375780;
+  --blob-secondary: #5c536e;
+  --blob-tertiary: #3f6678;
 }
 
 /* SYSTEM — LIGHT */

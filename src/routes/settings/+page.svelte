@@ -1,4 +1,3 @@
-
 <script lang="ts">
   import { onMount, onDestroy } from "svelte";
   import LiquidGlass from "$lib/uix/LiquidGlass.svelte";
@@ -40,7 +39,8 @@
     | "dracula" | "nord" | "tokyo-night" | "catppuccin" | "forest"
     | "crimson" | "sunset" | "cyberpunk" | "rose-pine" | "gruvbox"
     | "deep-ocean" | "ember" | "vaporwave" | "solarized-dark"
-    | "material-dark";
+    | "material-dark" | "slate-aurora" | "velvet-plum" | "arctic-frost"
+    | "copper-dusk" | "jade-noir" | "cobalt-sand";
 
   type Material = "liquid-glass" | "acrylic" | "solid" | "glow";
 
@@ -111,7 +111,13 @@
     { id: "ember", name: "Ember", description: "theme.ember", colors: ["#1a1010", "#2b1717", "#ff4d4d"] },
     { id: "vaporwave", name: "Vaporwave", description: "theme.vaporwave", colors: ["#201329", "#2e1b3d", "#f472b6"] },
     { id: "solarized-dark", name: "Solarized Dark", description: "theme.solarizedDark", colors: ["#002b36", "#073642", "#2aa198"] },
-    { id: "material-dark", name: "Material Dark", description: "theme.materialDark", colors: ["#121212", "#1e1e1e", "#bb86fc"] }
+    { id: "material-dark", name: "Material Dark", description: "theme.materialDark", colors: ["#121212", "#1e1e1e", "#bb86fc"] },
+    { id: "slate-aurora", name: "Slate Aurora", description: "theme.slateAurora", colors: ["#0c1218", "#131c26", "#38bdf8"] },
+    { id: "velvet-plum", name: "Velvet Plum", description: "theme.velvetPlum", colors: ["#140f1d", "#1f172d", "#c084fc"] },
+    { id: "arctic-frost", name: "Arctic Frost", description: "theme.arcticFrost", colors: ["#eef4f8", "#ffffff", "#0284c7"] },
+    { id: "copper-dusk", name: "Copper Dusk", description: "theme.copperDusk", colors: ["#181210", "#251c19", "#e07a5f"] },
+    { id: "jade-noir", name: "Jade Noir", description: "theme.jadeNoir", colors: ["#0b1412", "#12201d", "#2dd4bf"] },
+    { id: "cobalt-sand", name: "Cobalt Sand", description: "theme.cobaltSand", colors: ["#14161f", "#1e212e", "#60a5fa"] }
   ];
 
   const accentPresets = [
@@ -159,6 +165,8 @@
   let activeTab = $state("general");
   let interactiveBackgroundEnabled = $state(true);
   let appliedInteractiveBackground = $state(true);
+  let isScrolling = $state(false);
+  let scrollTimeout: ReturnType<typeof setTimeout> | null = null;
 
   let currentVersion = $state("0.4.0");
 
@@ -190,8 +198,18 @@
     if (appliedTheme === "system") applyTheme(appliedTheme);
   };
 
+  function handleScroll() {
+    isScrolling = true;
+    if (scrollTimeout) clearTimeout(scrollTimeout);
+    scrollTimeout = setTimeout(() => {
+      isScrolling = false;
+      scrollTimeout = null;
+    }, 120);
+  }
+
   onMount(async () => {
     systemThemeQuery?.addEventListener("change", handleSystemThemeChange);
+    window.addEventListener("scroll", handleScroll, { passive: true, capture: true });
 
     try {
       currentVersion = await getVersion();
@@ -200,21 +218,18 @@
     }
 
     const savedTheme = localStorage.getItem("playle-theme") as Theme | null;
-
     theme =
       savedTheme && themes.some((item) => item.id === savedTheme)
         ? savedTheme
         : "dark";
 
     const savedAccent = localStorage.getItem("playle-accent");
-
     accentColor =
       savedAccent && /^#[0-9a-fA-F]{6}$/.test(savedAccent)
         ? savedAccent
         : themes.find((item) => item.id === theme)!.colors[2];
 
     const savedMaterial = localStorage.getItem("playle-material") as Material | null;
-
     material =
       savedMaterial && materials.some((item) => item.id === savedMaterial)
         ? savedMaterial
@@ -223,7 +238,6 @@
     const savedIntensityRaw = localStorage.getItem("playle-material-intensity");
     const savedIntensity =
       savedIntensityRaw === null ? NaN : Number(savedIntensityRaw);
-
     materialIntensity =
       Number.isFinite(savedIntensity) && savedIntensity >= 0 && savedIntensity <= 100
         ? savedIntensity
@@ -231,7 +245,6 @@
 
     const savedScaleRaw = localStorage.getItem("playle-ui-scale");
     const parsedScale = savedScaleRaw === null ? NaN : Number(savedScaleRaw);
-
     uiScale =
       Number.isFinite(parsedScale) && parsedScale >= 80 && parsedScale <= 120
         ? parsedScale
@@ -240,7 +253,6 @@
     const savedInteractiveBackground = localStorage.getItem(
       "playle-interactive-background"
     );
-
     interactiveBackgroundEnabled =
       savedInteractiveBackground === null
         ? true
@@ -266,14 +278,12 @@
 
     try {
       const loaded = await getConfig();
-
       config = {
         ...loaded,
         experimental_tray: loaded.experimental_tray ?? true,
         experimental_session_tracking:
           loaded.experimental_session_tracking ?? true
       };
-
       configLoaded = true;
     } catch (error) {
       console.error("Failed to load settings:", error);
@@ -293,7 +303,9 @@
 
   onDestroy(() => {
     systemThemeQuery?.removeEventListener("change", handleSystemThemeChange);
+    window.removeEventListener("scroll", handleScroll, { capture: true });
     if (saveTimeout) clearTimeout(saveTimeout);
+    if (scrollTimeout) clearTimeout(scrollTimeout);
   });
 
   function changeLanguage(value: Language) {
@@ -306,7 +318,6 @@
 
   function applyTheme(value: Theme) {
     const root = document.documentElement;
-
     const effectiveTheme =
       value === "system"
         ? window.matchMedia("(prefers-color-scheme: light)").matches
@@ -316,7 +327,6 @@
 
     root.dataset.theme = effectiveTheme;
     root.dataset.themePreference = value;
-
     localStorage.setItem("playle-theme", value);
   }
 
@@ -420,7 +430,6 @@
       "--playle-ui-scale",
       String(uiScale / 100)
     );
-
     localStorage.setItem("playle-ui-scale", String(uiScale));
   }
 
@@ -475,7 +484,6 @@
       }
 
       const update = await check();
-
       if (!update) {
         updateStatus = "latest";
         return;
@@ -543,7 +551,6 @@
       saved = true;
 
       if (saveTimeout) clearTimeout(saveTimeout);
-
       saveTimeout = setTimeout(() => {
         saved = false;
         saveTimeout = null;
@@ -587,7 +594,7 @@
   </div>
 {/snippet}
 
-<div class="settings-page">
+<div class={{ "settings-page": true, "is-scrolling": isScrolling }}>
   <header class="page-header">
     <div>
       <div class="eyebrow">
@@ -603,7 +610,7 @@
   <div class="settings-layout">
     {#if appliedMaterial === "liquid-glass"}
       <LiquidGlass
-        border={0.055}
+        border={0.025}
         radius={16}
         aberration={5}
         dim={0.07}
@@ -619,7 +626,7 @@
       </aside>
     {/if}
 
-    <main class="settings-content">
+    <main class="settings-content" onscroll={handleScroll}>
       {#if loading}
         <div class="loading-panel">
           <span class="loader"></span>
@@ -766,7 +773,7 @@
               <span class="heading-icon">✦</span>
             </div>
 
-            {#snippet themeCard()}
+            <div class="setting-card glass-setting-surface">
               <div class="setting-card-heading">
                 <div>
                   <h3>{tr("settings.interfaceTheme")}</h3>
@@ -797,17 +804,9 @@
                   </button>
                 {/each}
               </div>
-            {/snippet}
+            </div>
 
-            {#if appliedMaterial === "liquid-glass"}
-              <LiquidGlass border={0.055} radius={14} aberration={5} dim={0.06} frost={0.025} containerClass="setting-card glass-setting-surface" class="settings-glass-content">
-                {@render themeCard()}
-              </LiquidGlass>
-            {:else}
-              <div class="setting-card glass-setting-surface">{@render themeCard()}</div>
-            {/if}
-
-            {#snippet materialCard()}
+            <div class="setting-card material-card glass-setting-surface">
               <div class="setting-card-heading">
                 <div>
                   <h3>{tr("settings.surfaceMaterial")}</h3>
@@ -871,15 +870,7 @@
                   <span>{tr("settings.materialStrong")}</span>
                 </div>
               </div>
-            {/snippet}
-
-            {#if appliedMaterial === "liquid-glass"}
-              <LiquidGlass border={0.055} radius={14} aberration={5} dim={0.06} frost={0.025} containerClass="setting-card material-card glass-setting-surface" class="settings-glass-content">
-                {@render materialCard()}
-              </LiquidGlass>
-            {:else}
-              <div class="setting-card material-card glass-setting-surface">{@render materialCard()}</div>
-            {/if}
+            </div>
 
             <div class="setting-card glass-setting-surface">
               <div class="setting-card-heading">
@@ -990,84 +981,100 @@
             </div>
 
             {#snippet updateBody()}
-              <div class="setting-card-heading">
-                <div>
-                  <h3>{tr("settings.updatesTitle")}</h3>
-                  <p>{tr("settings.updatesDescription")}</p>
-                </div>
-                <span class="setting-symbol">↻</span>
-              </div>
-
-              <div class="update-version-row">
-                <div>
-                  <span class="update-label">{tr("settings.installedVersion")}</span>
-                  <strong>v{currentVersion}</strong>
-                </div>
-                {#if updateStatus === "available" && availableUpdate}
-                  <div class="update-available"><span></span>{tr("settings.newVersionAvailable")}</div>
-                {:else if updateStatus === "latest"}
-                  <div class="update-current"><span>✓</span>{tr("settings.upToDate")}</div>
-                {/if}
-              </div>
-
-              {#if updateStatus === "available" && availableUpdate}
-                <div class="update-release">
-                  <span>{tr("settings.newVersion")}</span>
-                  <strong>v{availableUpdate.version}</strong>
-                </div>
-              {/if}
-
-              {#if updateStatus === "downloading"}
-                <div class="update-progress">
-                  <div class="update-progress-info">
-                    <span>{tr("settings.downloadingUpdate")}</span>
-                    {#if totalBytes > 0}<strong>{downloadProgress}%</strong>{/if}
+              <div class="update-card">
+                <div class="setting-card-heading">
+                  <div>
+                    <h3>{tr("settings.updatesTitle")}</h3>
+                    <p>{tr("settings.updatesDescription")}</p>
                   </div>
-                  <div class="update-progress-track">
-                    <div class="update-progress-fill" style={`width:${downloadProgress}%`}></div>
+                  <span class="setting-symbol">↻</span>
+                </div>
+
+                <div class="update-version-row">
+                  <div>
+                    <span class="update-label">{tr("settings.installedVersion")}</span>
+                    <strong>v{currentVersion}</strong>
                   </div>
-                  {#if totalBytes > 0}
-                    <small>{(downloadedBytes / 1048576).toFixed(1)} MB / {(totalBytes / 1048576).toFixed(1)} MB</small>
+                  {#if updateStatus === "available" && availableUpdate}
+                    <div class="update-available"><span></span>{tr("settings.newVersionAvailable")}</div>
+                  {:else if updateStatus === "latest"}
+                    <div class="update-current"><span>✓</span>{tr("settings.upToDate")}</div>
                   {/if}
                 </div>
-              {/if}
 
-              {#if updateStatus === "installed"}
-                <p class="update-success">✓ {tr("settings.updateInstalledRestarting")}</p>
-              {/if}
-
-              {#if updateStatus === "error"}
-                <div class="update-error">
-                  <strong>{tr("settings.updateFailed")}</strong>
-                  <small>{updateError}</small>
-                </div>
-              {/if}
-
-              <div class="update-actions">
-                {#if updateStatus === "available"}
-                  <button class="update-install-button" onclick={installUpdate}>
-                    {tr("settings.installUpdate")}<span>→</span>
-                  </button>
-                {:else}
-                  <button class="update-check-button" onclick={checkForUpdates} disabled={updateStatus === "checking" || updateStatus === "downloading"}>
-                    {#if updateStatus === "checking"}
-                      <span class="button-spinner"></span>{tr("settings.checkingUpdates")}
-                    {:else if updateStatus === "downloading"}
-                      <span class="button-spinner"></span>{tr("settings.downloading")}
-                    {:else}
-                      ↻ {tr("settings.checkUpdates")}
-                    {/if}
-                  </button>
+                {#if updateStatus === "available" && availableUpdate}
+                  <div class="update-release">
+                    <span>{tr("settings.newVersion")}</span>
+                    <strong>v{availableUpdate.version}</strong>
+                  </div>
                 {/if}
+
+                {#if updateStatus === "downloading"}
+                  <div class="update-progress">
+                    <div class="update-progress-info">
+                      <span>{tr("settings.downloadingUpdate")}</span>
+                      {#if totalBytes > 0}<strong>{downloadProgress}%</strong>{/if}
+                    </div>
+                    <div class="update-progress-track">
+                      <div class="update-progress-fill" style={`width:${downloadProgress}%`}></div>
+                    </div>
+                    {#if totalBytes > 0}
+                      <small>{(downloadedBytes / 1048576).toFixed(1)} MB / {(totalBytes / 1048576).toFixed(1)} MB</small>
+                    {/if}
+                  </div>
+                {/if}
+
+                {#if updateStatus === "installed"}
+                  <p class="update-success">✓ {tr("settings.updateInstalledRestarting")}</p>
+                {/if}
+
+                {#if updateStatus === "error"}
+                  <div class="update-error">
+                    <strong>{tr("settings.updateFailed")}</strong>
+                    <small>{updateError}</small>
+                  </div>
+                {/if}
+
+                <div class="update-actions">
+                  {#if updateStatus === "available"}
+                    <button class="update-install-button" onclick={installUpdate}>
+                      {tr("settings.installUpdate")}<span>→</span>
+                    </button>
+                  {:else}
+                    <button
+                      class="update-check-button"
+                      onclick={checkForUpdates}
+                      disabled={updateStatus === "checking" || updateStatus === "downloading"}
+                    >
+                      {#if updateStatus === "checking"}
+                        <span class="button-spinner"></span>{tr("settings.checkingUpdates")}
+                      {:else if updateStatus === "downloading"}
+                        <span class="button-spinner"></span>{tr("settings.downloading")}
+                      {:else}
+                        ↻ {tr("settings.checkUpdates")}
+                      {/if}
+                    </button>
+                  {/if}
+                </div>
               </div>
             {/snippet}
 
             {#if appliedMaterial === "liquid-glass"}
-              <LiquidGlass border={0.055} radius={14} aberration={5} dim={0.06} frost={0.025} containerClass="setting-card update-card glass-setting-surface" class="settings-glass-content">
+              <LiquidGlass
+                border={0.055}
+                radius={14}
+                aberration={5}
+                dim={0.06}
+                frost={0.025}
+                containerClass="setting-card glass-setting-surface"
+                class="settings-glass-content"
+              >
                 {@render updateBody()}
               </LiquidGlass>
             {:else}
-              <div class="setting-card update-card glass-setting-surface">{@render updateBody()}</div>
+              <div class="setting-card glass-setting-surface">
+                {@render updateBody()}
+              </div>
             {/if}
 
             <div class="setting-card glass-setting-surface">

@@ -19,18 +19,25 @@
 
   import {
     getDailyGameDetails,
+    getGameDetails,
     type GameDetails,
     type GameSummary,
   } from "$lib/api";
 
   import LiquidGlass from "$lib/uix/LiquidGlass.svelte";
   import { t } from "$lib/i18n";
-  import { language, material } from "$lib/store";
+  import { currency, language, material, type Currency } from "$lib/store";
 
   import "$lib/styles/daily.css";
 
   type MatchStatus = "correct" | "partial" | "incorrect" | "unknown";
   type GuessEntry = GameDetails;
+
+  type RegionalPriceEntry = {
+    price: string | null;
+    basePrice: number | null;
+    isFree: boolean;
+  };
 
   const tr = (key: Parameters<typeof t>[0]) => t(key, $language);
 
@@ -40,6 +47,7 @@
 
   let guesses = $state<GuessEntry[]>([]);
   let searchResults = $state<GameSummary[]>([]);
+  let regionalPrices = $state<Record<number, RegionalPriceEntry | null>>({});
 
   let query = $state("");
   let loading = $state(true);
@@ -53,7 +61,13 @@
   let searchTimeout: ReturnType<typeof setTimeout> | undefined;
   let searchRequest = 0;
   let initRequestId = 0;
+  let priceCurrencyVersion = 0;
   let active = true;
+
+  const regionalPriceRequests = new Map<
+    number,
+    Promise<RegionalPriceEntry | null>
+  >();
 
   const maxAttempts = DAILY_MAX_ATTEMPTS;
   const guessDistribution = [1, 2, 3, 4, 5, 6];
@@ -80,6 +94,14 @@
   const maxDistribution = $derived(
     Math.max(1, ...Object.values(stats.guessDistribution))
   );
+
+  const CURRENCY_LOCALE: Record<Currency, string> = {
+    USD: "en-US",
+    EUR: "de-DE",
+    PLN: "pl-PL",
+    GBP: "en-GB",
+    BYN: "be-BY",
+  };
 
   function formatDate(date: string): string {
     return new Date(`${date}T00:00:00Z`).toLocaleDateString(
@@ -209,12 +231,86 @@
     return getDirection(guessed.base_price, answer.base_price);
   }
 
+  function formatCurrencyFromMinor(
+    amountMinor: number,
+    targetCurrency: Currency
+  ): string {
+    const amount = amountMinor / 100;
+    const locale = CURRENCY_LOCALE[targetCurrency] ?? "en-US";
+
+    try {
+      return new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency: targetCurrency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(amount);
+    } catch {
+      return `${amount.toFixed(2)} ${targetCurrency}`;
+    }
+  }
+
+  async function loadRegionalPrice(
+    appId: number,
+    expectedVersion = priceCurrencyVersion
+  ): Promise<void> {
+    if (appId in regionalPrices) return;
+
+    let pending = regionalPriceRequests.get(appId);
+
+    if (!pending) {
+      pending = getGameDetails(appId)
+        .then((details) => ({
+          price: details.price?.trim() || null,
+          basePrice: details.base_price ?? null,
+          isFree: Boolean(details.is_free),
+        }))
+        .catch(() => null)
+        .finally(() => {
+          if (regionalPriceRequests.get(appId) === pending) {
+            regionalPriceRequests.delete(appId);
+          }
+        });
+      regionalPriceRequests.set(appId, pending);
+    }
+
+    const entry = await pending;
+    if (!active || expectedVersion !== priceCurrencyVersion) return;
+
+    regionalPrices = { ...regionalPrices, [appId]: entry };
+  }
+
+  function prefetchRegionalPrices(appIds: number[]) {
+    const uniqueIds = [...new Set(appIds)];
+    const version = priceCurrencyVersion;
+    void Promise.allSettled(
+      uniqueIds.map((appId) => loadRegionalPrice(appId, version))
+    );
+  }
+
   function getPriceLabel(game: GameDetails): string {
-    if (game.is_free) return tr("daily.free");
+    const local = regionalPrices[game.app_id];
 
-    if (game.base_price === null) return tr("daily.unknown");
+    if (local?.isFree || game.is_free) {
+      return tr("daily.free");
+    }
 
-    return `$${(game.base_price / 100).toFixed(2)}`;
+    if (local && local.basePrice !== null) {
+      return formatCurrencyFromMinor(local.basePrice, $currency);
+    }
+
+    if (local?.price) {
+      if (/^(free|free to play|бесплатно|darmowe|za darmo)$/i.test(local.price)) {
+        return tr("daily.free");
+      }
+      return local.price;
+    }
+
+    if (game.base_price !== null) {
+      return `$${(game.base_price / 100).toFixed(2)}`;
+    }
+
+    return game.price?.trim() || tr("daily.unknown");
   }
 
   function getYearLabel(game: GameDetails): string {
@@ -228,8 +324,9 @@
   function getTypeLabel(game: GameDetails): string {
     if (!game.game_type) return tr("daily.unknown");
 
-    return game.game_type.charAt(0).toUpperCase() +
-      game.game_type.slice(1);
+    return (
+      game.game_type.charAt(0).toUpperCase() + game.game_type.slice(1)
+    );
   }
 
   function getListLabel(values: string[]): string {
@@ -268,23 +365,15 @@
   }
 
   function getPriceStatus(guess: GameDetails): MatchStatus {
-    return puzzle
-      ? comparePrice(guess, puzzle.details)
-      : "unknown";
+    return puzzle ? comparePrice(guess, puzzle.details) : "unknown";
   }
 
   function getTypeStatus(guess: GameDetails): MatchStatus {
-    return compareText(
-      guess.game_type,
-      puzzle?.details.game_type ?? null
-    );
+    return compareText(guess.game_type, puzzle?.details.game_type ?? null);
   }
 
   function getGenreStatus(guess: GameDetails): MatchStatus {
-    return compareLists(
-      guess.genres,
-      puzzle?.details.genres ?? []
-    );
+    return compareLists(guess.genres, puzzle?.details.genres ?? []);
   }
 
   function getDeveloperStatus(guess: GameDetails): MatchStatus {
@@ -369,19 +458,13 @@
     };
   }
 
-  async function restoreGuesses(
-    savedDay: DailyDay
-  ): Promise<GuessEntry[]> {
+  async function restoreGuesses(savedDay: DailyDay): Promise<GuessEntry[]> {
     return Promise.all(
       savedDay.guesses.map(async (appId) => {
         try {
           return await getDailyGameDetails(appId);
         } catch (error) {
-          console.error(
-            `Failed to restore Daily guess ${appId}:`,
-            error
-          );
-
+          console.error(`Failed to restore Daily guess ${appId}:`, error);
           return createFallbackGame(appId);
         }
       })
@@ -422,6 +505,8 @@
       day = savedDay;
       guesses = restoredGuesses;
       stats = getDailyStats();
+
+      prefetchRegionalPrices(restoredGuesses.map((item) => item.app_id));
     } catch (error) {
       if (!active || requestId !== initRequestId) return;
       console.error("Failed to load PLAYLE Daily:", error);
@@ -493,10 +578,7 @@
       const details = await getDailyGameDetails(game.app_id);
       if (!active) return;
 
-      const updatedDay = saveDailyGuess(
-        puzzle.date,
-        game.app_id
-      );
+      const updatedDay = saveDailyGuess(puzzle.date, game.app_id);
 
       if (updatedDay.guesses.length === day.guesses.length) {
         return;
@@ -504,6 +586,7 @@
 
       guesses = [...guesses, details];
       day = updatedDay;
+      void loadRegionalPrice(game.app_id);
 
       if (game.app_id === puzzle.appId) {
         day = completeDaily(puzzle.date, true);
@@ -531,6 +614,26 @@
     void initialize();
   }
 
+  let initializedCurrencyEffect = false;
+
+  $effect(() => {
+    const _currentCurrency = $currency;
+    void _currentCurrency;
+
+    if (!initializedCurrencyEffect) {
+      initializedCurrencyEffect = true;
+      return;
+    }
+
+    priceCurrencyVersion++;
+    regionalPrices = {};
+    regionalPriceRequests.clear();
+
+    if (guesses.length > 0) {
+      prefetchRegionalPrices(guesses.map((item) => item.app_id));
+    }
+  });
+
   onMount(() => {
     active = true;
     domMaterial = document.documentElement.dataset.material;
@@ -549,8 +652,10 @@
       active = false;
       observer.disconnect();
       initRequestId++;
+      priceCurrencyVersion++;
       clearTimeout(searchTimeout);
       searchRequest++;
+      regionalPriceRequests.clear();
     };
   });
 </script>

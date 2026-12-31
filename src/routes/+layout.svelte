@@ -49,12 +49,25 @@
   let appVersion = $state("...");
   let activeSession = $state<Awaited<ReturnType<typeof getActiveSession>>>(null);
 
-  let sessionCheckInterval: ReturnType<typeof setInterval>;
+  let sessionCheckInterval: ReturnType<typeof setInterval> | undefined;
 
   let plasmaColors = $state(["#7657ff", "#287bff"]);
+  let isLightTheme = $state(false);
+
+  function resolveLightTheme(root: HTMLElement): boolean {
+    const themeName = root.dataset.theme ?? "";
+    if (themeName === "light" || themeName === "cherry") return true;
+    if (themeName === "system") {
+      return window.matchMedia("(prefers-color-scheme: light)").matches;
+    }
+    return false;
+  }
 
   function syncPlasmaColors() {
-    const styles = getComputedStyle(document.documentElement);
+    const root = document.documentElement;
+    const styles = getComputedStyle(root);
+
+    isLightTheme = resolveLightTheme(root);
 
     plasmaColors = [
       styles.getPropertyValue("--blob-primary").trim() || "#7657ff",
@@ -103,8 +116,10 @@
     });
 
     const systemTheme = window.matchMedia("(prefers-color-scheme: light)");
-
     systemTheme.addEventListener("change", syncPlasmaColors);
+
+    getConfig().then(setConfigState).catch(() => {});
+    getWishlist().then(setWishlistState).catch(() => {});
 
     async function loadVersion() {
       try {
@@ -120,15 +135,10 @@
     sessionCheckInterval = setInterval(checkActiveSession, 2000);
 
     return () => {
-      clearInterval(sessionCheckInterval);
+      if (sessionCheckInterval) clearInterval(sessionCheckInterval);
       themeObserver.disconnect();
       systemTheme.removeEventListener("change", syncPlasmaColors);
     };
-  });
-
-  $effect(() => {
-    getConfig().then(setConfigState).catch(() => {});
-    getWishlist().then(setWishlistState).catch(() => {});
   });
 
   const icons = {
@@ -154,17 +164,19 @@
 
 <div class="app">
   {#if $material === "liquid-glass"}
-   <div class="plasma-background">
+    <div class="plasma-background">
       <PlasmaWave
         colors={plasmaColors}
-        speed={0.45}
-        brightness={0.1}
-        glow={0.8}
-        core={0.5}
+        speed={0.8}
+        brightness={isLightTheme ? 0.56 : 0.15}
+        glow={isLightTheme ? 0.80 : 0.3}
+        core={0.22}
+        opacity={isLightTheme ? 0.8 : 0.42}
         quality={0.65}
         mouseInteraction={$interactiveBackground}
         thickness={0.3}
         intro={true}
+        lightMode={isLightTheme}
       />
     </div>
   {/if}

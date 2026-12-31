@@ -735,3 +735,89 @@
   backdrop-filter: blur(var(--playle-material-blur, 0px));
   -webkit-backdrop-filter: blur(var(--playle-material-blur, 0px));
 }
+
+.settings-glass-content {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+.settings-page .setting-card {
+  contain: layout paint;
+}
+
+.settings-page .theme-grid {
+  contain: layout style;
+}
+
+.settings-page .theme-option {
+  will-change: transform;
+}
+
+.settings-page.is-scrolling .theme-option,
+.settings-page.is-scrolling .material-option,
+.settings-page.is-scrolling .color-swatch {
+  pointer-events: none;
+}
+
+:root:not([data-material="liquid-glass"]) .glass-setting-surface {
+  background: color-mix(
+    in srgb,
+    var(--card-bg) var(--playle-material-opacity, 100%),
+    transparent
+  );
+  backdrop-filter: blur(var(--playle-material-blur, 0px));
+  -webkit-backdrop-filter: blur(var(--playle-material-blur, 0px));
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+:root:not([data-material="liquid-glass"]) .glass-setting-surface::before {
+  display: none;
+}
+
+:root[data-material="liquid-glass"] .glass-setting-surface {
+  background: color-mix(
+    in srgb,
+    var(--card-bg) calc(52% + var(--playle-material-intensity, 0.72) * 26%),
+    transparent
+  );
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 8px 32px rgba(0, 0, 0, 0.22);
+}
+
+:root[data-material="liquid-glass"] .glass-setting-surface:hover {
+  border-color: rgba(255, 255, 255, 0.19);
+}
+
+:root[data-material="liquid-glass"] .glass-setting-surface p,
+:root[data-material="liquid-glass"] .glass-setting-surface small,
+:root[data-material="liquid-glass"] .glass-setting-surface .field-hint,
+:root[data-material="liquid-glass"] .glass-setting-surface .theme-description,
+:root[data-material="liquid-glass"] .glass-setting-surface .toggle-detail,
+:root[data-material="liquid-glass"] .glass-setting-surface .inline-hint {
+  color: color-mix(in srgb, var(--text-primary) 76%, var(--text-muted, #9ca3af));
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="light"][data-material="liquid-glass"] .glass-setting-surface p,
+:root[data-theme="light"][data-material="liquid-glass"] .glass-setting-surface small,
+:root[data-theme="light"][data-material="liquid-glass"] .glass-setting-surface .field-hint,
+:root[data-theme="light"][data-material="liquid-glass"] .glass-setting-surface .theme-description,
+:root[data-theme="light"][data-material="liquid-glass"] .glass-setting-surface .toggle-detail,
+:root[data-theme="light"][data-material="liquid-glass"] .glass-setting-surface .inline-hint,
+:root[data-theme="cherry"][data-material="liquid-glass"] .glass-setting-surface p,
+:root[data-theme="cherry"][data-material="liquid-glass"] .glass-setting-surface small,
+:root[data-theme="cherry"][data-material="liquid-glass"] .glass-setting-surface .field-hint,
+:root[data-theme="cherry"][data-material="liquid-glass"] .glass-setting-surface .theme-description,
+:root[data-theme="cherry"][data-material="liquid-glass"] .glass-setting-surface .toggle-detail,
+:root[data-theme="cherry"][data-material="liquid-glass"] .glass-setting-surface .inline-hint {
+  text-shadow: none;
+}
