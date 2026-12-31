@@ -9,19 +9,19 @@ Built with **Tauri 2, Rust and Svelte 5**, PLAYLE combines native desktop functi
 ## Screenshots
 
 ### PLAYLE Daily
-![PLAYLE Daily](dailymode.png)
+![PLAYLE Daily](assets/dailymode.png)
 
 ### Customization
-![PLAYLE Customization](playlecustomizationgimmick.png)
+![PLAYLE Customization](assets/playlecustomizationgimmick.png)
 
 ### Game Library
-![PLAYLE Library](playlelib.png)
+![PLAYLE Library](assets/playlelib.png)
 
 ### PLAYLE Wave
-![PLAYLE Wave](playlewave.png)
+![PLAYLE Wave](assets/playlewave.png)
 
 ### Fortune Wheel
-![PLAYLE Fortune Wheel](playlewheel.png)
+![PLAYLE Fortune Wheel](assets/playlewheel.png)
 
 ## Features
 
