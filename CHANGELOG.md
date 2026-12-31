@@ -2,14 +2,25 @@
 
 All notable changes to **PLAYLE** will be documented in this file.
 
-## [0.4.2] - 2026-12-30
-
+## [0.4.3] - 2026-12-31
 
 ### Added
-- Improved DLC filtering in the game library.
+- Introduced Liquid Glass 2.0 UI material.
+- Added an improved glass rendering system for interface surfaces.
+- Expanded interface customization with refined material controls.
+
+### Changed
+- Refined the global UI material system.
+- Improved visual consistency across application components.
+- Enhanced integration between Liquid Glass and PLAYLE themes.
+- Improved background and interface layer composition.
 
 ### Fixed
-- Fixed Steam Store browser positioning and overflow issues.
-- Improved browser alignment and spacing.
-- Added a synchronized browser frame matching the WebView bounds.
-- Refined browser frame styling to better fit PLAYLE's UI materials.
+- Fixed visual layering and transparency issues.
+- Improved text and UI element visibility over animated backgrounds.
+- Fixed several layout and styling inconsistencies.
+
+### Notes
+- The Liquid Glass Overhaul is currently in beta.
+- Performance overhead is currently high and may affect application responsiveness.
+- Enable it at your own risk. It is recommended for experimentation rather than everyday use.

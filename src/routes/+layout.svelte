@@ -175,7 +175,7 @@
         containerClass="sidebar-glass-layer"
         radius={22}
         border={0.055}
-        dim={0}
+        dim={0.045}
         aberration={30}
         frost={0.025}
         blur={3}

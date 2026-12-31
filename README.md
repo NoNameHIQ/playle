@@ -1,96 +1,182 @@
 # PLAYLE
 
-A desktop app for managing your gaming library, discovering games and keeping track of what you play.
+**Your Game Companion.**
 
-PLAYLE brings your Steam library and game discovery tools into one place, with a lightweight desktop interface built using Tauri.
+PLAYLE is a desktop companion for your Steam library. Discover games, manage your collection, track your gaming sessions and customize your entire experience — all in one lightweight application.
+
+Built with **Tauri 2, Rust and Svelte 5**, PLAYLE combines native desktop functionality with a modern, customizable interface.
+
+## Screenshots
+
+### PLAYLE Daily
+![PLAYLE Daily](dailymode.png)
+
+### Customization
+![PLAYLE Customization](playlecustomizationgimmick.png)
+
+### Game Library
+![PLAYLE Library](playlelib.png)
+
+### PLAYLE Wave
+![PLAYLE Wave](playlewave.png)
+
+### Fortune Wheel
+![PLAYLE Fortune Wheel](playlewheel.png)
 
 ## Features
 
-- **Library** — browse your Steam games, playtime and recently played titles.
-- **Game discovery** — search games, explore top sellers and view game details.
-- **Arcade** — a random game picker for when you can't decide what to play.
-- **Achievements** — view achievement progress for supported games.
-- **Wishlist** — keep track of games you want to play.
-- **Themes** — customize the interface with different themes and accent colors.
-- **Localization** — English, Polish and Russian languages.
-- **Game launching** — launch installed Steam games directly from the app.
+### Game Library
+- Browse your Steam game collection.
+- Track playtime and recently played games.
+- Detect locally installed Steam games.
+- Filter, sort and search your library.
+- Manage favorite games and view DLC.
+
+### Discover
+- Search the Steam game catalog.
+- Explore popular games and top sellers.
+- View game details.
+- Browse the Steam Store directly inside PLAYLE.
+
+### My Wave
+- Discover games based on your Steam profile.
+- Explore personalized game recommendations.
+- Separate recommendations for your installed games and overall library.
+
+### Arcade
+- **Fortune Wheel** — randomly pick a game from your collection.
+- Launch installed games or open installation options for games you haven't installed.
+
+### PLAYLE Daily
+- A daily game-guessing experience.
+- Test your knowledge of games through daily challenges.
+
+### Gaming Features
+- Steam achievement tracking.
+- Wishlist management.
+- Live Session tracking for games launched through PLAYLE.
+- Direct launching of installed Steam games.
+
+### Customization
+- Multiple built-in themes.
+- Custom accent colors.
+- Different interface materials:
+  - Liquid Glass
+  - Acrylic
+  - Solid
+  - Glow
+- Animated Plasma Wave background.
+- Adjustable material appearance.
+- English, Polish and Russian localization.
+
+## Platforms
+
+PLAYLE supports:
+
+- **Windows** — desktop builds.
+- **Linux** — desktop builds.
+
+Linux builds have been tested on Ubuntu 26.04 and Arch Linux.
 
 ## Releases
 
-### [0.4.1 - newest release](https://github.com/nonamehiq/playle/releases/v0.4.1)
-- Linux support on top of Windows (Tested on: Ubuntu 26.04, Arch 30.12.2026)
-- Added polish language option
-- Daily gamemode added
+**Current development version: 0.4.3**
 
-To get a fully working executable see [releases page](https://github.com/nonamehiq/playle/releases)
+Download available builds and installers from the [GitHub Releases](https://github.com/NoNameHIQ/playle/releases) page.
 
-## Tech stack
+For development changes and version history, see [CHANGELOG.md](CHANGELOG.md).
 
-- **Tauri 2** — desktop framework
-- **Rust** — native functionality and Steam integration
-- **SvelteKit** — frontend
-- **TypeScript** — frontend logic
-- **FastAPI** — backend API
-- **Steam Web API** — game and profile data
+## Tech Stack
 
-## Development
+| Technology | Purpose |
+|---|---|
+| Tauri 2 | Desktop application framework |
+| Rust | Native functionality and Steam integration |
+| Svelte 5 | Frontend framework |
+| SvelteKit | Application structure |
+| TypeScript | Frontend logic and type safety |
+| FastAPI | Backend API |
+| Steam Web API | Steam profile and game data |
+
+## Getting Started
 
 ### Requirements
 
-- Node.js
-- Rust
-- Tauri 2 prerequisites
+- Node.js 22+
+- Rust stable
+- npm
+- Tauri 2 platform prerequisites
 
-### Setup
+For Linux, install the required Tauri system dependencies for your distribution.
+
+### Installation
+
+Clone the repository:
 
 ```bash
-git clone https://github.com/nonamehiq/playle.git
+git clone https://github.com/NoNameHIQ/playle.git
 cd playle
-npm install
 ```
 
-Run the development version:
+Install dependencies:
+
+```bash
+npm ci
+```
+
+### Development
+
+Start the application in development mode:
 
 ```bash
 npm run tauri dev
 ```
 
-Build the application:
+### Production Build
+
+Build the desktop application:
 
 ```bash
 npm run tauri build
 ```
 
-Build files are generated in:
+Build artifacts are generated in:
 
 ```text
 src-tauri/target/release/bundle/
 ```
 
-## Steam configuration
+## Steam Configuration
 
-PLAYLE uses your SteamID64 to retrieve your library and playtime.
+PLAYLE uses your **SteamID64** to retrieve your Steam library and playtime.
 
-You can configure it in **Settings**.
+You can configure your Steam details in **Settings**.
 
-A personal Steam Web API key is optional. The application can use the PLAYLE API service instead.
+A personal Steam Web API key is optional. PLAYLE can use its shared API service instead.
+
+Local Steam game detection is available independently of Steam account configuration, while full library access requires a SteamID64.
 
 ## Roadmap
 
-- [x] Steam library
+- [x] Steam library integration
 - [x] Local game detection
 - [x] Game launching
 - [x] Playtime tracking
-- [x] Game search and discovery
+- [x] Game discovery
 - [x] Achievement tracking
 - [x] Wishlist
-- [x] Themes and accent colors
-- [x] Localization
-- [x] Arcade game picker
-- [x] Improved Linux support
+- [x] My Wave recommendations
+- [x] Fortune Wheel
+- [x] PLAYLE Daily
+- [x] Themes and accent customization
+- [x] Custom UI materials
+- [x] Animated background effects
+- [x] Live Session tracking
+- [x] Windows support
+- [x] Linux support
 - [ ] Additional platform integrations
 - [ ] More recommendation features
 
 ## License
 
-MIT License. See [LICENSE](LICENSE).
+PLAYLE is released under the [MIT License](LICENSE).
