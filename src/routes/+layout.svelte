@@ -1,6 +1,7 @@
 <script lang="ts">
   import PlasmaWave from "$lib/uix/PlasmaWave.svelte";
   import LiquidGlass from "$lib/uix/LiquidGlass.svelte";
+  import Titlebar from "$lib/components/Titlebar.svelte";
 
   import { onMount } from "svelte";
   import { page } from "$app/stores";
@@ -180,164 +181,193 @@
 </script>
 
 <div class="app">
-  {#if $material === "liquid-glass"}
-    <div class="plasma-background">
-      <PlasmaWave
-        colors={plasmaColors}
-        speed={0.8}
-        brightness={isLightTheme ? 0.56 : 0.3}
-        glow={isLightTheme ? 0.80 : 0.5}
-        core={0.22}
-        opacity={isLightTheme ? 0.8 : 0.42}
-        quality={0.65}
-        mouseInteraction={$interactiveBackground}
-        thickness={0.3}
-        intro={true}
-        lightMode={isLightTheme}
-      />
-    </div>
-  {/if}
+  <div class="app-root">
+    <Titlebar />
 
-  <aside class="sidebar">
-    {#if $material === "liquid-glass"}
-      <LiquidGlass
-        containerClass="sidebar-glass-layer"
-        radius={22}
-        border={0.055}
-        dim={0.045}
-        aberration={30}
-        frost={0.025}
-        blur={3}
-        scale={-95}
-        rOffset={-4}
-        gOffset={0}
-        bOffset={6}
-      />
-    {/if}
-
-    <div class="sidebar-content">
-      <div class="logo">
-        <div class="logo-mark">
-          <span class="play-icon">▶</span>
+    <div class="app-shell">
+      {#if $material === "liquid-glass"}
+        <div class="plasma-background">
+          <PlasmaWave
+            colors={plasmaColors}
+            speed={0.8}
+            brightness={isLightTheme ? 0.56 : 0.3}
+            glow={isLightTheme ? 0.80 : 0.5}
+            core={0.22}
+            opacity={isLightTheme ? 0.8 : 0.42}
+            quality={0.65}
+            mouseInteraction={$interactiveBackground}
+            thickness={0.3}
+            intro={true}
+            lightMode={isLightTheme}
+          />
         </div>
+      {/if}
 
-        <div class="logo-info label">
-          <span class="logo-title">PLAYLE</span>
-          <span class="logo-subtitle">YOUR GAME COMPANION</span>
+      <aside class="sidebar">
+        {#if $material === "liquid-glass"}
+          <LiquidGlass
+            containerClass="sidebar-glass-layer"
+            radius={22}
+            border={0.055}
+            dim={0.045}
+            aberration={30}
+            frost={0.025}
+            blur={3}
+            scale={-95}
+            rOffset={-4}
+            gOffset={0}
+            bOffset={6}
+          />
+        {/if}
+
+        <div class="sidebar-content">
+          <div class="logo">
+            <div class="logo-mark">
+              <span class="play-icon">▶</span>
+            </div>
+
+            <div class="logo-info label">
+              <span class="logo-title">PLAYLE</span>
+              <span class="logo-subtitle">YOUR GAME COMPANION</span>
+            </div>
+          </div>
+
+          <div class="nav-caption label">
+            {t("nav.menu", $language)}
+          </div>
+
+          <nav>
+            {#each nav as item}
+              {#if item.href === "/settings" && activeSession}
+                <a
+                  href="/session"
+                  title={`${activeSession.gameName} · ${formatSessionTime(activeSession.elapsedSeconds)}`}
+                  class={{
+                    "nav-item": true,
+                    "session-nav": true,
+                    active: $page.url.pathname === "/session"
+                  }}
+                >
+                  <div class="session-game-cover">
+                    <img
+                      src={getCover(activeSession)}
+                      alt=""
+                      onerror={hideSessionImage}
+                    />
+
+                    <span class="session-cover-fallback">▶</span>
+                  </div>
+
+                  <div class="session-game-info label">
+                    <span class="session-game-name">
+                      {activeSession.gameName}
+                    </span>
+
+                    <span class="session-game-meta">
+                      <span class="session-live-dot"></span>
+                      <span>LIVE</span>
+
+                      <span class="session-time">
+                        {formatSessionTime(activeSession.elapsedSeconds)}
+                      </span>
+                    </span>
+                  </div>
+                </a>
+              {/if}
+
+              <a
+                href={item.href}
+                title={t(item.key, $language)}
+                class={{
+                  "nav-item": true,
+                  active: $page.url.pathname === item.href,
+                  bottom: item.href === "/settings"
+                }}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={item.icon} />
+                </svg>
+
+                <span class="label">
+                  {t(item.key, $language)}
+                </span>
+              </a>
+            {/each}
+          </nav>
+
+          <div class="sidebar-footer">
+            <div class="version label">PLAYLE DESKTOP</div>
+            <div class="version-number label">{appVersion}</div>
+          </div>
         </div>
-      </div>
+      </aside>
 
-      <div class="nav-caption label">
-        {t("nav.menu", $language)}
-      </div>
+      {#if $steamBrowserOpen}
+        <div class="steam-toolbar">
+          <div class="browser-controls">
+            <button onclick={backSteamBrowser} title="Back">←</button>
+            <button onclick={forwardSteamBrowser} title="Forward">→</button>
+            <button onclick={reloadSteamBrowser} title="Reload">↻</button>
+          </div>
 
-      <nav>
-        {#each nav as item}
-          {#if item.href === "/settings" && activeSession}
-            <a
-              href="/session"
-              title={`${activeSession.gameName} · ${formatSessionTime(activeSession.elapsedSeconds)}`}
-              class={{
-                "nav-item": true,
-                "session-nav": true,
-                active: $page.url.pathname === "/session"
-              }}
-            >
-              <div class="session-game-cover">
-                <img
-                  src={getCover(activeSession)}
-                  alt=""
-                  onerror={hideSessionImage}
-                />
+          <div class="browser-address">
+            <span>🔒</span>
+            store.steampowered.com
+          </div>
 
-                <span class="session-cover-fallback">▶</span>
-              </div>
-
-              <div class="session-game-info label">
-                <span class="session-game-name">
-                  {activeSession.gameName}
-                </span>
-
-                <span class="session-game-meta">
-                  <span class="session-live-dot"></span>
-                  <span>LIVE</span>
-
-                  <span class="session-time">
-                    {formatSessionTime(activeSession.elapsedSeconds)}
-                  </span>
-                </span>
-              </div>
-            </a>
-          {/if}
-
-          <a
-            href={item.href}
-            title={t(item.key, $language)}
-            class={{
-              "nav-item": true,
-              active: $page.url.pathname === item.href,
-              bottom: item.href === "/settings"
-            }}
+          <button
+            class="browser-close"
+            onclick={closeSteamBrowser}
+            title="Close Steam Store"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d={item.icon} />
-            </svg>
+            ✕
+          </button>
+        </div>
+      {/if}
 
-            <span class="label">
-              {t(item.key, $language)}
-            </span>
-          </a>
-        {/each}
-      </nav>
+      {#if $steamBrowserOpen && $steamBrowserFrameBounds}
+        <div
+          class="steam-browser-frame"
+          style:left={`${$steamBrowserFrameBounds.x}px`}
+          style:top={`${$steamBrowserFrameBounds.y}px`}
+          style:width={`${$steamBrowserFrameBounds.width}px`}
+          style:height={`${$steamBrowserFrameBounds.height}px`}
+        ></div>
+      {/if}
 
-      <div class="sidebar-footer">
-        <div class="version label">PLAYLE DESKTOP</div>
-        <div class="version-number label">{appVersion}</div>
-      </div>
+      <main class="content">
+        <div class="inner">
+          {@render children()}
+        </div>
+      </main>
     </div>
-  </aside>
-
-  {#if $steamBrowserOpen}
-    <div class="steam-toolbar">
-      <div class="browser-controls">
-        <button onclick={backSteamBrowser} title="Back">←</button>
-        <button onclick={forwardSteamBrowser} title="Forward">→</button>
-        <button onclick={reloadSteamBrowser} title="Reload">↻</button>
-      </div>
-
-      <div class="browser-address">
-        <span>🔒</span>
-        store.steampowered.com
-      </div>
-
-      <button
-        class="browser-close"
-        onclick={closeSteamBrowser}
-        title="Close Steam Store"
-      >
-        ✕
-      </button>
-    </div>
-  {/if}
-
-  {#if $steamBrowserOpen && $steamBrowserFrameBounds}
-    <div
-      class="steam-browser-frame"
-      style:left={`${$steamBrowserFrameBounds.x}px`}
-      style:top={`${$steamBrowserFrameBounds.y}px`}
-      style:width={`${$steamBrowserFrameBounds.width}px`}
-      style:height={`${$steamBrowserFrameBounds.height}px`}
-    ></div>
-  {/if}
-
-  <main class="content">
-    <div class="inner">
-      {@render children()}
-    </div>
-  </main>
+  </div>
 </div>
 
 <style>
+   .app {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .app-root {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .app-shell {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
   :global(.app .sidebar > .sidebar-glass-layer) {
     position: absolute;
     inset: 0;
