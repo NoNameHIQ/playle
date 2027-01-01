@@ -9,9 +9,11 @@ use sysinfo::{ProcessesToUpdate, System};
 const CHECK_INTERVAL: Duration = Duration::from_secs(1);
 const STEAM_LAUNCH_TIMEOUT: Duration = Duration::from_secs(15);
 const RIOT_LAUNCH_TIMEOUT: Duration = Duration::from_secs(35);
+const EPIC_LAUNCH_TIMEOUT: Duration = Duration::from_secs(90);
 
 const RIOT_PLATFORM: &str = "riot";
 const STEAM_PLATFORM: &str = "steam";
+const EPIC_PLATFORM: &str = "epic";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -271,6 +273,63 @@ impl SessionManager {
         Ok(())
     }
 
+    // Epic session tracking
+
+    pub fn start_epic(
+        &self,
+        game_id: String,
+        game_name: String,
+        game_dir: PathBuf,
+    ) -> Result<(), String> {
+        let game_dir = game_dir
+            .canonicalize()
+            .map_err(|e| format!("Failed to resolve game directory: {e}"))?;
+
+        if !game_dir.is_dir() {
+            return Err("Game installation directory does not exist".into());
+        }
+
+        let launch_requested_at = now();
+
+        {
+            let mut state = self.state.lock().map_err(|e| e.to_string())?;
+
+            if !state.enabled {
+                return Ok(());
+            }
+
+            if state.active.is_some() {
+                return Err("A game session is already active".into());
+            }
+
+            state.active = Some(ActiveSession {
+                app_id: 0,
+                game_id: game_id.clone(),
+                platform: EPIC_PLATFORM.to_string(),
+                game_name,
+                started_at: None,
+                detected: false,
+                elapsed_seconds: 0,
+                launch_requested_at,
+            });
+        }
+
+        let state = Arc::clone(&self.state);
+        let history_path = self.history_path.clone();
+
+        thread::spawn(move || {
+            monitor_epic_session(
+                state,
+                history_path,
+                game_id,
+                launch_requested_at,
+                game_dir,
+            );
+        });
+
+        Ok(())
+    }
+
     pub fn get_active(&self) -> Result<Option<ActiveSession>, String> {
         let state = self.state.lock().map_err(|e| e.to_string())?;
 
@@ -369,6 +428,92 @@ fn monitor_steam_session(
             &state,
             STEAM_PLATFORM,
             &app_id.to_string(),
+            launch_requested_at,
+            detected_at,
+        ) {
+            return;
+        }
+
+        thread::sleep(CHECK_INTERVAL);
+    }
+}
+
+fn monitor_epic_session(
+    state: Arc<Mutex<SessionState>>,
+    history_path: PathBuf,
+    game_id: String,
+    launch_requested_at: u64,
+    game_dir: PathBuf,
+) {
+    let mut system = System::new();
+    let launch_deadline = std::time::Instant::now() + EPIC_LAUNCH_TIMEOUT;
+    let mut detected_at: Option<u64> = None;
+
+    loop {
+        {
+            let Ok(state) = state.lock() else {
+                return;
+            };
+
+            if !state.enabled
+                || !state.active.as_ref().is_some_and(|session| {
+                    session.platform == EPIC_PLATFORM
+                        && session.game_id == game_id
+                        && session.launch_requested_at == launch_requested_at
+                })
+            {
+                return;
+            }
+        }
+
+        system.refresh_processes(ProcessesToUpdate::All, true);
+
+        let game_running = system.processes().values().any(|process| {
+            let Some(exe) = process.exe() else {
+                return false;
+            };
+
+            let Ok(exe_path) = exe.canonicalize() else {
+                return false;
+            };
+
+            exe_path.starts_with(&game_dir)
+        });
+
+        if game_running && detected_at.is_none() {
+            detected_at = Some(now());
+        }
+
+        if detected_at.is_none()
+            && std::time::Instant::now() >= launch_deadline
+        {
+            clear_pending_session(
+                &state,
+                EPIC_PLATFORM,
+                &game_id,
+                launch_requested_at,
+            );
+            return;
+        }
+
+        if let Some(actual_start) = detected_at {
+            if !game_running {
+                finish_session(
+                    &state,
+                    &history_path,
+                    EPIC_PLATFORM,
+                    &game_id,
+                    launch_requested_at,
+                    actual_start,
+                );
+                return;
+            }
+        }
+
+        if !update_active_session(
+            &state,
+            EPIC_PLATFORM,
+            &game_id,
             launch_requested_at,
             detected_at,
         ) {

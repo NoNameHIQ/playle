@@ -1,6 +1,5 @@
-
 use std::path::PathBuf;
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 /// Detects Steam installation on Linux.
 pub fn detect_steam_path() -> Option<PathBuf> {
@@ -12,7 +11,9 @@ pub fn detect_steam_path() -> Option<PathBuf> {
 
 /// Reads Steam path from STEAM_DIR environment variable.
 fn steam_env_path() -> Option<PathBuf> {
-    std::env::var_os("STEAM_DIR").map(PathBuf::from)
+    std::env::var_os("STEAM_DIR")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
 }
 
 /// Returns common Steam installation paths.
@@ -39,14 +40,37 @@ fn default_steam_paths() -> Vec<PathBuf> {
 pub fn launch_game(app_id: u32) -> Result<(), String> {
     let url = format!("steam://rungameid/{app_id}");
 
-    Command::new("xdg-open")
+    let child = Command::new("xdg-open")
         .arg(&url)
-        .spawn()
-        .map_err(|error| {
-            format!(
-                "Failed to launch Steam game. Make sure Steam and xdg-open are installed: {error}"
-            )
-        })?;
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
 
-    Ok(())
+    match child {
+        Ok(mut handle) => {
+            std::thread::spawn(move || {
+                let _ = handle.wait();
+            });
+            Ok(())
+        }
+        Err(xdg_err) => {
+            Command::new("flatpak")
+                .args(["run", "com.valvesoftware.Steam", &url])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .map(|mut handle| {
+                    std::thread::spawn(move || {
+                        let _ = handle.wait();
+                    });
+                })
+                .map_err(|flatpak_err| {
+                    format!(
+                        "Failed to launch Steam game via xdg-open ({xdg_err}) and flatpak ({flatpak_err})"
+                    )
+                })
+        }
+    }
 }

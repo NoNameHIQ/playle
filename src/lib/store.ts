@@ -14,24 +14,43 @@ export const CURRENCY_COUNTRY_CODES: Record<Currency, string> = {
   EUR: "de",
   USD: "us",
   GBP: "gb",
-  BYN: "by",
+  BYN: "by"
 };
 
+const STORAGE_KEYS = {
+  language: "playle-language",
+  currency: "playle-currency",
+  theme: "playle-theme",
+  material: "playle-material",
+  interactiveBackground: "playle-interactive-background",
+  accent: "playle-accent"
+} as const;
+
+function readStorage(key: string): string | null {
+  if (typeof localStorage === "undefined") return null;
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: string, value: string): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage quota/privacy errors
+  }
+}
+
 function getSavedLanguage(): Language {
-  if (typeof localStorage === "undefined") return DEFAULT_LANGUAGE;
-
-  const saved = localStorage.getItem("playle-language");
-
-  return saved === "ru" || saved === "en" || saved === "pl"
-    ? saved
-    : DEFAULT_LANGUAGE;
+  const saved = readStorage(STORAGE_KEYS.language);
+  return saved === "ru" || saved === "en" || saved === "pl" ? saved : DEFAULT_LANGUAGE;
 }
 
 function getSavedCurrency(): Currency {
-  if (typeof localStorage === "undefined") return DEFAULT_CURRENCY;
-
-  const saved = localStorage.getItem("playle-currency");
-
+  const saved = readStorage(STORAGE_KEYS.currency);
   return saved === "PLN" ||
     saved === "EUR" ||
     saved === "USD" ||
@@ -43,6 +62,10 @@ function getSavedCurrency(): Currency {
 
 export const language = writable<Language>(DEFAULT_LANGUAGE);
 export const currency = writable<Currency>(DEFAULT_CURRENCY);
+
+export const configStore = writable<PlayleConfig | null>(null);
+export const wishlistStore = writable<WishlistEntry[]>([]);
+export const wishlistLoaded = writable<boolean>(false);
 
 let _config: PlayleConfig | null = null;
 let _wishlist: WishlistEntry[] = [];
@@ -77,12 +100,7 @@ export type Theme =
   | "cobalt-sand"
   | "system";
 
-export type Material =
-  | "default"
-  | "liquid-glass"
-  | "acrylic"
-  | "solid"
-  | "glow";
+export type Material = "default" | "liquid-glass" | "acrylic" | "solid" | "glow";
 
 const DEFAULT_THEME: Theme = "dark";
 const DEFAULT_MATERIAL: Material = "default";
@@ -90,7 +108,7 @@ const DEFAULT_MATERIAL: Material = "default";
 export const theme = writable<Theme>(DEFAULT_THEME);
 export const material = writable<Material>(DEFAULT_MATERIAL);
 
-const validThemes: Theme[] = [
+const VALID_THEMES = new Set<Theme>([
   "dark",
   "light",
   "cherry",
@@ -117,82 +135,81 @@ const validThemes: Theme[] = [
   "copper-dusk",
   "jade-noir",
   "cobalt-sand",
-  "system",
-];
+  "system"
+]);
 
-const validMaterials: Material[] = [
+const VALID_MATERIALS = new Set<Material>([
   "default",
   "liquid-glass",
   "acrylic",
   "solid",
-  "glow",
-];
+  "glow"
+]);
 
-export function initTheme() {
-  if (typeof localStorage === "undefined") return;
+let systemThemeMedia: MediaQueryList | null = null;
+let systemThemeListener: ((e: MediaQueryListEvent) => void) | null = null;
 
-  const saved = localStorage.getItem("playle-theme");
+function detachSystemThemeListener(): void {
+  if (systemThemeMedia && systemThemeListener) {
+    systemThemeMedia.removeEventListener("change", systemThemeListener);
+  }
+  systemThemeMedia = null;
+  systemThemeListener = null;
+}
 
-  const value = validThemes.includes(saved as Theme)
-    ? (saved as Theme)
-    : DEFAULT_THEME;
+function applySystemTheme(): void {
+  if (typeof window === "undefined" || typeof document === "undefined") return;
 
-  theme.set(value);
+  detachSystemThemeListener();
+  const media = window.matchMedia("(prefers-color-scheme: light)");
+  const apply = (matchesLight: boolean) => {
+    document.documentElement.dataset.theme = matchesLight ? "light" : "dark";
+  };
+
+  apply(media.matches);
+  systemThemeMedia = media;
+  systemThemeListener = (event) => apply(event.matches);
+  media.addEventListener("change", systemThemeListener);
+}
+
+function applyThemeDom(value: Theme): void {
+  if (typeof document === "undefined") return;
   document.documentElement.dataset.theme = value;
 
   if (value === "system") {
     applySystemTheme();
+  } else {
+    detachSystemThemeListener();
   }
 }
 
-export function setTheme(value: Theme) {
+export function initTheme(): void {
+  const saved = readStorage(STORAGE_KEYS.theme) as Theme | null;
+  const value = saved && VALID_THEMES.has(saved) ? saved : DEFAULT_THEME;
+
   theme.set(value);
+  applyThemeDom(value);
+}
 
-  if (typeof localStorage !== "undefined") {
-    localStorage.setItem("playle-theme", value);
-  }
+export function setTheme(value: Theme): void {
+  theme.set(value);
+  writeStorage(STORAGE_KEYS.theme, value);
+  applyThemeDom(value);
+}
 
+export function initMaterial(): void {
+  const saved = readStorage(STORAGE_KEYS.material) as Material | null;
+  const value = saved && VALID_MATERIALS.has(saved) ? saved : DEFAULT_MATERIAL;
+
+  material.set(value);
   if (typeof document !== "undefined") {
-    document.documentElement.dataset.theme = value;
-
-    if (value === "system") {
-      applySystemTheme();
-    }
+    document.documentElement.dataset.material = value;
   }
 }
 
-function applySystemTheme() {
-  if (typeof window === "undefined") return;
-
-  const prefersLight = window.matchMedia(
-    "(prefers-color-scheme: light)"
-  ).matches;
-
-  document.documentElement.dataset.theme = prefersLight
-    ? "light"
-    : "dark";
-}
-
-export function initMaterial() {
-  if (typeof localStorage === "undefined") return;
-
-  const saved = localStorage.getItem("playle-material");
-
-  const value = validMaterials.includes(saved as Material)
-    ? (saved as Material)
-    : DEFAULT_MATERIAL;
-
+export function setMaterial(value: Material): void {
   material.set(value);
-  document.documentElement.dataset.material = value;
-}
-
-export function setMaterial(value: Material) {
-  material.set(value);
-
-  if (typeof localStorage !== "undefined") {
-    localStorage.setItem("playle-material", value);
-  }
-
+  writeStorage(STORAGE_KEYS.material, value);
   if (typeof document !== "undefined") {
     document.documentElement.dataset.material = value;
   }
@@ -200,103 +217,95 @@ export function setMaterial(value: Material) {
 
 const DEFAULT_INTERACTIVE_BACKGROUND = true;
 
-export const interactiveBackground = writable<boolean>(
-  DEFAULT_INTERACTIVE_BACKGROUND
-);
+export const interactiveBackground = writable<boolean>(DEFAULT_INTERACTIVE_BACKGROUND);
+export const panoramaActive = writable<boolean>(false);
 
-export function initInteractiveBackground() {
-  if (typeof localStorage === "undefined") return;
-
-  const saved = localStorage.getItem("playle-interactive-background");
-
-  interactiveBackground.set(
-    saved === null ? DEFAULT_INTERACTIVE_BACKGROUND : saved === "true"
-  );
+export function initInteractiveBackground(): void {
+  const saved = readStorage(STORAGE_KEYS.interactiveBackground);
+  interactiveBackground.set(saved === null ? DEFAULT_INTERACTIVE_BACKGROUND : saved === "true");
 }
 
-export function setInteractiveBackground(value: boolean) {
+export function setInteractiveBackground(value: boolean): void {
   interactiveBackground.set(value);
+  writeStorage(STORAGE_KEYS.interactiveBackground, String(value));
+}
 
-  if (typeof localStorage !== "undefined") {
-    localStorage.setItem("playle-interactive-background", String(value));
+export function setPanoramaMode(active: boolean): void {
+  panoramaActive.set(active);
+  if (typeof document !== "undefined") {
+    document.documentElement.dataset.panorama = active ? "true" : "false";
   }
 }
 
-export function initLanguage() {
+export function initLanguage(): void {
   language.set(getSavedLanguage());
 }
 
-export function setLanguage(value: Language) {
+export function setLanguage(value: Language): void {
   language.set(value);
-
-  if (typeof localStorage !== "undefined") {
-    localStorage.setItem("playle-language", value);
-  }
+  writeStorage(STORAGE_KEYS.language, value);
 }
 
-export function initCurrency() {
+export function initCurrency(): void {
   currency.set(getSavedCurrency());
 }
 
-export function setCurrency(value: Currency) {
+export function setCurrency(value: Currency): void {
   currency.set(value);
-
-  if (typeof localStorage !== "undefined") {
-    localStorage.setItem("playle-currency", value);
-  }
+  writeStorage(STORAGE_KEYS.currency, value);
 }
 
 export function getCurrencyCountryCode(value: Currency): string {
   return CURRENCY_COUNTRY_CODES[value];
 }
 
-export function getConfigState() {
+export function getConfigState(): PlayleConfig | null {
   return _config;
 }
 
-export function setConfigState(c: PlayleConfig | null) {
+export function setConfigState(c: PlayleConfig | null): void {
   _config = c;
+  configStore.set(c);
 }
 
-export function getWishlistState() {
+export function getWishlistState(): WishlistEntry[] {
   return _wishlist;
 }
 
-export function setWishlistState(w: WishlistEntry[]) {
+export function setWishlistState(w: WishlistEntry[]): void {
   _wishlist = w;
   _wishlistLoaded = true;
+  wishlistStore.set(w);
+  wishlistLoaded.set(true);
 }
 
-export function isWishlistLoaded() {
+export function isWishlistLoaded(): boolean {
   return _wishlistLoaded;
 }
 
 function lighten(hex: string, amount: number): string {
   const clean = hex.replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return hex;
 
-  const r = parseInt(clean.substring(0, 2), 16);
-  const g = parseInt(clean.substring(2, 4), 16);
-  const b = parseInt(clean.substring(4, 6), 16);
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
 
   const adjust = (value: number) =>
-    Math.min(255, Math.round(value + (255 - value) * amount / 100))
+    Math.min(255, Math.round(value + ((255 - value) * amount) / 100))
       .toString(16)
       .padStart(2, "0");
 
   return `#${adjust(r)}${adjust(g)}${adjust(b)}`;
 }
 
-export function initAccent() {
-  if (typeof localStorage === "undefined") return;
+export function initAccent(): void {
+  if (typeof document === "undefined") return;
 
-  const savedAccent = localStorage.getItem("playle-accent");
-
-  if (!savedAccent || !/^#[0-9a-fA-F]{6}$/.test(savedAccent)) {
-    return;
-  }
+  const savedAccent = readStorage(STORAGE_KEYS.accent);
+  if (!savedAccent || !/^#[0-9a-fA-F]{6}$/.test(savedAccent)) return;
 
   const root = document.documentElement;
-
   root.style.setProperty("--accent", savedAccent);
   root.style.setProperty("--accent-hover", lighten(savedAccent, 15));
   root.style.setProperty("--accent-soft", `${savedAccent}26`);

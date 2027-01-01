@@ -807,17 +807,11 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
-:root[data-theme="light"][data-material="liquid-glass"] .glass-setting-surface p,
-:root[data-theme="light"][data-material="liquid-glass"] .glass-setting-surface small,
-:root[data-theme="light"][data-material="liquid-glass"] .glass-setting-surface .field-hint,
-:root[data-theme="light"][data-material="liquid-glass"] .glass-setting-surface .theme-description,
-:root[data-theme="light"][data-material="liquid-glass"] .glass-setting-surface .toggle-detail,
-:root[data-theme="light"][data-material="liquid-glass"] .glass-setting-surface .inline-hint,
-:root[data-theme="cherry"][data-material="liquid-glass"] .glass-setting-surface p,
-:root[data-theme="cherry"][data-material="liquid-glass"] .glass-setting-surface small,
-:root[data-theme="cherry"][data-material="liquid-glass"] .glass-setting-surface .field-hint,
-:root[data-theme="cherry"][data-material="liquid-glass"] .glass-setting-surface .theme-description,
-:root[data-theme="cherry"][data-material="liquid-glass"] .glass-setting-surface .toggle-detail,
-:root[data-theme="cherry"][data-material="liquid-glass"] .glass-setting-surface .inline-hint {
+:root:is([data-theme="light"], [data-theme="cherry"], [data-theme="arctic-frost"])[data-material="liquid-glass"] .glass-setting-surface p,
+:root:is([data-theme="light"], [data-theme="cherry"], [data-theme="arctic-frost"])[data-material="liquid-glass"] .glass-setting-surface small,
+:root:is([data-theme="light"], [data-theme="cherry"], [data-theme="arctic-frost"])[data-material="liquid-glass"] .glass-setting-surface .field-hint,
+:root:is([data-theme="light"], [data-theme="cherry"], [data-theme="arctic-frost"])[data-material="liquid-glass"] .glass-setting-surface .theme-description,
+:root:is([data-theme="light"], [data-theme="cherry"], [data-theme="arctic-frost"])[data-material="liquid-glass"] .glass-setting-surface .toggle-detail,
+:root:is([data-theme="light"], [data-theme="cherry"], [data-theme="arctic-frost"])[data-material="liquid-glass"] .glass-setting-surface .inline-hint {
   text-shadow: none;
 }

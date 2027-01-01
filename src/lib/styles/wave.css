@@ -1,16 +1,82 @@
 /* =========================================
-   PLAYLE WAVE — LIQUID GLASS
+   PLAYLE WAVE 2.0 — MATERIALS & LAYOUT
 ========================================= */
 
 .wave {
-  --glass-border: rgba(255, 255, 255, 0.13);
-  --glass-highlight: rgba(255, 255, 255, 0.11);
-  --glass-bg: rgba(255, 255, 255, 0.045);
-  --glass-blur: 28px;
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-highlight: rgba(255, 255, 255, 0.12);
+  --glass-bg: color-mix(in srgb, var(--card-bg) 72%, transparent);
+  --glass-blur: 24px;
+  --glass-saturate: 150%;
+  --glass-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
+  --glass-reflection: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.12),
+    transparent 24%,
+    transparent 74%,
+    rgba(255, 255, 255, 0.03)
+  );
 
   max-width: 640px;
   margin: 0 auto;
   color: var(--text);
+}
+
+:root[data-material="liquid-glass"] .wave {
+  --glass-border: rgba(255, 255, 255, 0.15);
+  --glass-highlight: rgba(255, 255, 255, 0.15);
+  --glass-bg:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.08),
+      rgba(255, 255, 255, 0.02) 45%,
+      rgba(255, 255, 255, 0.035)
+    ),
+    color-mix(in srgb, var(--card-bg) 35%, transparent);
+  --glass-blur: 28px;
+  --glass-saturate: 165%;
+  --glass-shadow: 0 24px 75px rgba(0, 0, 0, 0.24);
+}
+
+:root[data-material="acrylic"] .wave {
+  --glass-border: color-mix(in srgb, var(--text) 11%, transparent);
+  --glass-highlight: rgba(255, 255, 255, 0.06);
+  --glass-bg: color-mix(in srgb, var(--card-bg) 74%, transparent);
+  --glass-blur: 32px;
+  --glass-saturate: 125%;
+  --glass-shadow: 0 18px 55px rgba(0, 0, 0, 0.14);
+  --glass-reflection: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.065),
+    transparent 35%,
+    transparent 75%,
+    rgba(255, 255, 255, 0.02)
+  );
+}
+
+:root[data-material="solid"] .wave {
+  --glass-border: var(--border);
+  --glass-highlight: transparent;
+  --glass-bg: var(--card-bg);
+  --glass-blur: 0px;
+  --glass-saturate: 100%;
+  --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+  --glass-reflection: none;
+}
+
+:root[data-material="glow"] .wave {
+  --glass-border: color-mix(in srgb, var(--accent) 26%, var(--border));
+  --glass-highlight: color-mix(in srgb, var(--accent) 10%, transparent);
+  --glass-bg: color-mix(in srgb, var(--card-bg) 78%, transparent);
+  --glass-blur: 16px;
+  --glass-saturate: 135%;
+  --glass-shadow: 0 16px 50px rgba(0, 0, 0, 0.2);
+  --glass-reflection: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 12%, transparent),
+    transparent 38%,
+    transparent 75%
+  );
 }
 
 /* =========================================
@@ -27,17 +93,17 @@
 }
 
 .wave h1 {
-  color: var(--text);
-  font-size: 28px;
   margin: 0;
-  letter-spacing: -0.7px;
+  font-size: 28px;
   font-weight: 750;
+  letter-spacing: -0.7px;
+  color: var(--text);
 }
 
 .wave .subtitle {
-  color: var(--text-muted);
-  font-size: 14px;
   margin: 5px 0 0;
+  font-size: 14px;
+  color: var(--text-muted);
 }
 
 .wave .mode-switch {
@@ -46,12 +112,10 @@
   padding: 4px;
   border-radius: 12px;
   border: 1px solid var(--glass-border);
-  background: rgba(255,255,255,0.045);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.08),
-    0 5px 20px rgba(0,0,0,0.08);
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 5px 20px rgba(0, 0, 0, 0.08);
 }
 
 .wave .mode-switch button {
@@ -63,24 +127,18 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    background 220ms ease,
-    color 220ms ease,
-    border-color 220ms ease,
-    box-shadow 220ms ease;
+  transition: background 200ms ease, color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
 }
 
 .wave .mode-switch button.active {
   background: color-mix(in srgb, var(--accent) 78%, transparent);
-  color: #fff;
   border-color: color-mix(in srgb, var(--accent) 65%, white 15%);
-  box-shadow:
-    0 3px 14px color-mix(in srgb, var(--accent) 25%, transparent),
-    inset 0 1px 0 rgba(255,255,255,0.18);
+  color: #fff;
+  box-shadow: 0 3px 14px color-mix(in srgb, var(--accent) 26%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .wave .mode-switch button:not(.active):not(:disabled):hover {
-  background: rgba(255,255,255,0.07);
+  background: rgba(255, 255, 255, 0.08);
   color: var(--text);
 }
 
@@ -95,44 +153,33 @@
 }
 
 /* =========================================
-   GLASS SURFACES
+   SURFACES
 ========================================= */
 
 .wave .glass-surface {
   position: relative;
-  background:
-    linear-gradient(
-      145deg,
-      rgba(255,255,255,0.075),
-      rgba(255,255,255,0.018) 45%,
-      rgba(255,255,255,0.035)
-    ),
-    var(--card-bg);
-
+  background: var(--glass-bg);
   border: 1px solid var(--glass-border);
-
-  box-shadow:
-    0 22px 65px rgba(0,0,0,0.22),
-    inset 0 1px 0 rgba(255,255,255,0.12),
-    inset 0 -1px 0 rgba(255,255,255,0.025);
-
-  backdrop-filter: blur(var(--glass-blur)) saturate(155%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(155%);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
 }
 
 .wave .glass-pill {
   display: inline-flex;
   align-items: center;
-  border: 1px solid rgba(255,255,255,0.20);
-  background: rgba(15,18,24,0.38);
-  color: rgba(255,255,255,0.94);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(15, 18, 24, 0.48);
+  color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13), 0 3px 12px rgba(0, 0, 0, 0.14);
+}
 
-  backdrop-filter: blur(18px) saturate(170%);
-  -webkit-backdrop-filter: blur(18px) saturate(170%);
-
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.13),
-    0 3px 12px rgba(0,0,0,0.12);
+:root[data-material="solid"] .wave .glass-pill {
+  background: rgba(15, 18, 24, 0.88);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .wave .glass-chip {
@@ -141,15 +188,12 @@
   gap: 6px;
   padding: 6px 9px;
   border-radius: 9px;
-
-  border: 1px solid rgba(255,255,255,0.105);
-  background: rgba(255,255,255,0.055);
+  border: 1px solid var(--glass-border);
+  background: color-mix(in srgb, var(--hover-bg) 72%, transparent);
   color: var(--text-secondary);
-
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.055);
-
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.5));
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.5));
 }
 
 /* =========================================
@@ -170,19 +214,19 @@
 }
 
 .wave .notice strong {
-  color: var(--text);
   font-size: 13px;
+  color: var(--text);
 }
 
 .wave .notice p {
-  color: var(--text-muted);
+  margin: 4px 0 0;
   font-size: 12px;
   line-height: 1.5;
-  margin: 4px 0 0;
+  color: var(--text-muted);
 }
 
 /* =========================================
-   CARD BASE
+   CARD BASE & TRANSITIONS
 ========================================= */
 
 .wave .game-card,
@@ -190,36 +234,13 @@
   position: relative;
   isolation: isolate;
   width: 100%;
-  height: 620px;
+  min-height: 620px;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   border-radius: 22px;
   overflow: hidden;
 }
-
-.wave .game-card {
-  background:
-    linear-gradient(
-      145deg,
-      rgba(255,255,255,0.075),
-      rgba(255,255,255,0.018) 45%,
-      rgba(255,255,255,0.035)
-    ),
-    var(--card-bg);
-
-  border: 1px solid rgba(255,255,255,0.15);
-
-  box-shadow:
-    0 24px 75px rgba(0,0,0,0.26),
-    inset 0 1px 0 rgba(255,255,255,0.16),
-    inset 0 -1px 0 rgba(255,255,255,0.035);
-
-  backdrop-filter: blur(28px) saturate(165%);
-  -webkit-backdrop-filter: blur(28px) saturate(165%);
-}
-
-/* Glass reflection */
 
 .wave .game-card::before,
 .wave .loading-card::before {
@@ -229,88 +250,56 @@
   z-index: 5;
   pointer-events: none;
   border-radius: inherit;
-
-  background:
-    linear-gradient(
-      135deg,
-      rgba(255,255,255,0.12),
-      transparent 22%,
-      transparent 72%,
-      rgba(255,255,255,0.035)
-    );
+  background: var(--glass-reflection);
 }
-
-/* =========================================
-   LIQUID DISSOLVE
-========================================= */
 
 .wave .game-card {
   opacity: 1;
   filter: blur(0);
   transform: scale(1);
-  transform-origin: center;
-
-  transition:
-    opacity 550ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 550ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
-
-  will-change: opacity, filter, transform;
+  transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1), filter 480ms cubic-bezier(0.22, 1, 0.36, 1), transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .wave .game-card.phase-exit {
   opacity: 0;
-  filter: blur(14px);
+  filter: blur(12px);
   transform: scale(0.975);
   pointer-events: none;
-  transition-duration: 320ms;
+  transition-duration: 240ms;
 }
 
 .wave .game-card.phase-enter {
   opacity: 0;
-  filter: blur(14px);
+  filter: blur(12px);
   transform: scale(0.975);
   transition: none;
 }
 
-/* Content reveal */
-
 .wave .game-heading,
 .wave .game-meta,
+.wave .wave-reasons,
 .wave .description,
 .wave .card-footer {
   opacity: 1;
   transform: translateY(0);
-
-  transition:
-    opacity 450ms ease,
-    transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 400ms ease, transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .wave .game-card.phase-enter .game-heading,
 .wave .game-card.phase-enter .game-meta,
+.wave .game-card.phase-enter .wave-reasons,
 .wave .game-card.phase-enter .description,
 .wave .game-card.phase-enter .card-footer {
   opacity: 0;
-  transform: translateY(9px);
+  transform: translateY(8px);
   transition: none;
 }
 
-.wave .game-card:not(.phase-enter) .game-heading {
-  transition-delay: 80ms;
-}
-
-.wave .game-card:not(.phase-enter) .game-meta {
-  transition-delay: 140ms;
-}
-
-.wave .game-card:not(.phase-enter) .description {
-  transition-delay: 190ms;
-}
-
-.wave .game-card:not(.phase-enter) .card-footer {
-  transition-delay: 230ms;
-}
+.wave .game-card:not(.phase-enter) .game-heading { transition-delay: 60ms; }
+.wave .game-card:not(.phase-enter) .game-meta { transition-delay: 110ms; }
+.wave .game-card:not(.phase-enter) .wave-reasons { transition-delay: 150ms; }
+.wave .game-card:not(.phase-enter) .description { transition-delay: 190ms; }
+.wave .game-card:not(.phase-enter) .card-footer { transition-delay: 230ms; }
 
 /* =========================================
    HERO IMAGE
@@ -326,10 +315,6 @@
   background: var(--hover-bg);
 }
 
-.wave .image-wrap {
-  isolation: isolate;
-}
-
 .wave .image-wrap img {
   width: 100%;
   height: 100%;
@@ -342,11 +327,7 @@
   transform: scale(1);
   opacity: 1;
   filter: blur(0);
-
-  transition:
-    transform 800ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 800ms ease,
-    opacity 650ms ease;
+  transition: transform 750ms cubic-bezier(0.22, 1, 0.36, 1), filter 750ms ease, opacity 600ms ease;
 }
 
 .wave .game-card.phase-enter .game-image {
@@ -361,31 +342,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--hover-bg);
   font-size: 48px;
 }
-
-/* Image overlay */
 
 .wave .image-overlay {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-
-  background:
-    linear-gradient(
-      180deg,
-      rgba(0,0,0,0.20) 0%,
-      transparent 30%,
-      rgba(0,0,0,0.16) 58%,
-      rgba(0,0,0,0.78) 100%
-    );
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.2) 0%, transparent 30%, rgba(0, 0, 0, 0.16) 58%, rgba(0, 0, 0, 0.78) 100%);
 }
-
-/* =========================================
-   IMAGE LABELS
-========================================= */
 
 .wave .image-top {
   position: absolute;
@@ -393,7 +359,6 @@
   top: 14px;
   left: 16px;
   right: 16px;
-
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -404,7 +369,6 @@
   gap: 7px;
   padding: 8px 11px;
   border-radius: 10px;
-
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.1px;
@@ -422,13 +386,10 @@
   gap: 6px;
   padding: 8px 10px;
   border-radius: 10px;
-
   color: #c1f7ce;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.4px;
-
-  border-color: rgba(140,255,170,0.22);
+  border-color: rgba(140, 255, 170, 0.22);
 }
 
 .wave .installed-dot {
@@ -436,7 +397,7 @@
   height: 6px;
   border-radius: 50%;
   background: #4ade80;
-  box-shadow: 0 0 7px rgba(74,222,128,0.7);
+  box-shadow: 0 0 7px rgba(74, 222, 128, 0.7);
 }
 
 .wave .image-bottom {
@@ -445,80 +406,61 @@
   left: 18px;
   right: 18px;
   bottom: 15px;
-
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
 .wave .image-caption {
-  color: rgba(255,255,255,0.88);
+  color: rgba(255, 255, 255, 0.88);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1.2px;
   text-transform: uppercase;
-  text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 
 .wave .image-index {
   gap: 4px;
   padding: 6px 10px;
   border-radius: 9px;
-
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .wave .image-index span {
-  color: rgba(255,255,255,0.55);
+  color: rgba(255, 255, 255, 0.55);
 }
 
 /* =========================================
-   CARD BODY
+   BODY, META, REASONS & DESCRIPTION
 ========================================= */
 
 .wave .body {
   position: relative;
   z-index: 1;
-
   flex: 1;
   min-height: 0;
   padding: 20px;
   box-sizing: border-box;
-
   display: flex;
   flex-direction: column;
-
   background:
-    radial-gradient(
-      ellipse at 0% 0%,
-      color-mix(in srgb, var(--accent) 8%, transparent),
-      transparent 55%
-    ),
-    linear-gradient(
-      160deg,
-      rgba(255,255,255,0.035),
-      transparent 45%
-    );
+    radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 55%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.035), transparent 45%);
 }
 
 .wave .game-info {
   flex: 1;
   min-height: 0;
-
   display: flex;
   flex-direction: column;
-}
-
-.wave .game-heading {
-  flex-shrink: 0;
 }
 
 .wave .eyebrow {
   display: block;
   margin-bottom: 7px;
-
   color: var(--accent);
   font-size: 10px;
   font-weight: 800;
@@ -527,36 +469,25 @@
 }
 
 .wave .body h2 {
-  color: var(--text);
+  margin: 0;
   font-size: 25px;
   line-height: 1.2;
   letter-spacing: -0.65px;
-  margin: 0;
-
+  color: var(--text);
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-
   overflow-wrap: anywhere;
 }
 
-/* =========================================
-   METADATA
-========================================= */
-
 .wave .game-meta {
-  min-height: 34px;
-
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 7px;
-
   margin-top: 12px;
-  flex-shrink: 0;
-  overflow: hidden;
 }
 
 .wave .meta-item {
@@ -567,25 +498,56 @@
 
 .wave .meta-icon {
   color: var(--accent);
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .wave .genre-tag {
-  max-width: 120px;
+  max-width: 130px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-
   padding: 6px 9px;
   border-radius: 9px;
-
   font-size: 10px;
   font-weight: 600;
 }
 
-/* =========================================
-   DESCRIPTION
-========================================= */
+.wave .wave-reasons {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wave .wave-reasons li {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 9px;
+  border-radius: 9px;
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--glass-border));
+}
+
+.wave .wave-reasons li:first-child {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--accent) 28%, transparent),
+    0 0 14px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+:root[data-material="solid"] .wave .wave-reasons li:first-child {
+  box-shadow: none;
+}
+
+:root[data-material="glow"] .wave .wave-reasons li:first-child {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--accent) 32%, transparent),
+    0 0 18px color-mix(in srgb, var(--accent) 28%, transparent);
+}
 
 .wave .muted {
   color: var(--text-muted);
@@ -593,16 +555,14 @@
 }
 
 .wave .description {
-  margin: 14px 0 0;
+  margin: 13px 0 0;
   font-size: 13px;
   line-height: 1.6;
   overflow: hidden;
-
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
-
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }
 
 /* =========================================
@@ -617,8 +577,12 @@
 
 .wave .actions {
   display: grid;
-  grid-template-columns: 1.15fr 1fr 0.85fr;
+  grid-template-columns: 1.2fr 0.85fr 0.9fr 0.85fr;
   gap: 9px;
+}
+
+.wave .actions .skip-button {
+  color: var(--text-secondary);
 }
 
 .wave .actions button,
@@ -628,43 +592,26 @@
   min-width: 0;
   min-height: 44px;
   padding: 10px 12px;
-
-  border: 1px solid rgba(255,255,255,0.14);
+  border: 1px solid var(--glass-border);
   border-radius: 12px;
-
-  background: rgba(255,255,255,0.065);
+  background: color-mix(in srgb, var(--hover-bg) 78%, transparent);
   color: var(--text);
-
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
-
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.10),
-    0 4px 14px rgba(0,0,0,0.08);
-
-  transition:
-    background 200ms ease,
-    border-color 200ms ease,
-    color 200ms ease,
-    transform 200ms ease,
-    box-shadow 200ms ease;
+  backdrop-filter: blur(calc(var(--glass-blur) * 0.65)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 0.65)) saturate(var(--glass-saturate));
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 4px 14px rgba(0, 0, 0, 0.08);
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
 }
 
 .wave .actions button:hover,
 .wave .try-again:hover,
 .wave .empty-state > button:hover {
-  background: rgba(255,255,255,0.12);
-  border-color: rgba(255,255,255,0.24);
+  background: color-mix(in srgb, var(--hover-bg) 96%, white 4%);
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--glass-border));
   transform: translateY(-2px);
-
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.15),
-    0 7px 20px rgba(0,0,0,0.13);
 }
 
 .wave .actions button:active,
@@ -679,58 +626,19 @@
   transform: none;
 }
 
-/* Play button */
-
 .wave .actions .play-button {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-
   color: #fff;
-
-  background:
-    linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--accent) 95%, white 5%),
-      color-mix(in srgb, var(--accent) 75%, black 25%)
-    );
-
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 95%, white 5%), color-mix(in srgb, var(--accent) 75%, black 25%));
   border-color: color-mix(in srgb, var(--accent) 70%, white 20%);
-
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.22),
-    0 5px 20px color-mix(in srgb, var(--accent) 25%, transparent);
-}
-
-.wave .actions .play-button:hover {
-  background:
-    linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--accent) 85%, white 15%),
-      var(--accent)
-    );
-
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.28),
-    0 7px 24px color-mix(in srgb, var(--accent) 34%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 5px 20px color-mix(in srgb, var(--accent) 26%, transparent);
 }
 
 .wave .play-icon {
   font-size: 10px;
-}
-
-/* Secondary buttons */
-
-.wave .actions button.secondary,
-.wave .actions button.next-button {
-  background: rgba(255,255,255,0.055);
-  color: var(--text);
-}
-
-.wave .actions button.secondary:hover,
-.wave .actions button.next-button:hover {
-  background: rgba(255,255,255,0.12);
 }
 
 .wave .next-button {
@@ -743,16 +651,51 @@
 .wave .next-arrow {
   color: var(--accent);
   font-size: 16px;
-  transition: transform 200ms ease;
+  transition: transform 180ms ease;
 }
 
 .wave .next-button:hover .next-arrow {
   transform: translateX(3px);
 }
 
+.wave .message-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
 .wave .message {
+  margin: 0;
   font-size: 12px;
-  margin: 10px 0 0;
+}
+
+.wave .inline-action,
+.wave .skipped-reset {
+  border: none;
+  background: transparent;
+  color: var(--accent-text, var(--accent));
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.wave .skipped-reset {
+  display: block;
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: left;
+}
+
+.wave .inline-action:hover,
+.wave .skipped-reset:hover {
+  color: var(--text);
 }
 
 .wave .try-again {
@@ -761,7 +704,7 @@
 }
 
 /* =========================================
-   EMPTY STATE
+   EMPTY & LOADING STATES
 ========================================= */
 
 .wave .empty-state {
@@ -774,63 +717,38 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-
   width: 48px;
   height: 48px;
   margin-bottom: 12px;
   border-radius: 15px;
-
   color: var(--accent);
-  background: rgba(255,255,255,0.07);
-  border: 1px solid rgba(255,255,255,0.12);
-
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--glass-border);
   font-size: 25px;
-
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
 }
 
 .wave .empty-state p {
   margin: 0 0 18px;
 }
 
-/* =========================================
-   LOADING HERO
-========================================= */
-
 .wave .loading-image {
   display: flex;
   align-items: center;
   justify-content: center;
-
-  background:
-    radial-gradient(
-      ellipse at 50% 45%,
-      color-mix(in srgb, var(--accent) 19%, transparent),
-      transparent 65%
-    ),
-    var(--hover-bg);
+  background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--accent) 19%, transparent), transparent 65%), var(--hover-bg);
 }
 
 .wave .loading-image::after {
   content: "";
   position: absolute;
   inset: 0;
-
-  background: linear-gradient(
-    110deg,
-    transparent 20%,
-    rgba(255,255,255,0.075) 48%,
-    transparent 72%
-  );
-
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.075) 48%, transparent 72%);
   transform: translateX(-100%);
   animation: image-shimmer 3.2s ease-in-out infinite;
 }
 
 @keyframes image-shimmer {
-  to {
-    transform: translateX(100%);
-  }
+  to { transform: translateX(100%); }
 }
 
 .wave .loading-image-glow {
@@ -838,11 +756,9 @@
   width: 190px;
   height: 190px;
   border-radius: 50%;
-
   background: var(--accent);
   opacity: 0.09;
   filter: blur(65px);
-
   animation: glow-pulse 4s ease-in-out infinite alternate;
 }
 
@@ -851,40 +767,19 @@
   width: 130px;
   height: 130px;
   border-radius: 50%;
-
-  border: 1px solid rgba(255,255,255,0.12);
-
-  background:
-    radial-gradient(
-      circle at 35% 30%,
-      rgba(255,255,255,0.10),
-      rgba(255,255,255,0.015) 60%,
-      transparent
-    );
-
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.015) 60%, transparent);
   backdrop-filter: blur(8px);
-
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.15),
-    0 0 50px color-mix(in srgb, var(--accent) 13%, transparent);
 }
 
 @keyframes glow-pulse {
-  from {
-    opacity: 0.05;
-    transform: scale(0.85);
-  }
-
-  to {
-    opacity: 0.14;
-    transform: scale(1.1);
-  }
+  from { opacity: 0.05; transform: scale(0.85); }
+  to { opacity: 0.14; transform: scale(1.1); }
 }
 
 .wave .loading-image-content {
   position: relative;
   z-index: 1;
-
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -903,38 +798,19 @@
   width: 4px;
   height: 12px;
   border-radius: 5px;
-
   background: var(--accent);
-
-  box-shadow:
-    0 0 12px color-mix(in srgb, var(--accent) 55%, transparent);
-
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 55%, transparent);
   animation: wave-bars 1.4s ease-in-out infinite;
 }
 
 .wave .loading-wave-icon span:nth-child(2),
-.wave .loading-wave-icon span:nth-child(4) {
-  animation-delay: 0.15s;
-}
-
-.wave .loading-wave-icon span:nth-child(3) {
-  animation-delay: 0.3s;
-}
-
-.wave .loading-wave-icon span:nth-child(5) {
-  animation-delay: 0.45s;
-}
+.wave .loading-wave-icon span:nth-child(4) { animation-delay: 0.15s; }
+.wave .loading-wave-icon span:nth-child(3) { animation-delay: 0.3s; }
+.wave .loading-wave-icon span:nth-child(5) { animation-delay: 0.45s; }
 
 @keyframes wave-bars {
-  0%, 100% {
-    height: 10px;
-    opacity: 0.55;
-  }
-
-  50% {
-    height: 30px;
-    opacity: 1;
-  }
+  0%, 100% { height: 10px; opacity: 0.55; }
+  50% { height: 30px; opacity: 1; }
 }
 
 .wave .loading-image-label {
@@ -950,7 +826,6 @@
   bottom: 15px;
   left: 18px;
   right: 18px;
-
   display: flex;
   gap: 8px;
 }
@@ -958,22 +833,16 @@
 .wave .loading-image-bottom .glass-pill {
   padding: 7px 10px;
   border-radius: 9px;
-
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.7px;
 }
-
-/* =========================================
-   LOADING BODY
-========================================= */
 
 .wave .loading-body {
   flex: 1;
   min-height: 0;
   padding: 20px;
   box-sizing: border-box;
-
   display: flex;
   flex-direction: column;
 }
@@ -988,16 +857,14 @@
   display: flex;
   align-items: center;
   gap: 9px;
-
   min-height: 22px;
   margin-top: 15px;
 }
 
 .wave .loading-status p {
-  color: var(--text-muted);
-  font-size: 13px;
   margin: 0;
-  animation: status-fade 400ms ease;
+  font-size: 13px;
+  color: var(--text-muted);
 }
 
 .wave .loading-indicator {
@@ -1005,35 +872,14 @@
   height: 7px;
   flex-shrink: 0;
   border-radius: 50%;
-
   background: var(--accent);
   box-shadow: 0 0 10px var(--accent);
-
   animation: indicator-pulse 1.8s ease-in-out infinite;
 }
 
 @keyframes indicator-pulse {
-  0%, 100% {
-    opacity: 0.45;
-    transform: scale(0.85);
-  }
-
-  50% {
-    opacity: 1;
-    transform: scale(1.1);
-  }
-}
-
-@keyframes status-fade {
-  from {
-    opacity: 0;
-    transform: translateY(3px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  0%, 100% { opacity: 0.45; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.1); }
 }
 
 .wave .loading-description {
@@ -1043,17 +889,12 @@
   margin-top: 20px;
 }
 
-/* =========================================
-   SKELETON
-========================================= */
-
 .wave .skeleton {
   position: relative;
   flex-shrink: 0;
   overflow: hidden;
-
-  background: rgba(255,255,255,0.065);
-  border: 1px solid rgba(255,255,255,0.035);
+  background: rgba(255, 255, 255, 0.065);
+  border: 1px solid rgba(255, 255, 255, 0.035);
   border-radius: 7px;
 }
 
@@ -1061,59 +902,24 @@
   content: "";
   position: absolute;
   inset: 0;
-
   transform: translateX(-100%);
-
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255,255,255,0.09),
-    transparent
-  );
-
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.09), transparent);
   animation: skeleton-shimmer 2.8s ease-in-out infinite;
 }
 
 @keyframes skeleton-shimmer {
-  100% {
-    transform: translateX(100%);
-  }
+  100% { transform: translateX(100%); }
 }
 
-.wave .skeleton-tag {
-  width: 85px;
-  height: 23px;
-}
-
-.wave .skeleton-tag.small {
-  width: 65px;
-}
-
-.wave .skeleton-eyebrow {
-  width: 95px;
-  height: 9px;
-}
-
-.wave .skeleton-title {
-  width: 65%;
-  height: 29px;
-  border-radius: 6px;
-}
-
-.wave .skeleton-description {
-  width: 100%;
-  height: 9px;
-}
-
-.wave .skeleton-description.short {
-  width: 58%;
-}
+.wave .skeleton-eyebrow { width: 95px; height: 9px; }
+.wave .skeleton-title { width: 65%; height: 29px; border-radius: 6px; }
+.wave .skeleton-description { width: 100%; height: 9px; }
+.wave .skeleton-description.short { width: 58%; }
 
 .wave .loading-footer {
   display: grid;
   grid-template-columns: 1.15fr 1fr 0.85fr;
   gap: 9px;
-
   margin-top: auto;
   padding-top: 18px;
 }
@@ -1124,15 +930,11 @@
 }
 
 .wave .skeleton-button.primary {
-  background: color-mix(
-    in srgb,
-    var(--accent) 22%,
-    rgba(255,255,255,0.05)
-  );
+  background: color-mix(in srgb, var(--accent) 22%, rgba(255, 255, 255, 0.05));
 }
 
 /* =========================================
-   RESPONSIVE
+   RESPONSIVE & REDUCED MOTION
 ========================================= */
 
 @media (max-width: 600px) {
@@ -1141,17 +943,12 @@
     flex-direction: column;
   }
 
-  .wave .mode-switch {
-    width: 100%;
-  }
-
-  .wave .mode-switch button {
-    flex: 1;
-  }
+  .wave .mode-switch { width: 100%; }
+  .wave .mode-switch button { flex: 1; }
 
   .wave .game-card,
   .wave .loading-card {
-    height: 590px;
+    min-height: 590px;
     border-radius: 20px;
   }
 
@@ -1162,327 +959,38 @@
   }
 
   .wave .body,
-  .wave .loading-body {
-    padding: 15px;
-  }
-
-  .wave .body h2 {
-    font-size: 22px;
-  }
-
-  .wave .game-meta {
-    gap: 5px;
-  }
-
-  .wave .genre-tag {
-    max-width: 95px;
-    padding: 5px 7px;
-  }
+  .wave .loading-body { padding: 15px; }
+  .wave .body h2 { font-size: 22px; }
 
   .wave .actions {
-    gap: 6px;
-    grid-template-columns: 1.1fr 1fr 0.8fr;
+    gap: 5px;
+    grid-template-columns: 1.15fr 0.85fr 0.9fr 0.8fr;
   }
 
   .wave .actions button {
-    padding: 9px 5px;
-    font-size: 11px;
-  }
-
-  .wave .next-button {
-    gap: 4px;
-  }
-
-  .wave .description {
-    -webkit-line-clamp: 4;
-    line-clamp: 4;
+    padding: 9px 4px;
+    font-size: 10px;
   }
 }
 
-/* =========================================
-   REDUCED MOTION
-========================================= */
+@media (max-height: 700px) {
+  .wave .game-card,
+  .wave .loading-card {
+    min-height: 540px;
+  }
+
+  .wave .image-wrap,
+  .wave .loading-image {
+    height: 180px;
+    flex-basis: 180px;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .wave .game-card,
-  .wave .game-card.phase-exit,
-  .wave .game-card.phase-enter,
-  .wave .game-image,
-  .wave .game-heading,
-  .wave .game-meta,
-  .wave .description,
-  .wave .card-footer,
-  .wave .actions button,
-  .wave .mode-switch button {
+  .wave *,
+  .wave *::before,
+  .wave *::after {
     transition: none !important;
     animation: none !important;
-    filter: none !important;
-    transform: none !important;
-    opacity: 1 !important;
-  }
-
-  .wave .loading-image::after,
-  .wave .loading-image-glow,
-  .wave .loading-wave-icon span,
-  .wave .loading-indicator,
-  .wave .skeleton::after,
-  .wave .loading-status p {
-    animation: none !important;
-  }
-}
-
-/* =========================================
-   PLAYLE WAVE — GLOBAL MATERIAL SYSTEM
-========================================= */
-
-/* -----------------------------------------
-   LIQUID GLASS
------------------------------------------ */
-
-:root[data-material="liquid-glass"] .wave {
-  --glass-border: rgba(255, 255, 255, 0.13);
-  --glass-highlight: rgba(255, 255, 255, 0.11);
-  --glass-bg: rgba(255, 255, 255, 0.045);
-  --glass-blur: 28px;
-}
-
-:root[data-material="liquid-glass"] .wave .game-card,
-:root[data-material="liquid-glass"] .wave .loading-card,
-:root[data-material="liquid-glass"] .wave .glass-surface {
-  background:
-    linear-gradient(
-      145deg,
-      rgba(255,255,255,0.075),
-      rgba(255,255,255,0.018) 45%,
-      rgba(255,255,255,0.035)
-    ),
-    color-mix(in srgb, var(--card-bg) 35%, transparent);
-
-  border-color: rgba(255,255,255,0.15);
-
-  box-shadow:
-    0 24px 75px rgba(0,0,0,0.22),
-    inset 0 1px 0 rgba(255,255,255,0.14),
-    inset 0 -1px 0 rgba(255,255,255,0.035);
-
-  backdrop-filter: blur(28px) saturate(165%);
-  -webkit-backdrop-filter: blur(28px) saturate(165%);
-}
-
-:root[data-material="liquid-glass"] .wave .mode-switch {
-  background: rgba(255,255,255,0.045);
-  border-color: rgba(255,255,255,0.13);
-}
-
-:root[data-material="liquid-glass"] .wave .glass-chip {
-  background: rgba(255,255,255,0.055);
-  border-color: rgba(255,255,255,0.105);
-}
-
-:root[data-material="liquid-glass"] .wave .actions button,
-:root[data-material="liquid-glass"] .wave .try-again,
-:root[data-material="liquid-glass"] .wave .empty-state > button {
-  background: rgba(255,255,255,0.065);
-  border-color: rgba(255,255,255,0.14);
-}
-
-/* -----------------------------------------
-   ACRYLIC
------------------------------------------ */
-
-:root[data-material="acrylic"] .wave {
-  --glass-border: color-mix(in srgb, var(--text) 11%, transparent);
-  --glass-highlight: rgba(255,255,255,0.055);
-  --glass-bg: color-mix(in srgb, var(--card-bg) 72%, transparent);
-  --glass-blur: 32px;
-}
-
-:root[data-material="acrylic"] .wave .game-card,
-:root[data-material="acrylic"] .wave .loading-card,
-:root[data-material="acrylic"] .wave .glass-surface {
-  background: color-mix(in srgb, var(--card-bg) 72%, transparent);
-  border-color: var(--glass-border);
-
-  box-shadow:
-    0 18px 55px rgba(0,0,0,0.13),
-    inset 0 1px 0 var(--glass-highlight);
-
-  backdrop-filter: blur(32px) saturate(125%);
-  -webkit-backdrop-filter: blur(32px) saturate(125%);
-}
-
-:root[data-material="acrylic"] .wave .game-card::before,
-:root[data-material="acrylic"] .wave .loading-card::before {
-  background: linear-gradient(
-    135deg,
-    rgba(255,255,255,0.065),
-    transparent 35%,
-    transparent 75%,
-    rgba(255,255,255,0.02)
-  );
-}
-
-:root[data-material="acrylic"] .wave .mode-switch,
-:root[data-material="acrylic"] .wave .glass-chip {
-  background: color-mix(in srgb, var(--card-bg) 75%, transparent);
-  border-color: var(--glass-border);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-}
-
-:root[data-material="acrylic"] .wave .actions button,
-:root[data-material="acrylic"] .wave .try-again,
-:root[data-material="acrylic"] .wave .empty-state > button {
-  background: color-mix(in srgb, var(--hover-bg) 75%, transparent);
-  border-color: var(--glass-border);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-}
-
-/* -----------------------------------------
-   SOLID
------------------------------------------ */
-
-:root[data-material="solid"] .wave {
-  --glass-border: var(--border);
-  --glass-highlight: transparent;
-  --glass-bg: var(--card-bg);
-  --glass-blur: 0px;
-}
-
-:root[data-material="solid"] .wave .game-card,
-:root[data-material="solid"] .wave .loading-card,
-:root[data-material="solid"] .wave .glass-surface {
-  background: var(--card-bg);
-  border-color: var(--border);
-
-  box-shadow: 0 8px 28px rgba(0,0,0,0.10);
-
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-:root[data-material="solid"] .wave .game-card::before,
-:root[data-material="solid"] .wave .loading-card::before {
-  display: none;
-}
-
-:root[data-material="solid"] .wave .mode-switch,
-:root[data-material="solid"] .wave .glass-chip {
-  background: var(--hover-bg);
-  border-color: var(--border);
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-:root[data-material="solid"] .wave .glass-pill {
-  background: rgba(15,18,24,0.85);
-  border-color: rgba(255,255,255,0.15);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-:root[data-material="solid"] .wave .actions button,
-:root[data-material="solid"] .wave .try-again,
-:root[data-material="solid"] .wave .empty-state > button {
-  background: var(--hover-bg);
-  border-color: var(--border);
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-/* -----------------------------------------
-   GLOW
------------------------------------------ */
-
-:root[data-material="glow"] .wave {
-  --glass-border: color-mix(in srgb, var(--accent) 25%, var(--border));
-  --glass-highlight: color-mix(in srgb, var(--accent) 9%, transparent);
-  --glass-bg: color-mix(in srgb, var(--card-bg) 76%, transparent);
-  --glass-blur: 16px;
-}
-
-:root[data-material="glow"] .wave .game-card,
-:root[data-material="glow"] .wave .loading-card,
-:root[data-material="glow"] .wave .glass-surface {
-  background: color-mix(in srgb, var(--card-bg) 76%, transparent);
-  border-color: var(--glass-border);
-
-  box-shadow:
-    0 15px 50px rgba(0,0,0,0.18),
-    inset 0 1px 0 var(--glass-highlight);
-
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-
-:root[data-material="glow"] .wave .game-card::before,
-:root[data-material="glow"] .wave .loading-card::before {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--accent) 12%, transparent),
-    transparent 38%,
-    transparent 75%
-  );
-}
-
-:root[data-material="glow"] .wave .mode-switch,
-:root[data-material="glow"] .wave .glass-chip {
-  background: color-mix(in srgb, var(--card-bg) 80%, transparent);
-  border-color: var(--glass-border);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-
-:root[data-material="glow"] .wave .actions button,
-:root[data-material="glow"] .wave .try-again,
-:root[data-material="glow"] .wave .empty-state > button {
-  background: color-mix(in srgb, var(--card-bg) 75%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 18%, var(--border));
-}
-
-:root[data-material="glow"] .wave .actions button:hover,
-:root[data-material="glow"] .wave .try-again:hover,
-:root[data-material="glow"] .wave .empty-state > button:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 13%, transparent);
-}
-
-/* -----------------------------------------
-   SHARED
------------------------------------------ */
-
-.wave .game-card,
-.wave .loading-card,
-.wave .glass-surface,
-.wave .mode-switch,
-.wave .glass-chip,
-.wave .actions button,
-.wave .try-again,
-.wave .empty-state {
-  transition:
-    background 220ms ease,
-    border-color 220ms ease,
-    box-shadow 220ms ease;
-}
-
-/* Keep image labels readable in every material */
-
-.wave .glass-pill {
-  color: rgba(255,255,255,0.94);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wave .game-card,
-  .wave .loading-card,
-  .wave .glass-surface,
-  .wave .mode-switch,
-  .wave .glass-chip,
-  .wave .actions button,
-  .wave .try-again,
-  .wave .empty-state {
-    transition: none;
   }
 }

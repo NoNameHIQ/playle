@@ -1111,7 +1111,7 @@
   }
 
   /* Light */
-  :global(:root[data-theme="light"]) .modal-backdrop,
+  :global(:root:is([data-theme="light"], [data-theme="cherry"], [data-theme="arctic-frost"])) .modal-backdrop,
   :global(:root.light) .modal-backdrop {
     background:
       radial-gradient(
@@ -1124,7 +1124,7 @@
     -webkit-backdrop-filter: blur(18px) saturate(135%);
   }
 
-  :global(:root[data-theme="light"]) .match-modal::backdrop,
+  :global(:root:is([data-theme="light"], [data-theme="cherry"], [data-theme="arctic-frost"])) .match-modal::backdrop,
   :global(:root.light) .match-modal::backdrop {
     background:
       radial-gradient(
@@ -1135,7 +1135,7 @@
       rgba(203, 213, 225, 0.68);
   }
 
-  :global(:root[data-theme="light"]) .match-modal,
+  :global(:root:is([data-theme="light"], [data-theme="cherry"], [data-theme="arctic-frost"])) .match-modal,
   :global(:root.light) .match-modal {
     border-color: color-mix(in srgb, var(--border) 75%, #0f172a 25%);
     background: color-mix(in srgb, var(--surface) 88%, #ffffff 12%);
@@ -1162,8 +1162,8 @@
   }
 
   /* Сочетание light + solid */
-  :global(:root[data-theme="light"][data-material="solid"]) .modal-backdrop,
-  :global(:root[data-theme="light"][data-material="solid"]) .match-modal::backdrop {
+  :global(:root:is([data-theme="light"], [data-theme="cherry"], [data-theme="arctic-frost"])[data-material="solid"]) .modal-backdrop,
+  :global(:root:is([data-theme="light"], [data-theme="cherry"], [data-theme="arctic-frost"])[data-material="solid"]) .match-modal::backdrop {
     background: rgba(203, 213, 225, 0.9);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;

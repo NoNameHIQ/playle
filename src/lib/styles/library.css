@@ -149,7 +149,7 @@
 }
 
 /* ==========================================================================
-   TOOLBAR (Row 1: Install / Not installed / Favorites + Search + Sort)
+   TOOLBAR
    ========================================================================== */
 
 .library .toolbar-inner {
@@ -206,6 +206,7 @@
   color: var(--text);
   background: var(--hover-bg);
   border-color: var(--border);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 .library .filter-tabs button span:not(.filter-star) {
@@ -304,7 +305,7 @@
 }
 
 /* ==========================================================================
-   PLATFORM BAR (Row 2: Platform filter + DLC toggle)
+   PLATFORM BAR
    ========================================================================== */
 
 .library .platform-bar-inner {
@@ -313,9 +314,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 10px;
+  flex-wrap: nowrap;
 }
 
 .library .platform-filter {
@@ -324,6 +325,10 @@
   gap: 4px;
   height: 42px;
   padding: 4px;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
   border: 1px solid var(--material-border);
   border-radius: 12px;
   background: color-mix(
@@ -336,12 +341,17 @@
   box-shadow: var(--material-shadow);
 }
 
+.library .platform-filter::-webkit-scrollbar {
+  display: none;
+}
+
 .library .platform-filter button {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   height: 100%;
-  padding: 0 12px;
+  flex-shrink: 0;
+  padding: 0 10px;
   border: 1px solid transparent;
   border-radius: 8px;
   background: transparent;
@@ -360,6 +370,19 @@
 .library .platform-filter button svg {
   flex-shrink: 0;
   opacity: 0.85;
+  transition: transform 180ms ease, opacity 180ms ease, color 180ms ease;
+}
+
+.library .platform-filter button:hover svg {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+.library .platform-filter button:focus-visible,
+.library .filter-tabs button:focus-visible,
+.library .dlc-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .library .platform-filter button:hover {
@@ -383,6 +406,26 @@
   box-shadow: inset 0 0 0 1px rgba(224, 72, 86, 0.22);
 }
 
+.library .platform-filter button[data-platform="epic"].active {
+  border-color: rgba(111, 141, 255, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(111, 141, 255, 0.24);
+}
+
+.library .platform-filter button.active[data-platform="steam"] svg {
+  color: var(--accent-text);
+  opacity: 1;
+}
+
+.library .platform-filter button.active[data-platform="riot"] svg {
+  color: #ff818b;
+  opacity: 1;
+}
+
+.library .platform-filter button.active[data-platform="epic"] svg {
+  color: #b9c8ff;
+  opacity: 1;
+}
+
 .library .platform-filter button span:last-child {
   padding: 1px 6px;
   border-radius: 999px;
@@ -396,14 +439,22 @@
   color: var(--text);
 }
 
+.library .bar-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
 .library .dlc-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 10px;
   height: 42px;
-  min-width: 132px;
-  padding: 0 12px;
+  min-width: 0;
+  padding: 0 10px;
   flex-shrink: 0;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -427,6 +478,9 @@
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 150px;
 }
 
 .library .dlc-switch {
@@ -481,7 +535,7 @@
   overflow: hidden;
   background: var(--card-bg);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 16px;
   cursor: pointer;
   outline: none;
   transition:
@@ -494,7 +548,7 @@
 .library .game-card:hover {
   transform: translateY(-5px);
   border-color: color-mix(in srgb, var(--accent) 65%, var(--border));
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.24);
 }
 
 .library .game-card:focus-visible {
@@ -508,6 +562,14 @@
 
 .library .riot-game-card:hover {
   border-color: rgba(224, 72, 86, 0.65);
+}
+
+.library .epic-game-card {
+  border-color: color-mix(in srgb, #6f8dff 32%, var(--border));
+}
+
+.library .epic-game-card:hover {
+  border-color: rgba(111, 141, 255, 0.65);
 }
 
 /* ==========================================================================
@@ -670,8 +732,15 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.8px;
+  text-transform: uppercase;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+}
+
+.library .epic-platform-badge {
+  background: rgba(13, 16, 30, 0.82);
+  border-color: rgba(111, 141, 255, 0.42);
+  color: #b9c8ff;
 }
 
 .library .image-play {
@@ -1165,6 +1234,21 @@
   outline-offset: 3px;
 }
 
+@media (max-width: 1150px) {
+  .library .platform-bar-inner {
+    gap: 8px;
+  }
+
+  .library .platform-filter button {
+    padding: 0 8px;
+  }
+
+  .library .dlc-toggle-label {
+    font-size: 11px;
+    max-width: 100px;
+  }
+}
+
 @media (max-width: 900px) {
   .library .header-inner {
     align-items: flex-start;
@@ -1174,6 +1258,10 @@
   .library .stats {
     width: 100%;
     justify-content: space-between;
+  }
+
+  .library .dlc-toggle-label {
+    display: none;
   }
 }
 
@@ -1198,6 +1286,12 @@
 
   .library .platform-bar-inner {
     align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  .library .dlc-toggle-label {
+    display: inline;
+    max-width: none;
   }
 
   .library .platform-filter {
@@ -1294,14 +1388,14 @@
    ========================================================================== */
 
 @media (prefers-reduced-motion: reduce) {
-  .library *,
-  .library *::before,
-  .library *::after {
+  .library:not(.is-panorama) *,
+  .library:not(.is-panorama) *::before,
+  .library:not(.is-panorama) *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
 
-  .library .game-card {
+  .library:not(.is-panorama) .game-card {
     transition: none;
   }
 }

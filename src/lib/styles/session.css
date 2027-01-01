@@ -229,6 +229,15 @@
   letter-spacing: 1.5px;
 }
 
+.session-page .active-logo {
+  display: block;
+  max-width: 180px;
+  max-height: 64px;
+  object-fit: contain;
+  object-position: left center;
+  margin-top: 10px;
+}
+
 .session-page .active-info h3 {
   color: var(--text);
   font-size: clamp(20px, 2.5vw, 28px);

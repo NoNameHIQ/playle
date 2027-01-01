@@ -1,6 +1,6 @@
 [package]
 name = "playle"
-version = "0.4.5"
+version = "0.4.6"
 description = "steam helper"
 authors = ["nonamehiq"]
 edition = "2024"
@@ -27,6 +27,15 @@ dirs = "6"
 regex = "1"
 scraper = "0.22"
 sysinfo = "0.33"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Registry",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
 
 [profile.release]
 codegen-units = 1

@@ -44,8 +44,8 @@
     align-items: center;
     justify-content: space-between;
     user-select: none;
-    app-region: drag;
     flex-shrink: 0;
+    color: var(--text);
   }
 
   .titlebar-brand {
@@ -69,7 +69,6 @@
   .window-controls {
     display: flex;
     height: 100%;
-    app-region: no-drag;
   }
 
   .window-controls button {

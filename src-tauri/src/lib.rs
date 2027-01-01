@@ -16,9 +16,10 @@ use local_data::{
 use platform::detect_steam_path;
 
 use models::*;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::PathBuf;
+use std::sync::{Mutex, OnceLock, RwLock};
 use wishlist::{WishlistEntry, add_to_wishlist, load_wishlist, remove_from_wishlist};
 use tauri::{
     Manager,
@@ -27,6 +28,43 @@ use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
+
+struct ConfigState(RwLock<PlayleConfig>);
+
+struct FavoritesCache {
+    loaded: bool,
+    ids: Vec<u32>,
+}
+
+static FAVORITES_CACHE: OnceLock<Mutex<FavoritesCache>> = OnceLock::new();
+static DETECTED_STEAM_CACHE: OnceLock<Mutex<Option<PathBuf>>> = OnceLock::new();
+
+fn favorites_cache() -> &'static Mutex<FavoritesCache> {
+    FAVORITES_CACHE.get_or_init(|| {
+        Mutex::new(FavoritesCache {
+            loaded: false,
+            ids: Vec::new(),
+        })
+    })
+}
+
+fn detected_steam_cache() -> &'static Mutex<Option<PathBuf>> {
+    DETECTED_STEAM_CACHE.get_or_init(|| Mutex::new(None))
+}
+
+fn read_config_state(state: &State<'_, ConfigState>) -> PlayleConfig {
+    match state.0.read() {
+        Ok(guard) => guard.clone(),
+        Err(poisoned) => poisoned.into_inner().clone(),
+    }
+}
+
+fn write_config_state(state: &State<'_, ConfigState>, cfg: PlayleConfig) {
+    match state.0.write() {
+        Ok(mut guard) => *guard = cfg,
+        Err(poisoned) => *poisoned.into_inner() = cfg,
+    }
+}
 
 fn non_empty(value: &Option<String>) -> Option<String> {
     value
@@ -46,10 +84,27 @@ fn custom_api_key(cfg: &PlayleConfig) -> Option<String> {
     non_empty(&cfg.steam_api_key)
 }
 
+fn cached_detect_steam_path(force: bool) -> Option<PathBuf> {
+    let cache = detected_steam_cache();
+    if !force {
+        if let Ok(guard) = cache.lock()
+            && let Some(ref path) = *guard
+        {
+            return Some(path.clone());
+        }
+    }
+
+    let found = detect_steam_path();
+    if let Ok(mut guard) = cache.lock() {
+        *guard = found.clone();
+    }
+    found
+}
+
 fn steam_path(cfg: &PlayleConfig) -> Result<PathBuf, String> {
     non_empty(&cfg.steam_install_path)
         .map(PathBuf::from)
-        .or_else(detect_steam_path)
+        .or_else(|| cached_detect_steam_path(false))
         .ok_or_else(|| "Steam installation not found".to_string())
 }
 
@@ -80,7 +135,7 @@ fn favorites_file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(path)
 }
 
-fn read_favorites(app: &tauri::AppHandle) -> Result<Vec<u32>, String> {
+fn read_favorites_from_disk(app: &tauri::AppHandle) -> Result<Vec<u32>, String> {
     let path = favorites_file(app)?;
 
     if !path.exists() {
@@ -91,16 +146,34 @@ fn read_favorites(app: &tauri::AppHandle) -> Result<Vec<u32>, String> {
         .map_err(|e| format!("Failed to read favorites: {e}"))?;
 
     let mut favorites = Vec::new();
+    let mut seen = HashSet::new();
 
     for line in content.lines() {
-        if let Ok(app_id) = line.trim().parse::<u32>() {
-            if !favorites.contains(&app_id) {
-                favorites.push(app_id);
-            }
+        if let Ok(app_id) = line.trim().parse::<u32>()
+            && seen.insert(app_id)
+        {
+            favorites.push(app_id);
         }
     }
 
     Ok(favorites)
+}
+
+fn read_favorites(app: &tauri::AppHandle) -> Result<Vec<u32>, String> {
+    let cache = favorites_cache();
+    if let Ok(guard) = cache.lock()
+        && guard.loaded
+    {
+        return Ok(guard.ids.clone());
+    }
+
+    let loaded = read_favorites_from_disk(app)?;
+    if let Ok(mut guard) = cache.lock() {
+        guard.ids = loaded.clone();
+        guard.loaded = true;
+    }
+
+    Ok(loaded)
 }
 
 fn write_favorites(app: &tauri::AppHandle, favorites: &[u32]) -> Result<(), String> {
@@ -111,14 +184,40 @@ fn write_favorites(app: &tauri::AppHandle, favorites: &[u32]) -> Result<(), Stri
             .map_err(|e| format!("Failed to create favorites directory: {e}"))?;
     }
 
+    let tmp_path = path.with_extension("txt.tmp");
     let content = favorites
         .iter()
         .map(u32::to_string)
         .collect::<Vec<_>>()
         .join("\n");
 
-    fs::write(path, content)
-        .map_err(|e| format!("Failed to save favorites: {e}"))
+    fs::write(&tmp_path, content)
+        .map_err(|e| format!("Failed to save favorites: {e}"))?;
+
+    if let Err(err) = fs::rename(&tmp_path, &path) {
+        #[cfg(target_os = "windows")]
+        {
+            let _ = fs::remove_file(&path);
+            fs::rename(&tmp_path, &path).map_err(|e| {
+                let _ = fs::remove_file(&tmp_path);
+                format!("Failed to save favorites: {e}")
+            })?;
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(format!("Failed to save favorites: {err}"));
+        }
+        #[cfg(target_os = "windows")]
+        let _ = err;
+    }
+
+    if let Ok(mut guard) = favorites_cache().lock() {
+        guard.ids = favorites.to_vec();
+        guard.loaded = true;
+    }
+
+    Ok(())
 }
 
 #[tauri::command]
@@ -191,9 +290,7 @@ fn app_types_cache_file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(path)
 }
 
-fn load_app_types_cache(
-    app: &tauri::AppHandle,
-) -> HashMap<String, String> {
+fn load_app_types_cache(app: &tauri::AppHandle) -> HashMap<String, String> {
     let path = match app_types_cache_file(app) {
         Ok(path) => path,
         Err(_) => return HashMap::new(),
@@ -205,8 +302,11 @@ fn load_app_types_cache(
 
     fs::read_to_string(path)
         .ok()
-        .and_then(|content| {
-            serde_json::from_str::<HashMap<String, String>>(&content).ok()
+        .and_then(|content| serde_json::from_str::<HashMap<String, String>>(&content).ok())
+        .map(|raw| {
+            raw.into_iter()
+                .map(|(k, v)| (k, v.to_lowercase()))
+                .collect()
         })
         .unwrap_or_default()
 }
@@ -222,16 +322,36 @@ fn save_app_types_cache(
             .map_err(|e| format!("Failed to create cache directory: {e}"))?;
     }
 
+    let tmp_path = path.with_extension("json.tmp");
     let content = serde_json::to_string_pretty(cache)
         .map_err(|e| format!("Failed to serialize app types cache: {e}"))?;
 
-    fs::write(path, content)
-        .map_err(|e| format!("Failed to save app types cache: {e}"))
+    fs::write(&tmp_path, content)
+        .map_err(|e| format!("Failed to save app types cache: {e}"))?;
+
+    if let Err(err) = fs::rename(&tmp_path, &path) {
+        #[cfg(target_os = "windows")]
+        {
+            let _ = fs::remove_file(&path);
+            fs::rename(&tmp_path, &path).map_err(|e| {
+                let _ = fs::remove_file(&tmp_path);
+                format!("Failed to save app types cache: {e}")
+            })?;
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            let _ = fs::remove_file(&tmp_path);
+            return Err(format!("Failed to save app types cache: {err}"));
+        }
+        #[cfg(target_os = "windows")]
+        let _ = err;
+    }
+
+    Ok(())
 }
 
 /// Removes DLC from the library using Steam Store app types.
 /// Unknown types are kept to avoid hiding legitimate games on API failure.
-
 const HIDDEN_APP_IDS: &[u32] = &[
     250820, // SteamVR
 ];
@@ -243,20 +363,18 @@ async fn filter_dlc(
     let mut cache = load_app_types_cache(app);
     let mut cache_changed = false;
 
-    // Collect unique app IDs missing from the cache.
     let mut missing_ids = Vec::new();
+    let mut missing_seen = HashSet::new();
 
     for game in &games {
         let key = game.app_id.to_string();
-
-        if !cache.contains_key(&key) && !missing_ids.contains(&game.app_id) {
+        if !cache.contains_key(&key) && missing_seen.insert(game.app_id) {
             missing_ids.push(game.app_id);
         }
     }
 
-    // Check uncached types in batches of 8.
     for batch in missing_ids.chunks(8) {
-        let mut tasks = Vec::new();
+        let mut tasks = Vec::with_capacity(batch.len());
 
         for &app_id in batch {
             tasks.push(tauri::async_runtime::spawn(async move {
@@ -266,43 +384,32 @@ async fn filter_dlc(
         }
 
         for task in tasks {
-            match task.await {
-                Ok((app_id, Ok(Some(app_type)))) => {
-                    cache.insert(
-                        app_id.to_string(),
-                        app_type.to_lowercase(),
-                    );
-                    cache_changed = true;
-                }
-                Ok((_, Ok(None))) | Ok((_, Err(_))) | Err(_) => {
-                    // Unknown types are kept in the library.
-                }
+            if let Ok((app_id, Ok(Some(app_type)))) = task.await {
+                cache.insert(app_id.to_string(), app_type.to_lowercase());
+                cache_changed = true;
             }
         }
     }
 
-    if cache_changed {
-        if let Err(error) = save_app_types_cache(app, &cache) {
-            eprintln!("PLAYLE: failed to save app type cache: {error}");
-        }
+    if cache_changed
+        && let Err(error) = save_app_types_cache(app, &cache)
+    {
+        eprintln!("PLAYLE: failed to save app type cache: {error}");
     }
 
-    games
-    .into_iter()
-    .filter(|game| {
-        if HIDDEN_APP_IDS.contains(&game.app_id) {
-            return false;
-        }
+    let hidden_set: HashSet<u32> = HIDDEN_APP_IDS.iter().copied().collect();
 
-        !matches!(
-            cache
-                .get(&game.app_id.to_string())
-                .map(|value| value.to_lowercase())
-                .as_deref(),
-            Some("dlc" | "tool")
-        )
-    })
-    .collect()  
+    games
+        .into_iter()
+        .filter(|game| {
+            if hidden_set.contains(&game.app_id) {
+                return false;
+            }
+
+            let key = game.app_id.to_string();
+            !matches!(cache.get(&key).map(String::as_str), Some("dlc" | "tool"))
+        })
+        .collect()
 }
 
 // --- Library ---
@@ -310,11 +417,10 @@ async fn filter_dlc(
 #[tauri::command]
 async fn get_library(
     app: tauri::AppHandle,
+    state: State<'_, ConfigState>,
     show_dlc: bool,
 ) -> Result<Vec<OwnedGame>, String> {
-    let cfg = load_config();
-
-    // Always read the local library first.
+    let cfg = read_config_state(&state);
     let local_cfg = cfg.clone();
 
     let local = tauri::async_runtime::spawn_blocking(move || {
@@ -323,7 +429,6 @@ async fn get_library(
     .await
     .map_err(|e| format!("Failed to read local Steam library: {e}"))?;
 
-    // Without SteamID64, return local games.
     let Some(id) = non_empty(&cfg.steam_id64) else {
         return if show_dlc {
             Ok(local)
@@ -332,19 +437,16 @@ async fn get_library(
         };
     };
 
-    // Fetch cloud library.
     let api = match custom_api_key(&cfg) {
         Some(key) => steam_api::get_owned_games(&key, &id).await,
         None => playle_api::get_owned_games(&id).await,
     };
 
-    // If API is unavailable, still show local games.
     let games = match api {
         Ok(games) => merge_libraries(local, games),
         Err(_) => local,
     };
 
-    // Filter DLC only when the toggle is disabled.
     if show_dlc {
         Ok(games)
     } else {
@@ -353,8 +455,11 @@ async fn get_library(
 }
 
 #[tauri::command]
-async fn get_achievements(app_id: u32) -> Result<AchievementStats, String> {
-    let cfg = load_config();
+async fn get_achievements(
+    state: State<'_, ConfigState>,
+    app_id: u32,
+) -> Result<AchievementStats, String> {
+    let cfg = read_config_state(&state);
     let id = steam_id(&cfg)?;
 
     match custom_api_key(&cfg) {
@@ -364,15 +469,16 @@ async fn get_achievements(app_id: u32) -> Result<AchievementStats, String> {
 }
 
 #[tauri::command]
-async fn get_playtime(app_id: u32) -> Result<u32, String> {
-    let cfg = load_config();
+async fn get_playtime(
+    state: State<'_, ConfigState>,
+    app_id: u32,
+) -> Result<u32, String> {
+    let cfg = read_config_state(&state);
     let id = steam_id(&cfg)?;
-
     let local_cfg = cfg.clone();
 
     let local = tauri::async_runtime::spawn_blocking(move || {
         let path = steam_path(&local_cfg).ok()?;
-
         get_local_playtime(&path, local_cfg.steam_id64.as_deref())
             .get(&app_id)
             .copied()
@@ -396,30 +502,22 @@ async fn get_playtime(app_id: u32) -> Result<u32, String> {
 #[tauri::command]
 fn launch_game(
     app_id: u32,
+    state: State<'_, ConfigState>,
     sessions: State<'_, SessionManager>,
 ) -> Result<(), String> {
-    let cfg = load_config();
+    let cfg = read_config_state(&state);
     let steam_install = steam_path(&cfg)?;
 
     let installed_apps = local_data::get_installed_apps(&steam_install);
-
     let game_name = installed_apps
         .iter()
         .find(|(id, _)| *id == app_id)
         .map(|(_, name)| name.clone())
-        .unwrap_or_else(|| format!("Steam App {}", app_id));
+        .unwrap_or_else(|| format!("Steam App {app_id}"));
 
-    let is_installed = installed_apps
-        .iter()
-        .any(|(id, _)| *id == app_id);
+    let is_installed = installed_apps.iter().any(|(id, _)| *id == app_id);
 
-    // Not installed: let Steam open its installation page.
-    if !is_installed {
-        return platform::launch_game(app_id);
-    }
-
-    // Tracking disabled: launch without creating a session.
-    if !cfg.experimental_session_tracking {
+    if !is_installed || !cfg.experimental_session_tracking {
         return platform::launch_game(app_id);
     }
 
@@ -427,13 +525,8 @@ fn launch_game(
         return Err("A game session is already active".into());
     }
 
-    let game_dir = local_data::get_installed_game_dir(
-        &steam_install,
-        app_id,
-    )?;
-
+    let game_dir = local_data::get_installed_game_dir(&steam_install, app_id)?;
     platform::launch_game(app_id)?;
-
     sessions.start(app_id, game_name, game_dir)?;
 
     Ok(())
@@ -456,23 +549,22 @@ fn get_session_history(
 // --- Config ---
 
 #[tauri::command]
-fn get_config() -> PlayleConfig {
-    load_config()
+fn get_config(state: State<'_, ConfigState>) -> PlayleConfig {
+    read_config_state(&state)
 }
 
 #[tauri::command]
 fn save_config_cmd(
     app: tauri::AppHandle,
     cfg: PlayleConfig,
+    state: State<'_, ConfigState>,
     sessions: State<'_, SessionManager>,
 ) -> Result<(), String> {
-    // Persist config first.
     save_config(&cfg)?;
+    write_config_state(&state, cfg.clone());
 
-    // Apply session tracking changes immediately.
     sessions.set_enabled(cfg.experimental_session_tracking)?;
 
-    // Apply tray visibility immediately.
     if let Some(tray) = app.tray_by_id("main-tray") {
         tray.set_visible(cfg.experimental_tray)
             .map_err(|e| format!("Failed to update tray visibility: {e}"))?;
@@ -483,7 +575,7 @@ fn save_config_cmd(
 
 #[tauri::command]
 fn detect_steam() -> Option<String> {
-    detect_steam_path().map(|path| path.to_string_lossy().to_string())
+    cached_detect_steam_path(false).map(|path| path.to_string_lossy().to_string())
 }
 
 // --- Wishlist commands ---
@@ -526,9 +618,7 @@ fn steam_browser_back(app: tauri::AppHandle) -> Result<(), String> {
         .get_webview("steam-store")
         .ok_or("Steam browser is not open")?;
 
-    webview
-        .eval("window.history.back()")
-        .map_err(|e| e.to_string())
+    webview.eval("window.history.back()").map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -537,9 +627,7 @@ fn steam_browser_forward(app: tauri::AppHandle) -> Result<(), String> {
         .get_webview("steam-store")
         .ok_or("Steam browser is not open")?;
 
-    webview
-        .eval("window.history.forward()")
-        .map_err(|e| e.to_string())
+    webview.eval("window.history.forward()").map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -548,9 +636,7 @@ fn steam_browser_reload(app: tauri::AppHandle) -> Result<(), String> {
         .get_webview("steam-store")
         .ok_or("Steam browser is not open")?;
 
-    webview
-        .eval("window.location.reload()")
-        .map_err(|e| e.to_string())
+    webview.eval("window.location.reload()").map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -567,27 +653,78 @@ fn detect_riot_games() -> Vec<ExternalGame> {
 }
 
 #[tauri::command]
-fn launch_riot_game(
+fn detect_epic_games() -> Vec<ExternalGame> {
+    #[cfg(target_os = "windows")]
+    {
+        platform::detect_epic_games()
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        Vec::new()
+    }
+}
+
+#[tauri::command]
+fn launch_epic_game(
     game_id: String,
+    state: State<'_, ConfigState>,
     sessions: State<'_, SessionManager>,
 ) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
-        let cfg = load_config();
+        let cfg = read_config_state(&state);
+        let game = platform::detect_epic_games()
+            .into_iter()
+            .find(|game| game.id == game_id);
+
+        if cfg.experimental_session_tracking
+            && game.is_some()
+            && sessions.get_active()?.is_some()
+        {
+            return Err("A game session is already active".into());
+        }
+
+        platform::launch_epic_game(&game_id)?;
+
+        if cfg.experimental_session_tracking
+            && let Some(game) = game
+        {
+            sessions.start_epic(
+                game.id,
+                game.name,
+                PathBuf::from(game.install_path),
+            )?;
+        }
+
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (game_id, state, sessions);
+        Err("Epic games are currently supported only on Windows".to_string())
+    }
+}
+
+#[tauri::command]
+fn launch_riot_game(
+    game_id: String,
+    state: State<'_, ConfigState>,
+    sessions: State<'_, SessionManager>,
+) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        let cfg = read_config_state(&state);
 
         let tracking = match game_id.as_str() {
             "riot-league-of-legends" => Some((
                 "League of Legends",
-                vec![
-                    "LeagueClient.exe",
-                    "League of Legends.exe",
-                ],
+                vec!["LeagueClient.exe", "League of Legends.exe"],
             )),
             "riot-valorant" => Some((
                 "VALORANT",
-                vec![
-                    "VALORANT-Win64-Shipping.exe",
-                ],
+                vec!["VALORANT-Win64-Shipping.exe"],
             )),
             _ => None,
         };
@@ -597,15 +734,10 @@ fn launch_riot_game(
         };
 
         let should_track = cfg.experimental_session_tracking;
+        let already_running = should_track && sessions.riot_processes_running(&process_names);
 
-        // Если игра уже запущена вручную, не присваиваем ей PLAYLE-сессию.
-        let already_running = should_track
-            && sessions.riot_processes_running(&process_names);
-
-        if should_track && !already_running {
-            if sessions.get_active()?.is_some() {
-                return Err("A game session is already active".into());
-            }
+        if should_track && !already_running && sessions.get_active()?.is_some() {
+            return Err("A game session is already active".into());
         }
 
         platform::launch_riot_game(&game_id)?;
@@ -614,10 +746,7 @@ fn launch_riot_game(
             sessions.start_riot(
                 game_id,
                 game_name.to_string(),
-                process_names
-                    .iter()
-                    .map(|name| name.to_string())
-                    .collect(),
+                process_names.iter().map(|name| name.to_string()).collect(),
             )?;
         }
 
@@ -626,18 +755,17 @@ fn launch_riot_game(
 
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = (game_id, sessions);
+        let _ = (game_id, state, sessions);
         Err("Riot games are currently supported only on Windows".to_string())
     }
 }
+
 // --- App entry point ---
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            use tauri::Manager;
-
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.show();
                 let _ = window.unminimize();
@@ -648,42 +776,21 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
-            // Load saved feature settings.
             let cfg = load_config();
+            app.manage(ConfigState(RwLock::new(cfg.clone())));
 
-            // Session history.
             let mut path = app.path().app_data_dir()?;
             std::fs::create_dir_all(&path)?;
             path.push("sessions.json");
 
             let sessions = SessionManager::new(path);
             sessions.set_enabled(cfg.experimental_session_tracking)?;
-
             app.manage(sessions);
 
-            // Tray menu.
-            let show_item = MenuItem::with_id(
-                app,
-                "show",
-                "Open PLAYLE",
-                true,
-                None::<&str>,
-            )?;
+            let show_item = MenuItem::with_id(app, "show", "Open PLAYLE", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&show_item, &quit_item])?;
 
-            let quit_item = MenuItem::with_id(
-                app,
-                "quit",
-                "Quit",
-                true,
-                None::<&str>,
-            )?;
-
-            let menu = Menu::with_items(
-                app,
-                &[&show_item, &quit_item],
-            )?;
-
-            // System tray.
             let tray_icon = app
                 .default_window_icon()
                 .expect("Default window icon is missing")
@@ -694,19 +801,15 @@ pub fn run() {
                 .tooltip("PLAYLE")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
-                .on_menu_event(|app, event| {
-                    match event.id.as_ref() {
-                        "show" => {
-                            if let Some(window) = app.get_webview_window("main") {
-                                let _ = window.show();
-                                let _ = window.set_focus();
-                            }
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "show" => {
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
                         }
-                        "quit" => {
-                            app.exit(0);
-                        }
-                        _ => {}
                     }
+                    "quit" => app.exit(0),
+                    _ => {}
                 })
                 .on_tray_icon_event(|tray, event| {
                     if let TrayIconEvent::Click {
@@ -716,7 +819,6 @@ pub fn run() {
                     } = event
                     {
                         let app = tray.app_handle();
-
                         if let Some(window) = app.get_webview_window("main") {
                             let _ = window.show();
                             let _ = window.set_focus();
@@ -725,7 +827,6 @@ pub fn run() {
                 })
                 .build(app)?;
 
-            // Respect the saved tray setting on startup.
             if let Some(tray) = app.tray_by_id("main-tray") {
                 tray.set_visible(cfg.experimental_tray)?;
             }
@@ -734,12 +835,15 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
-                if load_config().experimental_tray {
-                    // Hide instead of exiting when tray is enabled.
+                let tray_enabled = window
+                    .try_state::<ConfigState>()
+                    .map(|s| read_config_state(&s).experimental_tray)
+                    .unwrap_or_else(|| load_config().experimental_tray);
+
+                if tray_enabled {
                     api.prevent_close();
                     let _ = window.hide();
                 }
-                // Otherwise allow the normal close behavior.
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -768,6 +872,8 @@ pub fn run() {
             get_session_history,
             detect_riot_games,
             launch_riot_game,
+            detect_epic_games,
+            launch_epic_game,
             integrations::ugg::ugg_open_profile,
             integrations::ugg::ugg_get_rank_snapshots,
             integrations::ugg::ugg_live_game_exists,

@@ -32,6 +32,10 @@
   import "$lib/styles/settings/about.css";
   import "$lib/styles/settings/responsive.css";
 
+  let cachedAppVersion: string | null = null;
+  let cachedDetectedSteam: string | null | undefined = undefined;
+  let steamDetectPromise: Promise<string | null> | null = null;
+
   const tr = (key: Parameters<typeof t>[0]) => t(key, $language);
 
   type Theme =
@@ -83,6 +87,10 @@
     }
   ];
 
+  const materialMap = new Map<Material, MaterialOption>(
+    materials.map((item) => [item.id, item])
+  );
+
   type ThemeOption = {
     id: Theme;
     name: string;
@@ -120,6 +128,10 @@
     { id: "cobalt-sand", name: "Cobalt Sand", description: "theme.cobaltSand", colors: ["#14161f", "#1e212e", "#60a5fa"] }
   ];
 
+  const themeMap = new Map<Theme, ThemeOption>(
+    themes.map((item) => [item.id, item])
+  );
+
   const accentPresets = [
     "#7c6cff", "#3b82f6", "#06b6d4", "#14b8a6",
     "#22c55e", "#84cc16", "#eab308", "#f97316",
@@ -133,45 +145,6 @@
     { id: "GBP", nameKey: "settings.currencyGBP", symbol: "£" },
     { id: "BYN", nameKey: "settings.currencyBYN", symbol: "Br" }
   ];
-
-  let config = $state<PlayleConfig>({
-    steam_api_key: null,
-    steam_id64: null,
-    steam_install_path: null,
-
-    riot_user_name: null,
-    riot_tag_line: null,
-    riot_region: "eun1",
-
-    experimental_tray: true,
-    experimental_session_tracking: true
-  });
-
-  let saving = $state(false);
-  let saved = $state(false);
-  let loading = $state(true);
-  let configLoaded = $state(false);
-  let saveTimeout: ReturnType<typeof setTimeout> | null = null;
-  let detected = $state<string | null>(null);
-  let errorMessage = $state("");
-
-  let theme = $state<Theme>("dark");
-  let accentColor = $state("#7c6cff");
-  let material = $state<Material>("liquid-glass");
-  let materialIntensity = $state(72);
-
-  let appliedTheme = $state<Theme>("dark");
-  let appliedAccent = $state("#7c6cff");
-  let appliedMaterial = $state<Material>("liquid-glass");
-  let appliedMaterialIntensity = $state(72);
-
-  let activeTab = $state("general");
-  let interactiveBackgroundEnabled = $state(true);
-  let appliedInteractiveBackground = $state(true);
-  let isScrolling = $state(false);
-  let scrollTimeout: ReturnType<typeof setTimeout> | null = null;
-
-  let currentVersion = $state("0.4.0");
 
   const riotRegions = [
     { id: "eun1", name: "Europe Nordic & East (EUNE)" },
@@ -187,6 +160,51 @@
     { id: "ru", name: "Russia (RU)" }
   ];
 
+  const sections = [
+    { id: "general", icon: "⚙", title: "settings.navGeneral", description: "settings.navGeneralDescription" },
+    { id: "steam", icon: "🎮", title: "settings.navSteam", description: "settings.navSteamDescription" },
+    { id: "appearance", icon: "✦", title: "settings.navAppearance", description: "settings.navAppearanceDescription" },
+    { id: "experimental", icon: "⚗", title: "settings.navExperimental", description: "settings.navExperimentalDescription" },
+    { id: "about", icon: "ⓘ", title: "settings.navAbout", description: "settings.navAboutDescription" }
+  ] as const;
+
+  let config = $state<PlayleConfig>({
+    steam_api_key: null,
+    steam_id64: null,
+    steam_install_path: null,
+    riot_user_name: null,
+    riot_tag_line: null,
+    riot_region: "eun1",
+    experimental_tray: true,
+    experimental_session_tracking: true
+  });
+
+  let saving = $state(false);
+  let saved = $state(false);
+  let loading = $state(true);
+  let configLoaded = $state(false);
+  let saveTimeout: ReturnType<typeof setTimeout> | null = null;
+  let detected = $state<string | null>(cachedDetectedSteam ?? null);
+  let errorMessage = $state("");
+
+  let theme = $state<Theme>("dark");
+  let accentColor = $state("#7c6cff");
+  let material = $state<Material>("liquid-glass");
+  let materialIntensity = $state(72);
+
+  let appliedTheme = $state<Theme>("dark");
+  let appliedAccent = $state("#7c6cff");
+  let appliedMaterial = $state<Material>("liquid-glass");
+  let appliedMaterialIntensity = $state(72);
+
+  let activeTab = $state<(typeof sections)[number]["id"]>("general");
+  let interactiveBackgroundEnabled = $state(true);
+  let appliedInteractiveBackground = $state(true);
+  let isScrolling = $state(false);
+  let scrollTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  let currentVersion = $state(cachedAppVersion ?? "0.4.5");
+
   let updateStatus = $state<
     "idle" | "checking" | "latest" | "available" |
     "downloading" | "installed" | "error"
@@ -198,13 +216,15 @@
   let downloadedBytes = $state(0);
   let totalBytes = $state(0);
 
-  const sections = [
-    { id: "general", icon: "⚙", title: "settings.navGeneral", description: "settings.navGeneralDescription" },
-    { id: "steam", icon: "🎮", title: "settings.navSteam", description: "settings.navSteamDescription" },
-    { id: "appearance", icon: "✦", title: "settings.navAppearance", description: "settings.navAppearanceDescription" },
-    { id: "experimental", icon: "⚗", title: "settings.navExperimental", description: "settings.navExperimentalDescription" },
-    { id: "about", icon: "ⓘ", title: "settings.navAbout", description: "settings.navAboutDescription" }
-  ] as const;
+  const selectedThemeOption = $derived(themeMap.get(theme) ?? themes[0]);
+  const selectedMaterialOption = $derived(materialMap.get(material) ?? materials[0]);
+
+  const riotConfigured = $derived(
+    Boolean(config.riot_user_name?.trim() && config.riot_tag_line?.trim())
+  );
+  const riotTagPreview = $derived(
+    riotConfigured ? `${config.riot_user_name!.trim()}#${config.riot_tag_line!.trim()}` : ""
+  );
 
   const systemThemeQuery =
     typeof window !== "undefined"
@@ -216,7 +236,7 @@
   };
 
   function handleScroll() {
-    isScrolling = true;
+    if (!isScrolling) isScrolling = true;
     if (scrollTimeout) clearTimeout(scrollTimeout);
     scrollTimeout = setTimeout(() => {
       isScrolling = false;
@@ -224,51 +244,50 @@
     }, 120);
   }
 
-  onMount(async () => {
-    systemThemeQuery?.addEventListener("change", handleSystemThemeChange);
-    window.addEventListener("scroll", handleScroll, { passive: true, capture: true });
-
-
-
-    try {
-      currentVersion = await getVersion();
-    } catch (error) {
-      console.error("Failed to get application version:", error);
+  async function resolveDetectedSteam(force = false) {
+    if (!force && cachedDetectedSteam !== undefined) {
+      detected = cachedDetectedSteam;
+      return;
     }
 
-    const savedTheme = localStorage.getItem("playle-theme") as Theme | null;
-    theme =
-      savedTheme && themes.some((item) => item.id === savedTheme)
-        ? savedTheme
-        : "dark";
+    try {
+      if (!steamDetectPromise || force) {
+        steamDetectPromise = detectSteam().then((result) => {
+          cachedDetectedSteam = result ?? null;
+          return cachedDetectedSteam;
+        });
+      }
+      detected = await steamDetectPromise;
+    } catch (error) {
+      steamDetectPromise = null;
+      console.warn("Steam detection failed:", error);
+    }
+  }
 
+  onMount(async () => {
+    systemThemeQuery?.addEventListener("change", handleSystemThemeChange);
+
+    const savedTheme = localStorage.getItem("playle-theme") as Theme | null;
+    theme = savedTheme && themeMap.has(savedTheme) ? savedTheme : "dark";
+
+    const themeDefaultAccent = (themeMap.get(theme) ?? themes[0]).colors[2];
     const savedAccent = localStorage.getItem("playle-accent");
-    accentColor =
-      savedAccent && /^#[0-9a-fA-F]{6}$/.test(savedAccent)
-        ? savedAccent
-        : themes.find((item) => item.id === theme)!.colors[2];
+    const hasCustomAccent = Boolean(savedAccent && /^#[0-9a-fA-F]{6}$/.test(savedAccent));
+    accentColor = hasCustomAccent ? savedAccent! : themeDefaultAccent;
 
     const savedMaterial = localStorage.getItem("playle-material") as Material | null;
-    material =
-      savedMaterial && materials.some((item) => item.id === savedMaterial)
-        ? savedMaterial
-        : "liquid-glass";
+    material = savedMaterial && materialMap.has(savedMaterial) ? savedMaterial : "liquid-glass";
 
     const savedIntensityRaw = localStorage.getItem("playle-material-intensity");
-    const savedIntensity =
-      savedIntensityRaw === null ? NaN : Number(savedIntensityRaw);
+    const savedIntensity = savedIntensityRaw === null ? NaN : Number(savedIntensityRaw);
     materialIntensity =
       Number.isFinite(savedIntensity) && savedIntensity >= 0 && savedIntensity <= 100
         ? savedIntensity
-        : materials.find((item) => item.id === material)!.opacity;
+        : (materialMap.get(material) ?? materials[0]).opacity;
 
-    const savedInteractiveBackground = localStorage.getItem(
-      "playle-interactive-background"
-    );
+    const savedInteractiveBackground = localStorage.getItem("playle-interactive-background");
     interactiveBackgroundEnabled =
-      savedInteractiveBackground === null
-        ? true
-        : savedInteractiveBackground === "true";
+      savedInteractiveBackground === null ? true : savedInteractiveBackground === "true";
 
     appliedTheme = theme;
     appliedAccent = accentColor;
@@ -277,47 +296,68 @@
     appliedInteractiveBackground = interactiveBackgroundEnabled;
 
     applyTheme(theme);
-
-    if (savedAccent && /^#[0-9a-fA-F]{6}$/.test(savedAccent)) {
+    if (hasCustomAccent) {
       applyAccent();
     } else {
       clearAccentOverride();
     }
-
     applyMaterial();
     setInteractiveBackground(interactiveBackgroundEnabled);
 
-    try {
-      const loaded = await getConfig();
+    const versionPromise = cachedAppVersion
+      ? Promise.resolve(cachedAppVersion)
+      : getVersion().then((v) => {
+          cachedAppVersion = v;
+          return v;
+        });
+
+    const [versionRes, configRes] = await Promise.allSettled([
+      versionPromise,
+      getConfig()
+    ]);
+
+    if (versionRes.status === "fulfilled") {
+      currentVersion = versionRes.value;
+    } else {
+      console.error("Failed to get application version:", versionRes.reason);
+    }
+
+    if (configRes.status === "fulfilled") {
+      const loaded = configRes.value;
       config = {
         ...loaded,
         experimental_tray: loaded.experimental_tray ?? true,
-        experimental_session_tracking:
-          loaded.experimental_session_tracking ?? true
+        experimental_session_tracking: loaded.experimental_session_tracking ?? true
       };
       configLoaded = true;
-    } catch (error) {
-      console.error("Failed to load settings:", error);
+    } else {
+      console.error("Failed to load settings:", configRes.reason);
       errorMessage = tr("settings.loadError");
-    } finally {
-      loading = false;
     }
 
-    if (configLoaded) {
-      try {
-        detected = await detectSteam();
-      } catch (error) {
-        console.warn("Steam detection failed:", error);
-      }
+    loading = false;
+
+    if (configLoaded && !config.steam_install_path) {
+      void resolveDetectedSteam();
     }
   });
 
   onDestroy(() => {
     systemThemeQuery?.removeEventListener("change", handleSystemThemeChange);
-    window.removeEventListener("scroll", handleScroll, { capture: true });
     if (saveTimeout) clearTimeout(saveTimeout);
     if (scrollTimeout) clearTimeout(scrollTimeout);
+    if (availableUpdate) {
+      void availableUpdate.close();
+      availableUpdate = null;
+    }
   });
+
+  function selectTab(id: (typeof sections)[number]["id"]) {
+    activeTab = id;
+    if (id === "steam" && configLoaded && !detected) {
+      void resolveDetectedSteam();
+    }
+  }
 
   function changeLanguage(value: Language) {
     setLanguage(value);
@@ -331,7 +371,7 @@
     const root = document.documentElement;
     const effectiveTheme =
       value === "system"
-        ? window.matchMedia("(prefers-color-scheme: light)").matches
+        ? systemThemeQuery?.matches
           ? "light"
           : "dark"
         : value;
@@ -342,7 +382,7 @@
   }
 
   function applyMaterial() {
-    const selected = materials.find((item) => item.id === material) ?? materials[0];
+    const selected = materialMap.get(material) ?? materials[0];
     const root = document.documentElement;
 
     materialStore.set(material);
@@ -350,7 +390,7 @@
 
     root.style.setProperty(
       "--playle-material-blur",
-      `${material === "solid" ? 0 : Math.round(selected.blur * materialIntensity / 72)}px`
+      `${material === "solid" ? 0 : Math.round((selected.blur * materialIntensity) / 72)}px`
     );
 
     root.style.setProperty(
@@ -369,7 +409,7 @@
 
   function changeMaterial(value: Material) {
     material = value;
-    materialIntensity = materials.find((item) => item.id === value)!.opacity;
+    materialIntensity = (materialMap.get(value) ?? materials[0]).opacity;
   }
 
   function lighten(hex: string, amount: number): string {
@@ -379,7 +419,7 @@
     const b = parseInt(clean.substring(4, 6), 16);
 
     const adjust = (value: number) =>
-      Math.min(255, Math.round(value + (255 - value) * amount / 100))
+      Math.min(255, Math.round(value + ((255 - value) * amount) / 100))
         .toString(16)
         .padStart(2, "0");
 
@@ -415,14 +455,13 @@
 
   function changeTheme(value: Theme) {
     theme = value;
-
     if (!localStorage.getItem("playle-accent")) {
-      accentColor = themes.find((item) => item.id === theme)!.colors[2];
+      accentColor = (themeMap.get(theme) ?? themes[0]).colors[2];
     }
   }
 
   function resetAccent() {
-    accentColor = themes.find((item) => item.id === theme)!.colors[2];
+    accentColor = (themeMap.get(theme) ?? themes[0]).colors[2];
   }
 
   function appearanceDirty() {
@@ -447,7 +486,7 @@
 
     if (
       accentColor.toLowerCase() ===
-      themes.find((item) => item.id === theme)!.colors[2].toLowerCase()
+      (themeMap.get(theme) ?? themes[0]).colors[2].toLowerCase()
     ) {
       clearAccentOverride();
     } else {
@@ -571,10 +610,11 @@
 {#snippet sidebarBody()}
   <div class="sidebar-label">{tr("settings.preferences")}</div>
 
-  {#each sections as section}
+  {#each sections as section (section.id)}
     <button
-      class={`nav-item ${activeTab === section.id ? "active" : ""}`}
-      onclick={() => (activeTab = section.id)}
+      type="button"
+      class={{ "nav-item": true, active: activeTab === section.id }}
+      onclick={() => selectTab(section.id)}
     >
       <span class="nav-icon">{section.icon}</span>
       <span class="nav-copy">
@@ -631,557 +671,527 @@
           <span class="loader"></span>
           <p>{tr("settings.loadingConfig")}</p>
         </div>
-      {:else}
-        {#if activeTab === "general"}
-          <section class="content-section">
-            <div class="section-heading">
+      {:else if activeTab === "general"}
+        <section class="content-section">
+          <div class="section-heading">
+            <div>
+              <span class="section-kicker">{tr("settings.categoryGeneral")}</span>
+              <h2>{tr("settings.generalTitle")}</h2>
+              <p>{tr("settings.generalDescription")}</p>
+            </div>
+            <span class="heading-icon">⚙</span>
+          </div>
+
+          <div class="setting-card glass-setting-surface">
+            <div class="setting-card-heading">
               <div>
-                <span class="section-kicker">{tr("settings.categoryGeneral")}</span>
-                <h2>{tr("settings.generalTitle")}</h2>
-                <p>{tr("settings.generalDescription")}</p>
+                <h3>{tr("settings.languageTitle")}</h3>
+                <p>{tr("settings.languageDescription")}</p>
               </div>
-              <span class="heading-icon">⚙</span>
+              <span class="setting-symbol">文</span>
             </div>
 
-            <div class="setting-card glass-setting-surface">
-              <div class="setting-card-heading">
-                <div>
-                  <h3>{tr("settings.languageTitle")}</h3>
-                  <p>{tr("settings.languageDescription")}</p>
-                </div>
-                <span class="setting-symbol">文</span>
-              </div>
+            <div class="choice-grid three-columns">
+              <button type="button" class={{ "choice-card": true, selected: $language === "en" }} onclick={() => changeLanguage("en")}>
+                <span class="choice-flag">🇬🇧</span>
+                <span><strong>English</strong><small>{tr("settings.englishDescription")}</small></span>
+                {#if $language === "en"}<span class="choice-check">✓</span>{/if}
+              </button>
 
-              <div class="choice-grid three-columns">
-                <button class={`choice-card ${$language === "en" ? "selected" : ""}`} onclick={() => changeLanguage("en")}>
-                  <span class="choice-flag">🇬🇧</span>
-                  <span><strong>English</strong><small>{tr("settings.englishDescription")}</small></span>
-                  {#if $language === "en"}<span class="choice-check">✓</span>{/if}
-                </button>
+              <button type="button" class={{ "choice-card": true, selected: $language === "ru" }} onclick={() => changeLanguage("ru")}>
+                <span class="choice-flag">🇷🇺</span>
+                <span><strong>Русский</strong><small>{tr("settings.russianDescription")}</small></span>
+                {#if $language === "ru"}<span class="choice-check">✓</span>{/if}
+              </button>
 
-                <button class={`choice-card ${$language === "ru" ? "selected" : ""}`} onclick={() => changeLanguage("ru")}>
-                  <span class="choice-flag">🇷🇺</span>
-                  <span><strong>Русский</strong><small>{tr("settings.russianDescription")}</small></span>
-                  {#if $language === "ru"}<span class="choice-check">✓</span>{/if}
-                </button>
-
-                <button class={`choice-card ${$language === "pl" ? "selected" : ""}`} onclick={() => changeLanguage("pl")}>
-                  <span class="choice-flag">🇵🇱</span>
-                  <span><strong>Polski</strong><small>{tr("settings.polishDescription")}</small></span>
-                  {#if $language === "pl"}<span class="choice-check">✓</span>{/if}
-                </button>
-              </div>
+              <button type="button" class={{ "choice-card": true, selected: $language === "pl" }} onclick={() => changeLanguage("pl")}>
+                <span class="choice-flag">🇵🇱</span>
+                <span><strong>Polski</strong><small>{tr("settings.polishDescription")}</small></span>
+                {#if $language === "pl"}<span class="choice-check">✓</span>{/if}
+              </button>
             </div>
+          </div>
 
-            <div class="setting-card glass-setting-surface">
-              <div class="setting-card-heading">
-                <div>
-                  <h3>{tr("settings.currencyTitle")}</h3>
-                  <p>{tr("settings.currencyDescription")}</p>
-                </div>
-                <span class="setting-symbol">¤</span>
-              </div>
-
-              <div class="currency-grid">
-                {#each currencies as item}
-                  <button class={`currency-option ${$currency === item.id ? "selected" : ""}`} onclick={() => changeCurrency(item.id)}>
-                    <strong>{item.id}</strong>
-                    <span>{tr(item.nameKey as Parameters<typeof t>[0])}</span>
-                    <small>{item.symbol}</small>
-                    {#if $currency === item.id}<span class="currency-check">✓</span>{/if}
-                  </button>
-                {/each}
-              </div>
-
-              <p class="inline-hint">{tr("settings.currencyHint")}</p>
-            </div>
-          </section>
-
-        {:else if activeTab === "steam"}
-          <section class="content-section">
-            <div class="section-heading">
+          <div class="setting-card glass-setting-surface">
+            <div class="setting-card-heading">
               <div>
-                <span class="section-kicker">{tr("settings.categorySteam")}</span>
-                <h2>{tr("settings.steamTitle")}</h2>
-                <p>{tr("settings.steamDescription")}</p>
+                <h3>{tr("settings.currencyTitle")}</h3>
+                <p>{tr("settings.currencyDescription")}</p>
               </div>
-              <span class="heading-icon">🎮</span>
+              <span class="setting-symbol">¤</span>
             </div>
 
-            <div class={`connection-status ${config.steam_id64 ? "connected" : ""}`}>
+            <div class="currency-grid">
+              {#each currencies as item (item.id)}
+                <button type="button" class={{ "currency-option": true, selected: $currency === item.id }} onclick={() => changeCurrency(item.id)}>
+                  <strong>{item.id}</strong>
+                  <span>{tr(item.nameKey as Parameters<typeof t>[0])}</span>
+                  <small>{item.symbol}</small>
+                  {#if $currency === item.id}<span class="currency-check">✓</span>{/if}
+                </button>
+              {/each}
+            </div>
+
+            <p class="inline-hint">{tr("settings.currencyHint")}</p>
+          </div>
+        </section>
+
+      {:else if activeTab === "steam"}
+        <section class="content-section">
+          <div class="section-heading">
+            <div>
+              <span class="section-kicker">{tr("settings.categorySteam")}</span>
+              <h2>{tr("settings.steamTitle")}</h2>
+              <p>{tr("settings.steamDescription")}</p>
+            </div>
+            <span class="heading-icon">🎮</span>
+          </div>
+
+          <div class={{ "connection-status": true, connected: Boolean(config.steam_id64) }}>
+            <span class="connection-indicator"></span>
+            <div>
+              <strong>{config.steam_id64 ? tr("settings.steamConnected") : tr("settings.steamNotConnected")}</strong>
+              <p>{config.steam_id64 ? tr("settings.steamConnectedDescription") : tr("settings.steamNotConnectedDescription")}</p>
+            </div>
+            <span class="connection-tag">{config.steam_id64 ? tr("settings.connected") : tr("settings.setup")}</span>
+          </div>
+
+          <div class="setting-card glass-setting-surface">
+            <div class="setting-card-heading">
+              <div>
+                <h3>{tr("settings.accountConfiguration")}</h3>
+                <p>{tr("settings.connectSteam")}</p>
+              </div>
+              <span class="setting-symbol">◎</span>
+            </div>
+
+            <div class="field">
+              <label for="api-key">{tr("settings.apiKey")}<span>{tr("settings.optional")}</span></label>
+              <input id="api-key" type="password" placeholder={tr("settings.apiKeyPlaceholder")} bind:value={config.steam_api_key} />
+              <p class="field-hint">
+                {tr("settings.apiKeyHint")}
+                <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer">Steam Developer Portal ↗</a>
+              </p>
+            </div>
+
+            <div class="field">
+              <label for="steam-id">{tr("settings.steamId")}</label>
+              <input id="steam-id" type="text" placeholder="76561198XXXXXXXXX" bind:value={config.steam_id64} />
+              <p class="field-hint">
+                {tr("settings.findSteamId")}
+                <a href="https://steamid.io" target="_blank" rel="noopener noreferrer">steamid.io ↗</a>
+              </p>
+            </div>
+
+            <div class="field last-field">
+              <label for="steam-path">{tr("settings.installPath")}</label>
+              <div class="path-control">
+                <input id="steam-path" type="text" placeholder={tr("settings.selectSteamFolder")} bind:value={config.steam_install_path} />
+                {#if detected}
+                  <button type="button" class="secondary-button" onclick={useDetected}>{tr("settings.useDetected")}</button>
+                {/if}
+              </div>
+              {#if detected}
+                <p class="detected-path"><span></span>{tr("settings.autoDetected")}<strong>{detected}</strong></p>
+              {:else}
+                <p class="field-hint">{tr("settings.notDetected")}</p>
+              {/if}
+            </div>
+          </div>
+        </section>
+
+      {:else if activeTab === "appearance"}
+        <section class="content-section">
+          <div class="section-heading">
+            <div>
+              <span class="section-kicker">{tr("settings.categoryAppearance")}</span>
+              <h2>{tr("settings.appearanceTitle")}</h2>
+              <p>{tr("settings.appearanceDescription")}</p>
+            </div>
+            <span class="heading-icon">✦</span>
+          </div>
+
+          <div class="setting-card glass-setting-surface">
+            <div class="setting-card-heading">
+              <div>
+                <h3>{tr("settings.interfaceTheme")}</h3>
+                <p>{tr("settings.themeDescription")}</p>
+              </div>
+              <span class="current-value">{selectedThemeOption.name}</span>
+            </div>
+
+            <div class="theme-grid">
+              {#each themes as item (item.id)}
+                <button
+                  type="button"
+                  class={{ "theme-option": true, selected: theme === item.id }}
+                  onclick={() => changeTheme(item.id)}
+                  aria-pressed={theme === item.id}
+                >
+                  <div
+                    class="theme-preview"
+                    style={`--preview-bg:${item.colors[0]};--preview-card:${item.colors[1]};--preview-accent:${item.colors[2]}`}
+                  >
+                    <div class="preview-sidebar"><div class={{ "preview-line": true, active: theme === item.id }}></div></div>
+                    <div class="preview-content">
+                      <div class="preview-topbar"></div>
+                      <div class="preview-button"></div>
+                    </div>
+                    {#if theme === item.id}<span class="preview-check">✓</span>{/if}
+                  </div>
+                  <span class="theme-name">{item.name}</span>
+                  <span class="theme-description">{tr(item.description as Parameters<typeof t>[0])}</span>
+                </button>
+              {/each}
+            </div>
+          </div>
+
+          <div class="setting-card material-card glass-setting-surface">
+            <div class="setting-card-heading">
+              <div>
+                <h3>{tr("settings.surfaceMaterial")}</h3>
+                <p>{tr("settings.surfaceMaterialDescription")}</p>
+              </div>
+              <span class="current-value">{tr(selectedMaterialOption.nameKey as Parameters<typeof t>[0])}</span>
+            </div>
+
+            <div class="material-grid">
+              {#each materials as item (item.id)}
+                <button
+                  type="button"
+                  class={{ "material-option": true, selected: material === item.id }}
+                  aria-pressed={material === item.id}
+                  onclick={() => changeMaterial(item.id)}
+                >
+                  <div
+                    class={{
+                      "material-preview": true,
+                      "liquid-glass": item.id === "liquid-glass",
+                      acrylic: item.id === "acrylic",
+                      solid: item.id === "solid",
+                      glow: item.id === "glow"
+                    }}
+                  >
+                    <div class="material-preview-top"></div>
+                    <span class="material-preview-pill"></span>
+                  </div>
+                  <strong>{tr(item.nameKey as Parameters<typeof t>[0])}</strong>
+                  <small>{tr(item.descriptionKey as Parameters<typeof t>[0])}</small>
+                  {#if material === item.id}<span class="material-selected">✓ {tr("settings.materialSelected")}</span>{/if}
+                </button>
+              {/each}
+            </div>
+
+            <div class="card-divider"></div>
+
+            <div class="toggle-setting">
+              <div class="toggle-icon">✦</div>
+              <div class="toggle-copy">
+                <h3>
+                  {#if $language === "ru"}Интерактивный фон
+                  {:else if $language === "pl"}Interaktywne tło
+                  {:else}Interactive Background{/if}
+                </h3>
+                <p>
+                  {#if $language === "ru"}Реакция PlasmaWave на движение курсора.
+                  {:else if $language === "pl"}Reakcja PlasmaWave na ruch kursora.
+                  {:else}Make PlasmaWave react to your cursor movement.{/if}
+                </p>
+                <span class="toggle-detail">
+                  {#if $language === "ru"}Работает только с материалом Liquid Glass.
+                  {:else if $language === "pl"}Działa tylko z materiałem Liquid Glass.
+                  {:else}Only works with the Liquid Glass material.{/if}
+                </span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" bind:checked={interactiveBackgroundEnabled} aria-label="Interactive Background" />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <div class="range-setting">
+              <div class="range-label">
+                <strong>{tr("settings.materialIntensity")}</strong>
+                <span>{materialIntensity}%</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                bind:value={materialIntensity}
+                disabled={material === "solid"}
+                aria-label={tr("settings.materialIntensity")}
+              />
+              <div class="range-ends">
+                <span>{tr("settings.materialSubtle")}</span>
+                <span>{tr("settings.materialStrong")}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-card glass-setting-surface">
+            <div class="setting-card-heading">
+              <div>
+                <h3>{tr("settings.accentTitle")}</h3>
+                <p>{tr("settings.accentDescription")}</p>
+              </div>
+              <button type="button" class="text-button" onclick={resetAccent}>↺ {tr("settings.reset")}</button>
+            </div>
+
+            <div class="accent-current">
+              <span class="accent-current-dot" style={`background:${accentColor}`}></span>
+              <div><strong>{tr("settings.currentAccent")}</strong><small>{accentColor.toUpperCase()}</small></div>
+              <div class="accent-sample"><span></span><span></span><span></span></div>
+            </div>
+
+            <div class="color-grid">
+              {#each accentPresets as color (color)}
+                <button
+                  type="button"
+                  class={{ "color-swatch": true, selected: accentColor.toLowerCase() === color.toLowerCase() }}
+                  style={`--swatch:${color}`}
+                  title={color}
+                  aria-label={`${tr("settings.setAccent")} ${color}`}
+                  onclick={() => changeAccent(color)}
+                >
+                  {#if accentColor.toLowerCase() === color.toLowerCase()}✓{/if}
+                </button>
+              {/each}
+            </div>
+
+            <div class="custom-color-row">
+              <div><strong>{tr("settings.customColor")}</strong><small>{tr("settings.hexHint")}</small></div>
+              <div class="custom-color-controls">
+                <input class="color-picker" type="color" bind:value={accentColor} oninput={() => changeAccent(accentColor)} aria-label={tr("settings.customColor")} />
+                <input class="hex-input" type="text" maxlength="7" bind:value={accentColor} onchange={() => {
+                  if (/^#[0-9a-fA-F]{6}$/.test(accentColor)) changeAccent(accentColor);
+                }} />
+              </div>
+            </div>
+          </div>
+        </section>
+
+      {:else if activeTab === "experimental"}
+        <section class="content-section">
+          <div class="section-heading">
+            <div>
+              <span class="section-kicker">{tr("settings.categoryExperimental")}</span>
+              <h2>{tr("settings.experimentalTitle")}</h2>
+              <p>{tr("settings.experimentalDescription")}</p>
+            </div>
+            <span class="heading-icon">⚗</span>
+          </div>
+
+          <div class="experimental-notice">
+            <span class="notice-icon">⚠</span>
+            <p>{tr("settings.experimentalNotice")}</p>
+          </div>
+
+          <div class="setting-card glass-setting-surface">
+            <div class="toggle-setting">
+              <div class="toggle-icon">▣</div>
+              <div class="toggle-copy">
+                <h3>{tr("settings.systemTray")}</h3>
+                <p>{tr("settings.systemTrayDescription")}</p>
+                <span class="toggle-detail">{tr("settings.systemTrayDetail")}</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" bind:checked={config.experimental_tray} />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <div class="card-divider"></div>
+
+            <div class="toggle-setting">
+              <div class="toggle-icon">◷</div>
+              <div class="toggle-copy">
+                <h3>{tr("settings.sessionTracking")}</h3>
+                <p>{tr("settings.sessionTrackingDescription")}</p>
+                <span class="toggle-detail">{tr("settings.sessionTrackingDetail")}</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" bind:checked={config.experimental_session_tracking} />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card-divider"></div>
+
+          <div class="setting-card glass-setting-surface">
+            <div class="setting-card-heading">
+              <div>
+                <h3>League of Legends</h3>
+                <p>Connect your Riot account to enable ranked statistics and match history.</p>
+              </div>
+              <span class="setting-symbol">⚔</span>
+            </div>
+
+            <div class={{ "connection-status": true, connected: riotConfigured }}>
               <span class="connection-indicator"></span>
               <div>
-                <strong>{config.steam_id64 ? tr("settings.steamConnected") : tr("settings.steamNotConnected")}</strong>
-                <p>{config.steam_id64 ? tr("settings.steamConnectedDescription") : tr("settings.steamNotConnectedDescription")}</p>
+                <strong>{riotConfigured ? "Riot account configured" : "Riot account not configured"}</strong>
+                <p>{riotConfigured ? riotTagPreview : "Enter your Riot ID to configure League of Legends integration."}</p>
               </div>
-              <span class="connection-tag">{config.steam_id64 ? tr("settings.connected") : tr("settings.setup")}</span>
+              <span class="connection-tag">{riotConfigured ? "READY" : "SETUP"}</span>
             </div>
 
-            <div class="setting-card glass-setting-surface">
-              <div class="setting-card-heading">
-                <div>
-                  <h3>{tr("settings.accountConfiguration")}</h3>
-                  <p>{tr("settings.connectSteam")}</p>
-                </div>
-                <span class="setting-symbol">◎</span>
-              </div>
-
-              <div class="field">
-                <label for="api-key">{tr("settings.apiKey")}<span>{tr("settings.optional")}</span></label>
-                <input id="api-key" type="password" placeholder={tr("settings.apiKeyPlaceholder")} bind:value={config.steam_api_key} />
-                <p class="field-hint">
-                  {tr("settings.apiKeyHint")}
-                  <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer">Steam Developer Portal ↗</a>
-                </p>
-              </div>
-
-              <div class="field">
-                <label for="steam-id">{tr("settings.steamId")}</label>
-                <input id="steam-id" type="text" placeholder="76561198XXXXXXXXX" bind:value={config.steam_id64} />
-                <p class="field-hint">
-                  {tr("settings.findSteamId")}
-                  <a href="https://steamid.io" target="_blank" rel="noopener noreferrer">steamid.io ↗</a>
-                </p>
-              </div>
-
-              <div class="field last-field">
-                <label for="steam-path">{tr("settings.installPath")}</label>
-                <div class="path-control">
-                  <input id="steam-path" type="text" placeholder={tr("settings.selectSteamFolder")} bind:value={config.steam_install_path} />
-                  {#if detected}
-                    <button class="secondary-button" onclick={useDetected}>{tr("settings.useDetected")}</button>
-                  {/if}
-                </div>
-                {#if detected}
-                  <p class="detected-path"><span></span>{tr("settings.autoDetected")}<strong>{detected}</strong></p>
-                {:else}
-                  <p class="field-hint">{tr("settings.notDetected")}</p>
-                {/if}
-              </div>
-            </div>
-          </section>
-
-        {:else if activeTab === "appearance"}
-          <section class="content-section">
-            <div class="section-heading">
-              <div>
-                <span class="section-kicker">{tr("settings.categoryAppearance")}</span>
-                <h2>{tr("settings.appearanceTitle")}</h2>
-                <p>{tr("settings.appearanceDescription")}</p>
-              </div>
-              <span class="heading-icon">✦</span>
+            <div class="field">
+              <label for="riot-username">Riot ID</label>
+              <input id="riot-username" type="text" placeholder="Username" bind:value={config.riot_user_name} maxlength="64" />
+              <p class="field-hint">Your Riot account name, without the #tag.</p>
             </div>
 
-            <div class="setting-card glass-setting-surface">
-              <div class="setting-card-heading">
-                <div>
-                  <h3>{tr("settings.interfaceTheme")}</h3>
-                  <p>{tr("settings.themeDescription")}</p>
-                </div>
-                <span class="current-value">{themes.find((item) => item.id === theme)?.name}</span>
-              </div>
+            <div class="field">
+              <label for="riot-tagline">Tagline</label>
+              <input id="riot-tagline" type="text" placeholder="EUW" bind:value={config.riot_tag_line} maxlength="16" />
+              <p class="field-hint">The identifier after # in your Riot ID.</p>
+            </div>
 
-              <div class="theme-grid">
-                {#each themes as item}
-                  <button class={`theme-option ${theme === item.id ? "selected" : ""}`} onclick={() => changeTheme(item.id)} aria-pressed={theme === item.id}>
-                    <div class="theme-preview" style={`--preview-bg:${item.colors[0]};--preview-card:${item.colors[1]};--preview-accent:${item.colors[2]}`}>
-                      <div class="preview-sidebar">
-                        <div class="preview-logo"></div>
-                        <div class="preview-line active"></div>
-                        <div class="preview-line"></div>
-                        <div class="preview-line"></div>
-                      </div>
-                      <div class="preview-content">
-                        <div class="preview-topbar"></div>
-                        <div class="preview-cards"><i></i><i></i><i></i></div>
-                        <div class="preview-button"></div>
-                      </div>
-                      {#if theme === item.id}<span class="preview-check">✓</span>{/if}
-                    </div>
-                    <span class="theme-name">{item.name}</span>
-                    <span class="theme-description">{tr(item.description as Parameters<typeof t>[0])}</span>
-                  </button>
+            <div class="field last-field">
+              <label for="riot-region">Server Region</label>
+              <select id="riot-region" bind:value={config.riot_region}>
+                {#each riotRegions as region (region.id)}
+                  <option value={region.id}>{region.name}</option>
                 {/each}
-              </div>
+              </select>
+              <p class="field-hint">Select the server where your League of Legends account is registered.</p>
             </div>
+          </div>
 
-            <div class="setting-card material-card glass-setting-surface">
+          <div class="card-divider"></div>
+
+          <div class="experimental-footnote">
+            <span>ⓘ</span>
+            <p>{tr("settings.experimentalLocalNote")}</p>
+          </div>
+        </section>
+
+      {:else if activeTab === "about"}
+        <section class="content-section">
+          <div class="section-heading">
+            <div>
+              <span class="section-kicker">{tr("settings.categoryAbout")}</span>
+              <h2>{tr("settings.aboutTitle")}</h2>
+              <p>{tr("settings.aboutDescription")}</p>
+            </div>
+            <span class="heading-icon">ⓘ</span>
+          </div>
+
+          <div class="about-hero glass-setting-surface">
+            <div class="about-logo">P</div>
+            <div class="about-brand">
+              <h3>PLAYLE<span>DESKTOP</span></h3>
+              <p>{tr("settings.tagline")}</p>
+              <span class="about-creator">by nonamehiq</span>
+            </div>
+            <div class="about-version">v{currentVersion}</div>
+          </div>
+
+          <div class="setting-card glass-setting-surface">
+            <div class="update-card">
               <div class="setting-card-heading">
                 <div>
-                  <h3>{tr("settings.surfaceMaterial")}</h3>
-                  <p>{tr("settings.surfaceMaterialDescription")}</p>
+                  <h3>{tr("settings.updatesTitle")}</h3>
+                  <p>{tr("settings.updatesDescription")}</p>
                 </div>
-                <span class="current-value">
-                  {tr(materials.find((item) => item.id === material)?.nameKey as Parameters<typeof t>[0])}
-                </span>
+                <span class="setting-symbol">↻</span>
               </div>
 
-              <div class="material-grid">
-                {#each materials as item}
-                  <button class={`material-option ${material === item.id ? "selected" : ""}`} aria-pressed={material === item.id} onclick={() => changeMaterial(item.id)}>
-                    <div class={`material-preview ${item.id}`}>
-                      <div class="material-preview-top"></div>
-                      <div class="material-preview-lines"><i></i><i></i><i></i></div>
-                      <span class="material-preview-pill"></span>
-                    </div>
-                    <strong>{tr(item.nameKey as Parameters<typeof t>[0])}</strong>
-                    <small>{tr(item.descriptionKey as Parameters<typeof t>[0])}</small>
-                    {#if material === item.id}<span class="material-selected">✓ {tr("settings.materialSelected")}</span>{/if}
-                  </button>
-                {/each}
-              </div>
-
-              <div class="card-divider"></div>
-
-              <div class="toggle-setting">
-                <div class="toggle-icon">✦</div>
-                <div class="toggle-copy">
-                  <h3>
-                    {#if $language === "ru"}Интерактивный фон
-                    {:else if $language === "pl"}Interaktywne tło
-                    {:else}Interactive Background{/if}
-                  </h3>
-                  <p>
-                    {#if $language === "ru"}Реакция PlasmaWave на движение курсора.
-                    {:else if $language === "pl"}Reakcja PlasmaWave na ruch kursora.
-                    {:else}Make PlasmaWave react to your cursor movement.{/if}
-                  </p>
-                  <span class="toggle-detail">
-                    {#if $language === "ru"}Работает только с материалом Liquid Glass.
-                    {:else if $language === "pl"}Działa tylko z materiałem Liquid Glass.
-                    {:else}Only works with the Liquid Glass material.{/if}
-                  </span>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" bind:checked={interactiveBackgroundEnabled} aria-label="Interactive Background" />
-                  <span class="switch-track"></span>
-                </label>
-              </div>
-
-              <div class="range-setting">
-                <div class="range-label">
-                  <strong>{tr("settings.materialIntensity")}</strong>
-                  <span>{materialIntensity}%</span>
-                </div>
-                <input type="range" min="0" max="100" step="1" bind:value={materialIntensity} disabled={material === "solid"} aria-label={tr("settings.materialIntensity")} />
-                <div class="range-ends">
-                  <span>{tr("settings.materialSubtle")}</span>
-                  <span>{tr("settings.materialStrong")}</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="setting-card glass-setting-surface">
-              <div class="setting-card-heading">
+              <div class="update-version-row">
                 <div>
-                  <h3>{tr("settings.accentTitle")}</h3>
-                  <p>{tr("settings.accentDescription")}</p>
+                  <span class="update-label">{tr("settings.installedVersion")}</span>
+                  <strong>v{currentVersion}</strong>
                 </div>
-                <button class="text-button" onclick={resetAccent}>↺ {tr("settings.reset")}</button>
-              </div>
-
-              <div class="accent-current">
-                <span class="accent-current-dot" style={`background:${accentColor}`}></span>
-                <div><strong>{tr("settings.currentAccent")}</strong><small>{accentColor.toUpperCase()}</small></div>
-                <div class="accent-sample"><span></span><span></span><span></span></div>
-              </div>
-
-              <div class="color-grid">
-                {#each accentPresets as color}
-                  <button class={`color-swatch ${accentColor.toLowerCase() === color.toLowerCase() ? "selected" : ""}`} style={`--swatch:${color}`} title={color} aria-label={`${tr("settings.setAccent")} ${color}`} onclick={() => changeAccent(color)}>
-                    {#if accentColor.toLowerCase() === color.toLowerCase()}✓{/if}
-                  </button>
-                {/each}
-              </div>
-
-              <div class="custom-color-row">
-                <div><strong>{tr("settings.customColor")}</strong><small>{tr("settings.hexHint")}</small></div>
-                <div class="custom-color-controls">
-                  <input class="color-picker" type="color" bind:value={accentColor} oninput={() => changeAccent(accentColor)} aria-label={tr("settings.customColor")} />
-                  <input class="hex-input" type="text" maxlength="7" bind:value={accentColor} onchange={() => {
-                    if (/^#[0-9a-fA-F]{6}$/.test(accentColor)) changeAccent(accentColor);
-                  }} />
-                </div>
-              </div>
-            </div>
-          </section>
-
-        {:else if activeTab === "experimental"}
-          <section class="content-section">
-            <div class="section-heading">
-              <div>
-                <span class="section-kicker">{tr("settings.categoryExperimental")}</span>
-                <h2>{tr("settings.experimentalTitle")}</h2>
-                <p>{tr("settings.experimentalDescription")}</p>
-              </div>
-              <span class="heading-icon">⚗</span>
-            </div>
-
-            <div class="experimental-notice">
-              <span class="notice-icon">⚠</span>
-              <p>{tr("settings.experimentalNotice")}</p>
-            </div>
-
-            <div class="setting-card glass-setting-surface">
-              <div class="toggle-setting">
-                <div class="toggle-icon">▣</div>
-                <div class="toggle-copy">
-                  <h3>{tr("settings.systemTray")}</h3>
-                  <p>{tr("settings.systemTrayDescription")}</p>
-                  <span class="toggle-detail">{tr("settings.systemTrayDetail")}</span>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" bind:checked={config.experimental_tray} />
-                  <span class="switch-track"></span>
-                </label>
-              </div>
-
-              <div class="card-divider"></div>
-
-              <div class="toggle-setting">
-                <div class="toggle-icon">◷</div>
-                <div class="toggle-copy">
-                  <h3>{tr("settings.sessionTracking")}</h3>
-                  <p>{tr("settings.sessionTrackingDescription")}</p>
-                  <span class="toggle-detail">{tr("settings.sessionTrackingDetail")}</span>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" bind:checked={config.experimental_session_tracking} />
-                  <span class="switch-track"></span>
-                </label>
-              </div>
-            </div>
-
-            <div class="card-divider"></div>
-
-            <div class="setting-card glass-setting-surface">
-              <div class="setting-card-heading">
-                <div>
-                  <h3>League of Legends</h3>
-                  <p>Connect your Riot account to enable ranked statistics and match history.</p>
-                </div>
-                <span class="setting-symbol">⚔</span>
-              </div>
-
-              <div class={`connection-status ${
-                config.riot_user_name?.trim() && config.riot_tag_line?.trim()
-                  ? "connected"
-                  : ""
-              }`}>
-                <span class="connection-indicator"></span>
-                <div>
-                  <strong>
-                    {config.riot_user_name?.trim() && config.riot_tag_line?.trim()
-                      ? "Riot account configured"
-                      : "Riot account not configured"}
-                  </strong>
-                  <p>
-                    {config.riot_user_name?.trim() && config.riot_tag_line?.trim()
-                      ? `${config.riot_user_name}#${config.riot_tag_line}`
-                      : "Enter your Riot ID to configure League of Legends integration."}
-                  </p>
-                </div>
-                <span class="connection-tag">
-                  {config.riot_user_name?.trim() && config.riot_tag_line?.trim()
-                    ? "READY"
-                    : "SETUP"}
-                </span>
-              </div>
-
-              <div class="field">
-                <label for="riot-username">Riot ID</label>
-                <input
-                  id="riot-username"
-                  type="text"
-                  placeholder="Username"
-                  bind:value={config.riot_user_name}
-                  maxlength="64"
-                />
-                <p class="field-hint">
-                  Your Riot account name, without the #tag.
-                </p>
-              </div>
-
-              <div class="field">
-                <label for="riot-tagline">Tagline</label>
-                <input
-                  id="riot-tagline"
-                  type="text"
-                  placeholder="EUW"
-                  bind:value={config.riot_tag_line}
-                  maxlength="16"
-                />
-                <p class="field-hint">
-                  The identifier after # in your Riot ID.
-                </p>
-              </div>
-
-              <div class="field last-field">
-                <label for="riot-region">Server Region</label>
-                <select
-                  id="riot-region"
-                  bind:value={config.riot_region}
-                >
-                  {#each riotRegions as region}
-                    <option value={region.id}>{region.name}</option>
-                  {/each}
-                </select>
-                <p class="field-hint">
-                  Select the server where your League of Legends account is registered.
-                </p>
-              </div>
-            </div>
-
-            <div class="card-divider"></div>
-
-            <div class="experimental-footnote">
-              <span>ⓘ</span>
-              <p>{tr("settings.experimentalLocalNote")}</p>
-            </div>
-
-          </section>
-
-        {:else if activeTab === "about"}
-          <section class="content-section">
-            <div class="section-heading">
-              <div>
-                <span class="section-kicker">{tr("settings.categoryAbout")}</span>
-                <h2>{tr("settings.aboutTitle")}</h2>
-                <p>{tr("settings.aboutDescription")}</p>
-              </div>
-              <span class="heading-icon">ⓘ</span>
-            </div>
-
-            <div class="about-hero glass-setting-surface">
-              <div class="about-logo">P</div>
-              <div class="about-brand">
-                <h3>PLAYLE<span>DESKTOP</span></h3>
-                <p>{tr("settings.tagline")}</p>
-                <span class="about-creator">by nonamehiq</span>
-              </div>
-              <div class="about-version">v{currentVersion}</div>
-            </div>
-
-            {#snippet updateBody()}
-              <div class="update-card">
-                <div class="setting-card-heading">
-                  <div>
-                    <h3>{tr("settings.updatesTitle")}</h3>
-                    <p>{tr("settings.updatesDescription")}</p>
-                  </div>
-                  <span class="setting-symbol">↻</span>
-                </div>
-
-                <div class="update-version-row">
-                  <div>
-                    <span class="update-label">{tr("settings.installedVersion")}</span>
-                    <strong>v{currentVersion}</strong>
-                  </div>
-                  {#if updateStatus === "available" && availableUpdate}
-                    <div class="update-available"><span></span>{tr("settings.newVersionAvailable")}</div>
-                  {:else if updateStatus === "latest"}
-                    <div class="update-current"><span>✓</span>{tr("settings.upToDate")}</div>
-                  {/if}
-                </div>
-
                 {#if updateStatus === "available" && availableUpdate}
-                  <div class="update-release">
-                    <span>{tr("settings.newVersion")}</span>
-                    <strong>v{availableUpdate.version}</strong>
+                  <div class="update-available"><span></span>{tr("settings.newVersionAvailable")}</div>
+                {:else if updateStatus === "latest"}
+                  <div class="update-current"><span>✓</span>{tr("settings.upToDate")}</div>
+                {/if}
+              </div>
+
+              {#if updateStatus === "available" && availableUpdate}
+                <div class="update-release">
+                  <span>{tr("settings.newVersion")}</span>
+                  <strong>v{availableUpdate.version}</strong>
+                </div>
+              {/if}
+
+              {#if updateStatus === "downloading"}
+                <div class="update-progress">
+                  <div class="update-progress-info">
+                    <span>{tr("settings.downloadingUpdate")}</span>
+                    {#if totalBytes > 0}<strong>{downloadProgress}%</strong>{/if}
                   </div>
-                {/if}
-
-                {#if updateStatus === "downloading"}
-                  <div class="update-progress">
-                    <div class="update-progress-info">
-                      <span>{tr("settings.downloadingUpdate")}</span>
-                      {#if totalBytes > 0}<strong>{downloadProgress}%</strong>{/if}
-                    </div>
-                    <div class="update-progress-track">
-                      <div class="update-progress-fill" style={`width:${downloadProgress}%`}></div>
-                    </div>
-                    {#if totalBytes > 0}
-                      <small>{(downloadedBytes / 1048576).toFixed(1)} MB / {(totalBytes / 1048576).toFixed(1)} MB</small>
-                    {/if}
+                  <div class="update-progress-track">
+                    <div class="update-progress-fill" style={`width:${downloadProgress}%`}></div>
                   </div>
-                {/if}
-
-                {#if updateStatus === "installed"}
-                  <p class="update-success">✓ {tr("settings.updateInstalledRestarting")}</p>
-                {/if}
-
-                {#if updateStatus === "error"}
-                  <div class="update-error">
-                    <strong>{tr("settings.updateFailed")}</strong>
-                    <small>{updateError}</small>
-                  </div>
-                {/if}
-
-                <div class="update-actions">
-                  {#if updateStatus === "available"}
-                    <button class="update-install-button" onclick={installUpdate}>
-                      {tr("settings.installUpdate")}<span>→</span>
-                    </button>
-                  {:else}
-                    <button
-                      class="update-check-button"
-                      onclick={checkForUpdates}
-                      disabled={updateStatus === "checking" || updateStatus === "downloading"}
-                    >
-                      {#if updateStatus === "checking"}
-                        <span class="button-spinner"></span>{tr("settings.checkingUpdates")}
-                      {:else if updateStatus === "downloading"}
-                        <span class="button-spinner"></span>{tr("settings.downloading")}
-                      {:else}
-                        ↻ {tr("settings.checkUpdates")}
-                      {/if}
-                    </button>
+                  {#if totalBytes > 0}
+                    <small>{(downloadedBytes / 1048576).toFixed(1)} MB / {(totalBytes / 1048576).toFixed(1)} MB</small>
                   {/if}
                 </div>
-              </div>
-            {/snippet}
+              {/if}
 
-            {#if appliedMaterial === "liquid-glass"}
-              <LiquidGlass
-                border={0.055}
-                radius={14}
-                aberration={5}
-                dim={0.06}
-                frost={0.025}
-                containerClass="setting-card glass-setting-surface"
-                class="settings-glass-content"
-              >
-                {@render updateBody()}
-              </LiquidGlass>
-            {:else}
-              <div class="setting-card glass-setting-surface">
-                {@render updateBody()}
-              </div>
-            {/if}
+              {#if updateStatus === "installed"}
+                <p class="update-success">✓ {tr("settings.updateInstalledRestarting")}</p>
+              {/if}
 
-            <div class="setting-card glass-setting-surface">
-              <div class="about-row"><span>{tr("settings.application")}</span><strong>PLAYLE Desktop</strong></div>
-              <div class="about-row"><span>{tr("settings.platform")}</span><strong>Windows / Tauri 2</strong></div>
-              <div class="about-row"><span>{tr("settings.dataStorage")}</span><strong>{tr("settings.localConfig")}</strong></div>
-            </div>
+              {#if updateStatus === "error"}
+                <div class="update-error">
+                  <strong>{tr("settings.updateFailed")}</strong>
+                  <small>{updateError}</small>
+                </div>
+              {/if}
 
-            <div class="privacy-card">
-              <span>🔒</span>
-              <div>
-                <strong>{tr("settings.privacyTitle")}</strong>
-                <p>
-                  {tr("settings.privacyDescription")}
-                  <code>%APPDATA%/playle/config.json</code>.
-                  {tr("settings.privacyLocalOnly")}
-                </p>
+              <div class="update-actions">
+                {#if updateStatus === "available"}
+                  <button type="button" class="update-install-button" onclick={installUpdate}>
+                    {tr("settings.installUpdate")}<span>→</span>
+                  </button>
+                {:else}
+                  <button
+                    type="button"
+                    class="update-check-button"
+                    onclick={checkForUpdates}
+                    disabled={updateStatus === "checking" || updateStatus === "downloading"}
+                  >
+                    {#if updateStatus === "checking"}
+                      <span class="button-spinner"></span>{tr("settings.checkingUpdates")}
+                    {:else if updateStatus === "downloading"}
+                      <span class="button-spinner"></span>{tr("settings.downloading")}
+                    {:else}
+                      ↻ {tr("settings.checkUpdates")}
+                    {/if}
+                  </button>
+                {/if}
               </div>
             </div>
-          </section>
-        {/if}
+          </div>
 
-        {#if errorMessage}
-          <div class="error-message"><span>!</span>{errorMessage}</div>
-        {/if}
+          <div class="setting-card glass-setting-surface">
+            <div class="about-row"><span>{tr("settings.application")}</span><strong>PLAYLE Desktop</strong></div>
+            <div class="about-row"><span>{tr("settings.platform")}</span><strong>Windows / Tauri 2</strong></div>
+            <div class="about-row"><span>{tr("settings.dataStorage")}</span><strong>{tr("settings.localConfig")}</strong></div>
+          </div>
+
+          <div class="privacy-card">
+            <span>🔒</span>
+            <div>
+              <strong>{tr("settings.privacyTitle")}</strong>
+              <p>
+                {tr("settings.privacyDescription")}
+                <code>%APPDATA%/playle/config.json</code>.
+                {tr("settings.privacyLocalOnly")}
+              </p>
+            </div>
+          </div>
+        </section>
+      {/if}
+
+      {#if errorMessage}
+        <div class="error-message"><span>!</span>{errorMessage}</div>
       {/if}
     </main>
   </div>
@@ -1194,15 +1204,15 @@
 
     <div class="footer-actions">
       {#if activeTab === "appearance"}
-        <button class="reset-button" onclick={resetAppearanceDraft} disabled={!appearanceDirty()}>
+        <button type="button" class="reset-button" onclick={resetAppearanceDraft} disabled={!appearanceDirty()}>
           {tr("settings.discard")}
         </button>
-        <button class="apply-button" onclick={applyAppearance} disabled={!appearanceDirty()}>
+        <button type="button" class="apply-button" onclick={applyAppearance} disabled={!appearanceDirty()}>
           {tr("settings.applyChanges")}<span>✓</span>
         </button>
       {/if}
 
-      <button class="save-button" onclick={save} disabled={saving || loading || !configLoaded}>
+      <button type="button" class="save-button" onclick={save} disabled={saving || loading || !configLoaded}>
         {#if saving}
           <span class="button-spinner"></span>{tr("settings.saving")}
         {:else if saved}

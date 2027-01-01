@@ -2,17 +2,19 @@
 
 All notable changes to **PLAYLE** will be documented in this file.
 
-## [0.4.5] - 2026-12-31
+## [0.4.6] - 2027-01-01
 
 ### Added
-  - Riot Games local games support and laund
-  - U.gg in launcher - integrated profile summary + match interface
-  - Segmented platform filter (`All`, `Steam`, `Riot`) in the library module with `localStorage` state restoration.
-  - Material theme overrides for the platform bar and DLC switch.
-  - Cached config resolution (`getCachedConfig`) for region fallback in `MatchModal`.
+  - Local Epic Games support: detection, launch, cover art, and session tracking, read directly from launcher manifests and drive folders without `reg.exe` or `cmd`.
+  - Epic Games filter, cards, favorites, playtime, and last-played stats in the Library, plus a dedicated Epic game page.
+  - Epic games in My Wave, shown with playtime and last-played data from session history.
+  - Shared session artwork module so the Session page and the sidebar LIVE item show the Epic game banner and logo.
+  - Panorama mode side arrows with `←`/`A` and `→`/`D` keybind labels.
 ### Changed
-  - Kept the primary library toolbar focused on `All`, `Installed`, `Favorites`, search, and sort controls.
-  - Synchronized `filtered`, `filteredRiot`, `filteredCount`, and Riot game card badges/hover behavior.
-  - Replaced `{@const}` inside `MatchModal.svelte` loops with `$derived` collections (`spellRows`, `runeStyleRows`, team rosters).
+  - Panorama hero top row is compact, more transparent, and stays above the side arrows.
+  - Cherry Blossom and Arctic Frost are now treated as light themes for the plasma background and light-only styling.
+  - Epic catalog art is cached by file modification time to avoid re-parsing on every detection.
 ### Fixed
-  - Resetting empty-state filters now clears `platformFilter` back to `"all"` in both glass and standard surfaces.
+  - Type errors in My Wave when building Epic game lists.
+  - Library accessibility and deprecated `class:` directive warnings.
+  - Session tracking for Epic games (90 second launch timeout).

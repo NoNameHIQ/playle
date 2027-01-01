@@ -15,6 +15,12 @@
     type GameSession
   } from "$lib/api";
 
+  import {
+    epicArt,
+    getSessionThumb,
+    loadEpicArt
+  } from "$lib/sessionArt";
+
   import "$lib/styles/global.css";
   import "$lib/styles/themes.css";
   import "$lib/styles/materials.css";
@@ -33,7 +39,9 @@
     language,
     material,
     interactiveBackground,
-    initInteractiveBackground
+    initInteractiveBackground,
+    panoramaActive,
+    setPanoramaMode
   } from "$lib/store";
 
   import {
@@ -50,32 +58,22 @@
   let { children } = $props();
 
   let appVersion = $state("...");
-  let activeSession = $state<Awaited<ReturnType<typeof getActiveSession>>>(null);
+  let activeSession = $state<ActiveSession | null>(null);
 
-  let sessionCheckInterval: ReturnType<typeof setInterval> | undefined;
-
-  let plasmaColors = $state(["#7657ff", "#287bff"]);
+  let plasmaColors = $state<[string, string]>(["#7657ff", "#287bff"]);
   let isLightTheme = $state(false);
 
-  function resolveLightTheme(root: HTMLElement): boolean {
+  function resolveLightTheme(root: HTMLElement, systemLight: boolean): boolean {
     const themeName = root.dataset.theme ?? "";
-    if (themeName === "light" || themeName === "cherry") return true;
-    if (themeName === "system") {
-      return window.matchMedia("(prefers-color-scheme: light)").matches;
+    if (
+      themeName === "light" ||
+      themeName === "cherry" ||
+      themeName === "arctic-frost"
+    ) {
+      return true;
     }
+    if (themeName === "system") return systemLight;
     return false;
-  }
-
-  function syncPlasmaColors() {
-    const root = document.documentElement;
-    const styles = getComputedStyle(root);
-
-    isLightTheme = resolveLightTheme(root);
-
-    plasmaColors = [
-      styles.getPropertyValue("--blob-primary").trim() || "#7657ff",
-      styles.getPropertyValue("--blob-secondary").trim() || "#287bff"
-    ];
   }
 
   function formatSessionTime(seconds: number): string {
@@ -88,18 +86,18 @@
       .join(":");
   }
 
-  async function checkActiveSession() {
-    try {
-      activeSession = await getActiveSession();
-    } catch {
-      activeSession = null;
-    }
-  }
-
   function hideSessionImage(event: Event) {
     if (event.currentTarget instanceof HTMLImageElement) {
       event.currentTarget.style.display = "none";
     }
+  }
+
+  function getCover(session: ActiveSession | GameSession): string {
+    if (session.platform === "epic") {
+      void loadEpicArt();
+    }
+
+    return getSessionThumb(session, $epicArt);
   }
 
   onMount(() => {
@@ -109,38 +107,84 @@
     initMaterial();
     initAccent();
     initInteractiveBackground();
+
+    const root = document.documentElement;
+    const systemTheme = window.matchMedia("(prefers-color-scheme: light)");
+    let rafId: number | null = null;
+
+    const syncPlasmaColors = () => {
+      rafId = null;
+      const styles = getComputedStyle(root);
+      const nextLight = resolveLightTheme(root, systemTheme.matches);
+      const primary = styles.getPropertyValue("--blob-primary").trim() || "#7657ff";
+      const secondary = styles.getPropertyValue("--blob-secondary").trim() || "#287bff";
+
+      if (nextLight !== isLightTheme) isLightTheme = nextLight;
+      if (plasmaColors[0] !== primary || plasmaColors[1] !== secondary) {
+        plasmaColors = [primary, secondary];
+      }
+    };
+
+    const scheduleSync = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(syncPlasmaColors);
+    };
+
     syncPlasmaColors();
 
-    const themeObserver = new MutationObserver(syncPlasmaColors);
-
-    themeObserver.observe(document.documentElement, {
+    const themeObserver = new MutationObserver(scheduleSync);
+    themeObserver.observe(root, {
       attributes: true,
-      attributeFilter: ["data-theme", "style"]
+      attributeFilter: ["data-theme"]
     });
 
-    const systemTheme = window.matchMedia("(prefers-color-scheme: light)");
-    systemTheme.addEventListener("change", syncPlasmaColors);
+    systemTheme.addEventListener("change", scheduleSync);
 
-    getConfig().then(setConfigState).catch(() => {});
-    getWishlist().then(setWishlistState).catch(() => {});
+    void Promise.allSettled([
+      getConfig().then(setConfigState),
+      getWishlist().then(setWishlistState),
+      getVersion()
+        .then((v) => (appVersion = v))
+        .catch(() => (appVersion = "Unknown"))
+    ]);
 
-    async function loadVersion() {
+    let disposed = false;
+    let sessionInFlight = false;
+
+    const checkActiveSession = async () => {
+      if (disposed || sessionInFlight || document.hidden) return;
+      sessionInFlight = true;
       try {
-        appVersion = await getVersion();
+        const next = await getActiveSession();
+        if (!disposed) {
+          activeSession = next;
+
+          if (next?.platform === "epic") {
+            void loadEpicArt();
+          }
+        }
       } catch {
-        appVersion = "Unknown";
+        if (!disposed) activeSession = null;
+      } finally {
+        sessionInFlight = false;
       }
-    }
+    };
 
-    loadVersion();
+    const handleVisibilityChange = () => {
+      if (!document.hidden) void checkActiveSession();
+    };
 
-    checkActiveSession();
-    sessionCheckInterval = setInterval(checkActiveSession, 2000);
+    void checkActiveSession();
+    const sessionCheckInterval = setInterval(checkActiveSession, 2500);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
-      if (sessionCheckInterval) clearInterval(sessionCheckInterval);
+      disposed = true;
+      clearInterval(sessionCheckInterval);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if (rafId !== null) cancelAnimationFrame(rafId);
       themeObserver.disconnect();
-      systemTheme.removeEventListener("change", syncPlasmaColors);
+      systemTheme.removeEventListener("change", scheduleSync);
     };
   });
 
@@ -164,28 +208,22 @@
     { href: "/settings", key: "nav.settings", icon: icons.settings }
   ] as const;
 
-  function getCover(session: ActiveSession | GameSession): string {
-  if (session.platform === "riot") {
-    switch (session.gameId) {
-      case "riot-league-of-legends":
-        return "https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/565197caf987af4e4da307df6e2b235a28714736-837x469.jpg";
-      case "riot-valorant":
-        return "https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/d0db663bf28844dcbd744935cdd8c71083e0031c-5600x3150.jpg";
-      default:
-        return "";
-    }
-  }
+  const isLiquidGlass = $derived($material === "liquid-glass");
+  const currentPath = $derived($page.url.pathname);
 
-  return `https://cdn.cloudflare.steamstatic.com/steam/apps/${session.appId}/header.jpg`;
-}
+  $effect(() => {
+    if (!currentPath.startsWith("/library")) {
+      setPanoramaMode(false);
+    }
+  });
 </script>
 
 <div class="app">
   <div class="app-root">
     <Titlebar />
 
-    <div class="app-shell">
-      {#if $material === "liquid-glass"}
+    <div class={{"app-shell":true, "panorama-active":$panoramaActive}}>
+      {#if isLiquidGlass}
         <div class="plasma-background">
           <PlasmaWave
             colors={plasmaColors}
@@ -203,22 +241,22 @@
         </div>
       {/if}
 
-      <aside class="sidebar">
-        {#if $material === "liquid-glass"}
-          <LiquidGlass
-            containerClass="sidebar-glass-layer"
-            radius={22}
-            border={0.055}
-            dim={0.045}
-            aberration={30}
-            frost={0.025}
-            blur={3}
-            scale={-95}
-            rOffset={-4}
-            gOffset={0}
-            bOffset={6}
-          />
-        {/if}
+      <aside class={{ sidebar: true, collapsed: $panoramaActive,  "panorama-acrylic": $panoramaActive }}>
+      {#if isLiquidGlass && !$panoramaActive}
+        <LiquidGlass
+          containerClass="sidebar-glass-layer"
+          radius={22}
+          border={0.055}
+          dim={0.045}
+          aberration={30}
+          frost={0.025}
+          blur={3}
+          scale={-95}
+          rOffset={-4}
+          gOffset={0}
+          bOffset={6}
+        />
+      {/if}
 
         <div class="sidebar-content">
           <div class="logo">
@@ -237,7 +275,7 @@
           </div>
 
           <nav>
-            {#each nav as item}
+            {#each nav as item (item.href)}
               {#if item.href === "/settings" && activeSession}
                 <a
                   href="/session"
@@ -245,7 +283,7 @@
                   class={{
                     "nav-item": true,
                     "session-nav": true,
-                    active: $page.url.pathname === "/session"
+                    active: currentPath === "/session"
                   }}
                 >
                   <div class="session-game-cover">
@@ -254,22 +292,15 @@
                       alt=""
                       onerror={hideSessionImage}
                     />
-
                     <span class="session-cover-fallback">▶</span>
                   </div>
 
                   <div class="session-game-info label">
-                    <span class="session-game-name">
-                      {activeSession.gameName}
-                    </span>
-
+                    <span class="session-game-name">{activeSession.gameName}</span>
                     <span class="session-game-meta">
                       <span class="session-live-dot"></span>
                       <span>LIVE</span>
-
-                      <span class="session-time">
-                        {formatSessionTime(activeSession.elapsedSeconds)}
-                      </span>
+                      <span class="session-time">{formatSessionTime(activeSession.elapsedSeconds)}</span>
                     </span>
                   </div>
                 </a>
@@ -280,7 +311,7 @@
                 title={t(item.key, $language)}
                 class={{
                   "nav-item": true,
-                  active: $page.url.pathname === item.href,
+                  active: currentPath === item.href,
                   bottom: item.href === "/settings"
                 }}
               >
@@ -288,9 +319,7 @@
                   <path d={item.icon} />
                 </svg>
 
-                <span class="label">
-                  {t(item.key, $language)}
-                </span>
+                <span class="label">{t(item.key, $language)}</span>
               </a>
             {/each}
           </nav>
@@ -305,9 +334,9 @@
       {#if $steamBrowserOpen}
         <div class="steam-toolbar">
           <div class="browser-controls">
-            <button onclick={backSteamBrowser} title="Back">←</button>
-            <button onclick={forwardSteamBrowser} title="Forward">→</button>
-            <button onclick={reloadSteamBrowser} title="Reload">↻</button>
+            <button type="button" onclick={backSteamBrowser} title="Back">←</button>
+            <button type="button" onclick={forwardSteamBrowser} title="Forward">→</button>
+            <button type="button" onclick={reloadSteamBrowser} title="Reload">↻</button>
           </div>
 
           <div class="browser-address">
@@ -316,6 +345,7 @@
           </div>
 
           <button
+            type="button"
             class="browser-close"
             onclick={closeSteamBrowser}
             title="Close Steam Store"
@@ -343,40 +373,3 @@
     </div>
   </div>
 </div>
-
-<style>
-   .app {
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-  }
-
-  .app-root {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  .app-shell {
-    position: relative;
-    display: flex;
-    flex: 1;
-    min-width: 0;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  :global(.app .sidebar > .sidebar-glass-layer) {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-  }
-
-  .sidebar-content {
-    position: relative;
-    z-index: 1;
-    height: 100%;
-  }
-</style>

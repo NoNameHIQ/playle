@@ -1,10 +1,8 @@
-
 import { invoke } from "@tauri-apps/api/core";
 import { get } from "svelte/store";
 import { currency, getCurrencyCountryCode } from "./store";
 import type {
   UggRankResponse,
-  UggLiveGameResponse,
   UggMatchHistoryResponse,
   UggOpenProfileResponse
 } from "$lib/types/ugg";
@@ -19,7 +17,7 @@ export interface ActiveSession {
   startedAt: number | null;
   detected: boolean;
   elapsedSeconds: number;
-  platform: "steam" | "riot";
+  platform: "steam" | "riot" | "epic";
   gameId: string;
 }
 
@@ -29,7 +27,7 @@ export interface GameSession {
   startedAt: number;
   endedAt: number | null;
   durationSeconds: number;
-  platform: "steam" | "riot";
+  platform: "steam" | "riot" | "epic";
   gameId: string;
 }
 
@@ -133,24 +131,39 @@ export const searchGames = (term: string, limit = 20) =>
   invoke<GameSummary[]>("search_games", {
     term,
     limit,
-    countryCode: getSelectedCountryCode(),
+    countryCode: getSelectedCountryCode()
   });
 
 export const getGameDetails = (appId: number) =>
   invoke<GameDetails>("get_game_details", {
     appId,
-    countryCode: getSelectedCountryCode(),
+    countryCode: getSelectedCountryCode()
   });
 
 // PLAYLE Daily always uses US pricing for consistent comparisons.
 export const getDailyGameDetails = (appId: number) =>
   invoke<GameDetails>("get_game_details", {
     appId,
-    countryCode: "us",
+    countryCode: "us"
   });
 
-export async function getLibrary(showDlc = false): Promise<OwnedGame[]> {
-  return invoke<OwnedGame[]>("get_library", { showDlc });
+// Library (in-flight dedup per showDlc flag)
+const libraryInFlight = new Map<boolean, Promise<OwnedGame[]>>();
+
+export function getLibrary(showDlc = false, forceRefresh = false): Promise<OwnedGame[]> {
+  if (!forceRefresh) {
+    const existing = libraryInFlight.get(showDlc);
+    if (existing) return existing;
+  }
+
+  const promise = invoke<OwnedGame[]>("get_library", { showDlc }).finally(() => {
+    if (libraryInFlight.get(showDlc) === promise) {
+      libraryInFlight.delete(showDlc);
+    }
+  });
+
+  libraryInFlight.set(showDlc, promise);
+  return promise;
 }
 
 export const getAchievements = (appId: number) =>
@@ -162,18 +175,22 @@ export const detectRiotGames = () =>
 export const launchRiotGame = (gameId: string) =>
   invoke<void>("launch_riot_game", { gameId });
 
+export const detectEpicGames = () =>
+  invoke<ExternalGame[]>("detect_epic_games");
+
+export const launchEpicGame = (gameId: string) =>
+  invoke<void>("launch_epic_game", { gameId });
+
 export const getPlaytime = (appId: number) =>
   invoke<number>("get_playtime", { appId });
 
 export const launchGame = (appId: number) =>
   invoke<void>("launch_game", { appId });
 
-export const getConfig = () => invoke<PlayleConfig>("get_config");
-
-export const saveConfig = (cfg: PlayleConfig) =>
-  invoke<void>("save_config_cmd", { cfg });
-
+// Config (cached + synced on save)
 let configPromise: Promise<PlayleConfig> | null = null;
+
+export const getConfig = () => invoke<PlayleConfig>("get_config");
 
 export function getCachedConfig(forceRefresh = false): Promise<PlayleConfig> {
   if (forceRefresh || !configPromise) {
@@ -183,6 +200,12 @@ export function getCachedConfig(forceRefresh = false): Promise<PlayleConfig> {
     });
   }
   return configPromise;
+}
+
+export async function saveConfig(cfg: PlayleConfig): Promise<void> {
+  await invoke<void>("save_config_cmd", { cfg });
+  configPromise = Promise.resolve(cfg);
+  libraryInFlight.clear();
 }
 
 export const detectSteam = () => invoke<string | null>("detect_steam");
@@ -199,18 +222,49 @@ export const removeFromWishlist = (appId: number) =>
 export const isInWishlist = (appId: number) =>
   invoke<boolean>("is_in_wishlist_cmd", { appId });
 
-// Favorites
-export const getFavorites = () =>
-  invoke<number[]>("get_favorites");
+// Favorites (cached Set with invalidation)
+let favoritesCache: Set<number> | null = null;
+let favoritesPromise: Promise<number[]> | null = null;
 
-export const addToFavorites = (appId: number) =>
-  invoke<number[]>("add_to_favorites", { appId });
+async function loadFavoritesSet(forceRefresh = false): Promise<Set<number>> {
+  if (!forceRefresh && favoritesCache) return favoritesCache;
 
-export const removeFromFavorites = (appId: number) =>
-  invoke<number[]>("remove_from_favorites", { appId });
+  if (!favoritesPromise || forceRefresh) {
+    favoritesPromise = invoke<number[]>("get_favorites")
+      .then((list) => {
+        favoritesCache = new Set(list);
+        return list;
+      })
+      .finally(() => {
+        favoritesPromise = null;
+      });
+  }
 
-export const isFavorite = (appId: number) =>
-  invoke<boolean>("is_favorite", { appId });
+  await favoritesPromise;
+  return favoritesCache ?? new Set<number>();
+}
+
+export async function getFavorites(forceRefresh = false): Promise<number[]> {
+  const set = await loadFavoritesSet(forceRefresh);
+  return Array.from(set);
+}
+
+export async function addToFavorites(appId: number): Promise<number[]> {
+  const list = await invoke<number[]>("add_to_favorites", { appId });
+  favoritesCache = new Set(list);
+  return list;
+}
+
+export async function removeFromFavorites(appId: number): Promise<number[]> {
+  const list = await invoke<number[]>("remove_from_favorites", { appId });
+  favoritesCache = new Set(list);
+  return list;
+}
+
+export async function isFavorite(appId: number): Promise<boolean> {
+  const set = await loadFavoritesSet(false);
+  return set.has(appId);
+}
 
 // Live Session
 export const getActiveSession = () =>
@@ -239,14 +293,12 @@ export function formatPlaytime(minutes: number): string {
 export const getTopSellers = (limit: number) =>
   invoke<GameSummary[]>("get_top_sellers", {
     limit,
-    countryCode: getSelectedCountryCode(),
+    countryCode: getSelectedCountryCode()
   });
 
-
 // U.GG — League of Legends
-
 async function getRiotProfile() {
-  const config = await getConfig();
+  const config = await getCachedConfig();
 
   const riotUserName = config.riot_user_name?.trim();
   const riotTagLine = config.riot_tag_line?.trim();
@@ -259,13 +311,12 @@ async function getRiotProfile() {
   return {
     riotUserName,
     riotTagLine,
-    regionId,
+    regionId
   };
 }
 
 export const uggOpenProfile = async (anonId?: string) => {
   const profile = await getRiotProfile();
-
   return invoke<UggOpenProfileResponse>("ugg_open_profile", {
     ...profile,
     anonId
@@ -274,7 +325,6 @@ export const uggOpenProfile = async (anonId?: string) => {
 
 export const uggGetRankSnapshots = async (queueType?: number[]) => {
   const profile = await getRiotProfile();
-
   return invoke<UggRankResponse>("ugg_get_rank_snapshots", {
     ...profile,
     queueType
@@ -283,7 +333,6 @@ export const uggGetRankSnapshots = async (queueType?: number[]) => {
 
 export const uggLiveGameExists = async () => {
   const profile = await getRiotProfile();
-
   return invoke<boolean>("ugg_live_game_exists", profile);
 };
 
@@ -297,7 +346,6 @@ export const uggGetMatchHistory = async (
   duoRiotTagLine = ""
 ) => {
   const profile = await getRiotProfile();
-
   return invoke<UggMatchHistoryResponse>("ugg_get_match_history", {
     ...profile,
     seasonIds,

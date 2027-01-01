@@ -7,6 +7,13 @@
     type GameSession
   } from "$lib/api";
 
+  import {
+    epicArt,
+    getSessionCover,
+    getSessionLogo,
+    loadEpicArt
+  } from "$lib/sessionArt";
+
   import LiquidGlass from "$lib/uix/LiquidGlass.svelte";
   import { language, material } from "$lib/store";
   import { t } from "$lib/i18n";
@@ -67,6 +74,13 @@
       active = current;
       history = sessions;
       error = null;
+
+      if (
+        current?.platform === "epic" ||
+        sessions.some((session) => session.platform === "epic")
+      ) {
+        void loadEpicArt();
+      }
     } catch (e) {
       if (!alive || seq !== refreshSeq) return;
       error = e instanceof Error ? e.message : String(e);
@@ -118,18 +132,7 @@
   }
 
   function getCover(session: ActiveSession | GameSession): string {
-    if (session.platform === "riot") {
-      switch (session.gameId) {
-        case "riot-league-of-legends":
-          return "https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/565197caf987af4e4da307df6e2b235a28714736-837x469.jpg";
-        case "riot-valorant":
-          return "https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/d0db663bf28844dcbd744935cdd8c71083e0031c-5600x3150.jpg";
-        default:
-          return "";
-      }
-    }
-
-    return `https://cdn.cloudflare.steamstatic.com/steam/apps/${session.appId}/library_hero.jpg`;
+    return getSessionCover(session, $epicArt);
   }
 </script>
 
@@ -153,6 +156,17 @@
     <div class="game-label">
       {t("session.currentlyPlaying", $language)}
     </div>
+
+    {#if getSessionLogo(current, $epicArt)}
+      <img
+        class="active-logo"
+        src={getSessionLogo(current, $epicArt)}
+        alt=""
+        onerror={(e) => {
+          (e.currentTarget as HTMLImageElement).style.display = "none";
+        }}
+      />
+    {/if}
 
     <h3>{current.gameName}</h3>
 
