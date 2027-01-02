@@ -35,6 +35,9 @@ pub struct PlayleConfig {
     #[serde(default = "default_riot_region")]
     pub riot_region: String,
 
+    #[serde(default)]
+    pub fortnite_username: Option<String>,
+
     #[serde(default = "default_true")]
     pub experimental_tray: bool,
 
@@ -52,6 +55,7 @@ impl Default for PlayleConfig {
             riot_user_name: None,
             riot_tag_line: None,
             riot_region: default_riot_region(),
+            fortnite_username: None,
 
             experimental_tray: true,
             experimental_session_tracking: true,

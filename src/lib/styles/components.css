@@ -61,7 +61,7 @@
   border: none;
 
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-contrast);
 
   font-size: 14px;
   font-weight: 700;
@@ -345,7 +345,7 @@
 
 .discover .playle-button {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-contrast);
   border-radius: var(--radius);
 }
 

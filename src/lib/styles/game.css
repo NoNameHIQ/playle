@@ -321,7 +321,7 @@
 .game-page .primary-btn {
   border: 1px solid var(--accent);
   background: var(--accent);
-  color: white;
+  color: var(--accent-contrast);
 }
 
 .game-page .primary-btn:hover:not(:disabled) {

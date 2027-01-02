@@ -99,6 +99,7 @@ export interface PlayleConfig {
   riot_user_name: string | null;
   riot_tag_line: string | null;
   riot_region: string | null;
+  fortnite_username: string | null;
 
   experimental_tray: boolean;
   experimental_session_tracking: boolean;
@@ -180,6 +181,59 @@ export const detectEpicGames = () =>
 
 export const launchEpicGame = (gameId: string) =>
   invoke<void>("launch_epic_game", { gameId });
+
+// Fortnite — PLAYLE API
+export interface FortniteModeStats {
+  wins: number;
+  kills: number;
+  deaths: number;
+  kd: number;
+  matches: number;
+  winRate: number;
+  minutesPlayed: number;
+  score: number;
+  killsPerMatch: number;
+  top10: number | null;
+  top25: number | null;
+  updatedAt: string | null;
+}
+
+export interface FortniteStats {
+  name: string;
+  picture: string | null;
+  battlePassLevel: number | null;
+  battlePassProgress: number | null;
+  overall: FortniteModeStats | null;
+  solo: FortniteModeStats | null;
+  duo: FortniteModeStats | null;
+  squad: FortniteModeStats | null;
+}
+
+export interface FortniteShopItem {
+  id: string;
+  name: string;
+  description: string;
+  itemType: string;
+  rarity: string;
+  rarityValue: string;
+  image: string | null;
+  featuredImage: string | null;
+  regularPrice: number | null;
+  finalPrice: number | null;
+  section: string;
+}
+
+export interface FortniteShop {
+  date: string | null;
+  vbuckIcon: string | null;
+  items: FortniteShopItem[];
+}
+
+export const fortniteGetStats = () =>
+  invoke<FortniteStats>("fortnite_get_stats");
+
+export const fortniteGetShop = () =>
+  invoke<FortniteShop>("fortnite_get_shop");
 
 export const getPlaytime = (appId: number) =>
   invoke<number>("get_playtime", { appId });

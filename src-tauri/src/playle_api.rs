@@ -7,7 +7,7 @@ use std::time::Duration;
 
 // Локальный backend для разработки.
 // Перед релизом заменим на URL Render.
-const API_BASE_URL: &str = "https://playleapi.onrender.com";
+pub const API_BASE_URL: &str = "https://playleapi.onrender.com";
 
 static CLIENT: LazyLock<Client> = LazyLock::new(|| {
     Client::builder()

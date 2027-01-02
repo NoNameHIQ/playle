@@ -9,6 +9,7 @@
   import { language } from "$lib/store";
   import { t } from "$lib/i18n";
   import "$lib/styles/game.css";
+  import FortnitePanel from "$lib/components/fortnite/FortnitePanel.svelte";
 
   const gameId = $derived($page.params.id ?? "");
 
@@ -199,6 +200,10 @@
           <span>!</span>
           {error}
         </div>
+      {/if}
+
+      {#if game.id === "Fortnite"}
+        <FortnitePanel />
       {/if}
 
       <section class="about-section">

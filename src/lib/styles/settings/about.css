@@ -280,7 +280,7 @@
   .update-install-button {
     border-color: var(--accent);
     background: var(--accent);
-    color: white;
+    color: var(--accent-contrast);
   }
 
   .update-install-button:hover {

@@ -878,6 +878,8 @@ pub fn run() {
             integrations::ugg::ugg_get_rank_snapshots,
             integrations::ugg::ugg_live_game_exists,
             integrations::ugg::ugg_get_match_history,
+            integrations::fortnite::fortnite_get_stats,
+            integrations::fortnite::fortnite_get_shop,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

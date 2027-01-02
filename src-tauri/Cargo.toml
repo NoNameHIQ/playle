@@ -1,6 +1,6 @@
 [package]
 name = "playle"
-version = "0.4.6"
+version = "0.4.7"
 description = "steam helper"
 authors = ["nonamehiq"]
 edition = "2024"

@@ -114,7 +114,7 @@
     font-size: 15px;
   }
 
-  .nav-item.active .nav-icon { background: var(--accent); color: white; }
+  .nav-item.active .nav-icon { background: var(--accent); color: var(--accent-contrast); }
   .nav-copy { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
   .nav-copy strong { font-size: 11px; font-weight: 750; }
   .nav-copy small { color: var(--text-muted); font-size: 9px; }
@@ -401,7 +401,7 @@
   border: 1px solid var(--accent);
   border-radius: 8px;
   background: var(--accent);
-  color: white;
+  color: var(--accent-contrast);
   font-size: 10px;
   font-weight: 800;
   cursor: pointer;

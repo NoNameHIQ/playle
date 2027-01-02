@@ -299,6 +299,40 @@ function lighten(hex: string, amount: number): string {
   return `#${adjust(r)}${adjust(g)}${adjust(b)}`;
 }
 
+function darken(hex: string, amount: number): string {
+  const clean = hex.replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return hex;
+
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+
+  const adjust = (value: number) =>
+    Math.max(0, Math.round(value * (1 - amount / 100)))
+      .toString(16)
+      .padStart(2, "0");
+
+  return `#${adjust(r)}${adjust(g)}${adjust(b)}`;
+}
+
+function accentContrast(hex: string): string {
+  const clean = hex.replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return "#ffffff";
+
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const v = parseInt(clean.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+  return luminance > 0.22 ? "#101014" : "#ffffff";
+}
+
+function isLightThemeDom(): boolean {
+  const t = document.documentElement.dataset.theme;
+  return t === "light" || t === "cherry" || t === "arctic-frost";
+}
+
 export function initAccent(): void {
   if (typeof document === "undefined") return;
 
@@ -309,5 +343,9 @@ export function initAccent(): void {
   root.style.setProperty("--accent", savedAccent);
   root.style.setProperty("--accent-hover", lighten(savedAccent, 15));
   root.style.setProperty("--accent-soft", `${savedAccent}26`);
-  root.style.setProperty("--accent-text", lighten(savedAccent, 25));
+  root.style.setProperty(
+    "--accent-text",
+    isLightThemeDom() ? darken(savedAccent, 15) : lighten(savedAccent, 25)
+  );
+  root.style.setProperty("--accent-contrast", accentContrast(savedAccent));
 }

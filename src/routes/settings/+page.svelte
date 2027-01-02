@@ -103,8 +103,8 @@
     { id: "light", name: "Light", description: "theme.light", colors: ["#f5f5f8", "#ffffff", "#6b5cff"] },
     { id: "cherry", name: "Cherry Blossom", description: "theme.cherry", colors: ["#fff1f5", "#ffffff", "#e11d48"] },
     { id: "system", name: "System", description: "theme.system", colors: ["#30303a", "#eeeeee", "#7c6cff"] },
-    { id: "midnight", name: "Midnight", description: "theme.midnight", colors: ["#080811", "#131326", "#8b5cf6"] },
-    { id: "oled", name: "OLED Black", description: "theme.oled", colors: ["#000000", "#080808", "#3b82f6"] },
+    { id: "midnight", name: "Midnight", description: "theme.midnight", colors: ["#080811", "#131326", "#c7d2fe"] },
+    { id: "oled", name: "OLED Black", description: "theme.oled", colors: ["#000000", "#080808", "#f5f5f5"] },
     { id: "dracula", name: "Dracula", description: "theme.dracula", colors: ["#282a36", "#343746", "#bd93f9"] },
     { id: "nord", name: "Nord", description: "theme.nord", colors: ["#2e3440", "#3b4252", "#88c0d0"] },
     { id: "tokyo-night", name: "Tokyo Night", description: "theme.tokyoNight", colors: ["#1a1b26", "#24283b", "#7aa2f7"] },
@@ -115,17 +115,17 @@
     { id: "cyberpunk", name: "Cyberpunk", description: "theme.cyberpunk", colors: ["#101827", "#182338", "#00e5ff"] },
     { id: "rose-pine", name: "Rose Pine", description: "theme.rosePine", colors: ["#191724", "#26233a", "#ebbcba"] },
     { id: "gruvbox", name: "Gruvbox", description: "theme.gruvbox", colors: ["#282828", "#3c3836", "#fe8019"] },
-    { id: "deep-ocean", name: "Deep Ocean", description: "theme.deepOcean", colors: ["#0b1926", "#13283a", "#38bdf8"] },
+    { id: "deep-ocean", name: "Deep Ocean", description: "theme.deepOcean", colors: ["#0b1926", "#13283a", "#0ea5e9"] },
     { id: "ember", name: "Ember", description: "theme.ember", colors: ["#1a1010", "#2b1717", "#ff4d4d"] },
     { id: "vaporwave", name: "Vaporwave", description: "theme.vaporwave", colors: ["#201329", "#2e1b3d", "#f472b6"] },
-    { id: "solarized-dark", name: "Solarized Dark", description: "theme.solarizedDark", colors: ["#002b36", "#073642", "#2aa198"] },
-    { id: "material-dark", name: "Material Dark", description: "theme.materialDark", colors: ["#121212", "#1e1e1e", "#bb86fc"] },
-    { id: "slate-aurora", name: "Slate Aurora", description: "theme.slateAurora", colors: ["#0c1218", "#131c26", "#38bdf8"] },
-    { id: "velvet-plum", name: "Velvet Plum", description: "theme.velvetPlum", colors: ["#140f1d", "#1f172d", "#c084fc"] },
-    { id: "arctic-frost", name: "Arctic Frost", description: "theme.arcticFrost", colors: ["#eef4f8", "#ffffff", "#0284c7"] },
+    { id: "solarized-dark", name: "Solarized Dark", description: "theme.solarizedDark", colors: ["#002b36", "#073642", "#b58900"] },
+    { id: "material-dark", name: "Material Dark", description: "theme.materialDark", colors: ["#121212", "#1e1e1e", "#facc15"] },
+    { id: "slate-aurora", name: "Slate Aurora", description: "theme.slateAurora", colors: ["#0c1218", "#131c26", "#10b981"] },
+    { id: "velvet-plum", name: "Velvet Plum", description: "theme.velvetPlum", colors: ["#140f1d", "#1f172d", "#e879f9"] },
+    { id: "arctic-frost", name: "Arctic Frost", description: "theme.arcticFrost", colors: ["#eef4f8", "#ffffff", "#0369a1"] },
     { id: "copper-dusk", name: "Copper Dusk", description: "theme.copperDusk", colors: ["#181210", "#251c19", "#e07a5f"] },
     { id: "jade-noir", name: "Jade Noir", description: "theme.jadeNoir", colors: ["#0b1412", "#12201d", "#2dd4bf"] },
-    { id: "cobalt-sand", name: "Cobalt Sand", description: "theme.cobaltSand", colors: ["#14161f", "#1e212e", "#60a5fa"] }
+    { id: "cobalt-sand", name: "Cobalt Sand", description: "theme.cobaltSand", colors: ["#14161f", "#1e212e", "#2563eb"] }
   ];
 
   const themeMap = new Map<Theme, ThemeOption>(
@@ -163,6 +163,7 @@
   const sections = [
     { id: "general", icon: "⚙", title: "settings.navGeneral", description: "settings.navGeneralDescription" },
     { id: "steam", icon: "🎮", title: "settings.navSteam", description: "settings.navSteamDescription" },
+    { id: "integrations", icon: "🔗", title: "settings.navIntegrations", description: "settings.navIntegrationsDescription" },
     { id: "appearance", icon: "✦", title: "settings.navAppearance", description: "settings.navAppearanceDescription" },
     { id: "experimental", icon: "⚗", title: "settings.navExperimental", description: "settings.navExperimentalDescription" },
     { id: "about", icon: "ⓘ", title: "settings.navAbout", description: "settings.navAboutDescription" }
@@ -175,6 +176,7 @@
     riot_user_name: null,
     riot_tag_line: null,
     riot_region: "eun1",
+    fortnite_username: null,
     experimental_tray: true,
     experimental_session_tracking: true
   });
@@ -225,6 +227,7 @@
   const riotTagPreview = $derived(
     riotConfigured ? `${config.riot_user_name!.trim()}#${config.riot_tag_line!.trim()}` : ""
   );
+  const fortniteConfigured = $derived(Boolean(config.fortnite_username?.trim()));
 
   const systemThemeQuery =
     typeof window !== "undefined"
@@ -426,13 +429,52 @@
     return `#${adjust(r)}${adjust(g)}${adjust(b)}`;
   }
 
+  function darken(hex: string, amount: number): string {
+    const clean = hex.replace("#", "");
+    const r = parseInt(clean.substring(0, 2), 16);
+    const g = parseInt(clean.substring(2, 4), 16);
+    const b = parseInt(clean.substring(4, 6), 16);
+
+    const adjust = (value: number) =>
+      Math.max(0, Math.round(value * (1 - amount / 100)))
+        .toString(16)
+        .padStart(2, "0");
+
+    return `#${adjust(r)}${adjust(g)}${adjust(b)}`;
+  }
+
+  function accentContrast(hex: string): string {
+    const clean = hex.replace("#", "");
+    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return "#ffffff";
+
+    const [r, g, b] = [0, 2, 4].map((i) => {
+      const v = parseInt(clean.slice(i, i + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+    return luminance > 0.22 ? "#101014" : "#ffffff";
+  }
+
+  function isLightTheme(value: Theme): boolean {
+    if (value === "light" || value === "cherry" || value === "arctic-frost") return true;
+    if (value === "system") {
+      return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches;
+    }
+    return false;
+  }
+
   function applyAccent() {
     const root = document.documentElement;
 
     root.style.setProperty("--accent", accentColor);
     root.style.setProperty("--accent-hover", lighten(accentColor, 15));
     root.style.setProperty("--accent-soft", `${accentColor}26`);
-    root.style.setProperty("--accent-text", lighten(accentColor, 25));
+    root.style.setProperty(
+      "--accent-text",
+      isLightTheme(theme) ? darken(accentColor, 15) : lighten(accentColor, 25)
+    );
+    root.style.setProperty("--accent-contrast", accentContrast(accentColor));
 
     localStorage.setItem("playle-accent", accentColor);
   }
@@ -444,6 +486,7 @@
     root.style.removeProperty("--accent-hover");
     root.style.removeProperty("--accent-soft");
     root.style.removeProperty("--accent-text");
+    root.style.removeProperty("--accent-contrast");
 
     localStorage.removeItem("playle-accent");
   }
@@ -800,6 +843,91 @@
           </div>
         </section>
 
+      {:else if activeTab === "integrations"}
+        <section class="content-section">
+          <div class="section-heading">
+            <div>
+              <span class="section-kicker">{tr("settings.categoryIntegrations")}</span>
+              <h2>{tr("settings.integrationsTitle")}</h2>
+              <p>{tr("settings.integrationsDescription")}</p>
+            </div>
+            <span class="heading-icon">🔗</span>
+          </div>
+
+          <div class="setting-card glass-setting-surface">
+            <div class="setting-card-heading">
+              <div>
+                <h3>{tr("settings.riotTitle")}</h3>
+                <p>{tr("settings.riotDescription")}</p>
+              </div>
+              <span class="setting-symbol">⚔</span>
+            </div>
+
+            <div class={{ "connection-status": true, connected: riotConfigured }}>
+              <span class="connection-indicator"></span>
+              <div>
+                <strong>{riotConfigured ? tr("settings.riotConnected") : tr("settings.riotNotConnected")}</strong>
+                <p>{riotConfigured ? riotTagPreview : tr("settings.riotSetupHint")}</p>
+              </div>
+              <span class="connection-tag">{riotConfigured ? tr("settings.riotReady") : "SETUP"}</span>
+            </div>
+
+            <div class="field">
+              <label for="riot-username">{tr("settings.riotId")}</label>
+              <input id="riot-username" type="text" placeholder={tr("settings.riotUsernamePlaceholder")} bind:value={config.riot_user_name} maxlength="64" />
+              <p class="field-hint">{tr("settings.riotUsernameHint")}</p>
+            </div>
+
+            <div class="field">
+              <label for="riot-tagline">{tr("settings.riotTagline")}</label>
+              <input id="riot-tagline" type="text" placeholder="EUW" bind:value={config.riot_tag_line} maxlength="16" />
+              <p class="field-hint">{tr("settings.riotTaglineHint")}</p>
+            </div>
+
+            <div class="field last-field">
+              <label for="riot-region">{tr("settings.riotRegion")}</label>
+              <select id="riot-region" bind:value={config.riot_region}>
+                {#each riotRegions as region (region.id)}
+                  <option value={region.id}>{region.name}</option>
+                {/each}
+              </select>
+              <p class="field-hint">{tr("settings.riotRegionHint")}</p>
+            </div>
+          </div>
+
+          <div class="card-divider"></div>
+
+          <div class="setting-card glass-setting-surface">
+            <div class="setting-card-heading">
+              <div>
+                <h3>{tr("settings.fortniteTitle")}</h3>
+                <p>{tr("settings.fortniteDescription")}</p>
+              </div>
+              <span class="setting-symbol">🎯</span>
+            </div>
+
+            <div class={{ "connection-status": true, connected: fortniteConfigured }}>
+              <span class="connection-indicator"></span>
+              <div>
+                <strong>{fortniteConfigured ? tr("settings.fortniteConnected") : tr("settings.fortniteNotConnected")}</strong>
+                <p>{fortniteConfigured ? tr("settings.fortniteConnectedHint") : tr("settings.fortniteSetupHint")}</p>
+              </div>
+              <span class="connection-tag">{fortniteConfigured ? tr("settings.riotReady") : "SETUP"}</span>
+            </div>
+
+            <div class="field last-field">
+              <label for="fortnite-username">{tr("settings.fortniteUsername")}</label>
+              <input id="fortnite-username" type="text" placeholder={tr("settings.fortniteUsernamePlaceholder")} bind:value={config.fortnite_username} maxlength="64" autocomplete="off" />
+              <p class="field-hint">{tr("settings.fortniteUsernameHint")}</p>
+            </div>
+          </div>
+
+          <div class="experimental-footnote">
+            <span>ⓘ</span>
+            <p>{tr("settings.integrationsFootnote")}</p>
+          </div>
+        </section>
+
       {:else if activeTab === "appearance"}
         <section class="content-section">
           <div class="section-heading">
@@ -1015,49 +1143,6 @@
                 <input type="checkbox" bind:checked={config.experimental_session_tracking} />
                 <span class="switch-track"></span>
               </label>
-            </div>
-          </div>
-
-          <div class="card-divider"></div>
-
-          <div class="setting-card glass-setting-surface">
-            <div class="setting-card-heading">
-              <div>
-                <h3>League of Legends</h3>
-                <p>Connect your Riot account to enable ranked statistics and match history.</p>
-              </div>
-              <span class="setting-symbol">⚔</span>
-            </div>
-
-            <div class={{ "connection-status": true, connected: riotConfigured }}>
-              <span class="connection-indicator"></span>
-              <div>
-                <strong>{riotConfigured ? "Riot account configured" : "Riot account not configured"}</strong>
-                <p>{riotConfigured ? riotTagPreview : "Enter your Riot ID to configure League of Legends integration."}</p>
-              </div>
-              <span class="connection-tag">{riotConfigured ? "READY" : "SETUP"}</span>
-            </div>
-
-            <div class="field">
-              <label for="riot-username">Riot ID</label>
-              <input id="riot-username" type="text" placeholder="Username" bind:value={config.riot_user_name} maxlength="64" />
-              <p class="field-hint">Your Riot account name, without the #tag.</p>
-            </div>
-
-            <div class="field">
-              <label for="riot-tagline">Tagline</label>
-              <input id="riot-tagline" type="text" placeholder="EUW" bind:value={config.riot_tag_line} maxlength="16" />
-              <p class="field-hint">The identifier after # in your Riot ID.</p>
-            </div>
-
-            <div class="field last-field">
-              <label for="riot-region">Server Region</label>
-              <select id="riot-region" bind:value={config.riot_region}>
-                {#each riotRegions as region (region.id)}
-                  <option value={region.id}>{region.name}</option>
-                {/each}
-              </select>
-              <p class="field-hint">Select the server where your League of Legends account is registered.</p>
             </div>
           </div>
 

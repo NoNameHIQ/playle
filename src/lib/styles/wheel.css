@@ -535,7 +535,7 @@
     var(--accent),
     color-mix(in srgb, var(--accent), black 18%)
   );
-  color: #fff;
+  color: var(--accent-contrast);
   font-size: 11px;
   font-weight: 900;
   letter-spacing: 1.1px;
@@ -683,7 +683,7 @@
   padding: 6px 9px;
   border-radius: 6px;
   background: var(--accent);
-  color: white;
+  color: var(--accent-contrast);
   font-size: 9px;
   font-weight: 900;
   letter-spacing: 1px;
@@ -745,7 +745,7 @@
   border-radius: 8px;
   border: 1px solid transparent;
   background: var(--accent);
-  color: white;
+  color: var(--accent-contrast);
   font-size: 10px;
   font-weight: 850;
   cursor: pointer;
@@ -1170,7 +1170,7 @@
 
 .arcade .library-item:hover:not(:disabled) .add-icon {
   background: var(--accent);
-  color: white;
+  color: var(--accent-contrast);
 }
 
 .arcade .library-empty {
@@ -1377,7 +1377,7 @@
 .arcade .spin-button,
 .arcade .winner-badge,
 .arcade .play-button {
-  color: #fff;
+  color: var(--accent-contrast);
 }
 
 /* =========================================

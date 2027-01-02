@@ -1,5 +1,5 @@
 .about-hero { display: flex; align-items: center; gap: 14px; padding: 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--card-bg); }
-  .about-logo { display: grid; width: 49px; height: 49px; flex-shrink: 0; place-items: center; border-radius: 14px; background: var(--accent); color: white; font-size: 24px; font-weight: 900; box-shadow: 0 5px 22px var(--accent-soft); }
+  .about-logo { display: grid; width: 49px; height: 49px; flex-shrink: 0; place-items: center; border-radius: 14px; background: var(--accent); color: var(--accent-contrast); font-size: 24px; font-weight: 900; box-shadow: 0 5px 22px var(--accent-soft); }
   .about-hero h3 { margin: 0; font-size: 17px; font-weight: 900; letter-spacing: 1px; }
   .about-hero h3 span { margin-left: 8px; color: var(--text-muted); font-size: 8px; letter-spacing: 1.2px; }
   .about-hero p { margin: 5px 0 0; color: var(--text-secondary); font-size: 10px; }
@@ -26,7 +26,7 @@
   .settings-footer { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding-top: 20px; }
   .footer-status { display: flex; align-items: center; gap: 9px; color: var(--text-secondary); font-size: 10px; }
   .status-dot { width: 6px; height: 6px; }
-  .save-button { display: flex; min-width: 155px; align-items: center; justify-content: center; gap: 9px; padding: 12px 18px; border: 0; border-radius: 9px; background: var(--accent); color: white; font-size: 11px; font-weight: 800; cursor: pointer; transition: .2s; }
+  .save-button { display: flex; min-width: 155px; align-items: center; justify-content: center; gap: 9px; padding: 12px 18px; border: 0; border-radius: 9px; background: var(--accent); color: var(--accent-contrast); font-size: 11px; font-weight: 800; cursor: pointer; transition: .2s; }
   .save-button:hover:not(:disabled) { transform: translateY(-1px); background: var(--accent-hover); box-shadow: 0 6px 18px var(--accent-soft); }
   .save-button:disabled { opacity: .55; cursor: not-allowed; }
   .button-spinner { width: 12px; height: 12px; border-color: #ffffff55; border-top-color: white; }

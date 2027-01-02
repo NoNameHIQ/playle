@@ -410,7 +410,7 @@
 
 .library.is-panorama .panorama-play {
   min-width: 124px;
-  color: #fff;
+  color: var(--accent-contrast);
   background: var(--accent);
 
   box-shadow:
