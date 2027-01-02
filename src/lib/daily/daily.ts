@@ -40,7 +40,6 @@ export interface DailyComparison {
   basePrice: AttributeComparison;
   metacritic: AttributeComparison;
   recommendations: AttributeComparison;
-  gameType: AttributeComparison;
 }
 
 function getUtcDate(): string {
@@ -179,27 +178,6 @@ function compareLists(
   };
 }
 
-function compareText(
-  guessed: string | null,
-  answer: string | null,
-): AttributeComparison {
-  if (!guessed || !answer) {
-    return {
-      status: "unknown",
-      direction: null,
-      matched: [],
-    };
-  }
-
-  const same = normalizeValue(guessed) === normalizeValue(answer);
-
-  return {
-    status: same ? "correct" : "incorrect",
-    direction: null,
-    matched: same ? [guessed] : [],
-  };
-}
-
 function compareNumbers(
   guessed: number | null,
   answer: number | null,
@@ -293,11 +271,6 @@ export function compareDailyGames(
       answer.recommendations_total,
       0,
       0.2,
-    ),
-
-    gameType: compareText(
-      guess.game_type,
-      answer.game_type,
     ),
   };
 }

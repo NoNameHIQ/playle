@@ -185,17 +185,6 @@
     return "partial";
   }
 
-  function compareText(
-    guessed: string | null,
-    answer: string | null
-  ): MatchStatus {
-    if (!guessed || !answer) return "unknown";
-
-    return normalizeValue(guessed) === normalizeValue(answer)
-      ? "correct"
-      : "incorrect";
-  }
-
   function comparePrice(
     guessed: GameDetails,
     answer: GameDetails
@@ -321,14 +310,6 @@
     return getMetacritic(game)?.toString() ?? tr("daily.na");
   }
 
-  function getTypeLabel(game: GameDetails): string {
-    if (!game.game_type) return tr("daily.unknown");
-
-    return (
-      game.game_type.charAt(0).toUpperCase() + game.game_type.slice(1)
-    );
-  }
-
   function getListLabel(values: string[]): string {
     return values.length ? values.join(", ") : tr("daily.unknown");
   }
@@ -366,10 +347,6 @@
 
   function getPriceStatus(guess: GameDetails): MatchStatus {
     return puzzle ? comparePrice(guess, puzzle.details) : "unknown";
-  }
-
-  function getTypeStatus(guess: GameDetails): MatchStatus {
-    return compareText(guess.game_type, puzzle?.details.game_type ?? null);
   }
 
   function getGenreStatus(guess: GameDetails): MatchStatus {
@@ -697,7 +674,6 @@
         <div class="daily-comparison-game-label">{tr("daily.game")}</div>
         <div>{tr("daily.year")}</div>
         <div>{tr("daily.price")}</div>
-        <div>{tr("daily.type")}</div>
         <div>{tr("daily.genres")}</div>
         <div>{tr("daily.developer")}</div>
         <div>{tr("daily.publisher")}</div>
@@ -730,15 +706,6 @@
             </span>
             <span class="daily-match-status">
               {getStatusLabel(getPriceStatus(guess))}
-            </span>
-          </div>
-
-          <div class={`daily-match-cell match-${getTypeStatus(guess)}`}>
-            <span class="daily-match-value">
-              {getTypeLabel(guess)}
-            </span>
-            <span class="daily-match-status">
-              {getStatusLabel(getTypeStatus(guess))}
             </span>
           </div>
 
